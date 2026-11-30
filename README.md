@@ -12,7 +12,7 @@
   <img src="https://github.com/lhknguyen15/FoMart/releases/download/v0.2.0/fomart-v0.2.0-02-ban-hang-dien-thoai.png" alt="Màn hình bán hàng trên điện thoại" width="180">
 </p>
 
-> Dự án cá nhân. Ảnh chụp dùng dữ liệu mẫu. Bản mới nhất và ghi chú từng bản ở mục [Releases](https://github.com/lhknguyen15/FoMart/releases).
+> Dự án cá nhân. Ảnh chụp bên dưới thuộc v0.2.0 và dùng dữ liệu mẫu. Bản đã phát hành ở mục [Releases](https://github.com/lhknguyen15/FoMart/releases); [ghi chú v0.3.0](docs/release-v0.3.0.md) đang được chuẩn bị trên nhánh phát triển.
 
 ## Bài toán
 
@@ -22,13 +22,16 @@ Tiệm tạp hóa 1–5 người với 300–1.000 mã hàng thường bán bằ
 - **Tồn kho đúng theo lô**: mỗi lần nhập là một lô có hạn dùng và giá vốn; bán trừ lô hết hạn trước (FEFO); mọi thay đổi tồn đều có chứng từ.
 - **Không chặn việc bán** khi số liệu chưa khớp: tồn âm được ghi nhận và đánh dấu cần kiểm kê, thay vì bắt khách chờ.
 
-## Tính năng (v0.2.0)
+## Tính năng
 
 | Mảng | Có gì |
 | --- | --- |
 | **Bán hàng** | Quét bằng camera (zxing-cpp WebAssembly), máy quét cầm tay dạng bàn phím, chụp ảnh mã, tìm tên không dấu · tiền mặt một chạm + tiền thối · chuyển khoản với **mã VietQR** · hàng chưa khai báo · hủy hóa đơn bằng chứng từ đảo ngược |
 | **Nhập hàng** | Phiếu nháp lưu trên server · đơn vị nhập mặc định (thùng) · gợi ý giá lần trước · hạn dùng + số lô · chọn vị trí nhận · tạo nhanh sản phẩm khi quét mã mới · ẩn giá nhập với nhân viên |
-| **Tồn kho** | Lọc sắp hết / tồn âm / cần kiểm kê · tồn theo vị trí và theo lô với cảnh báo "sắp hết hạn", "đã hết hạn" · **thẻ kho** mở được hóa đơn, phiếu nhập gốc |
+| **Tồn kho** | Lọc sắp hết / tồn âm / cần kiểm kê · tồn theo vị trí và theo lô với cảnh báo "sắp hết hạn", "đã hết hạn" · **thẻ kho** mở được hóa đơn, phiếu nhập, phiếu xuất hủy và phiếu kiểm kê gốc |
+| **Hạn dùng** | Danh sách lô quá hạn / sắp hết hạn còn tồn · tổng hợp theo ngưỡng cảnh báo của cửa hàng · mở phiếu xuất hủy điền sẵn từ một lô |
+| **Xuất hủy** | Chủ tiệm lập thì trừ tồn ngay · nhân viên lập chờ chủ duyệt hoặc từ chối · chọn lô hoặc để hệ thống phân bổ · chặn vượt tồn · tổn thất theo giá vốn |
+| **Kiểm kê** | Theo vị trí / nhóm hàng / gợi ý / toàn bộ · đếm mù bằng nhiều đơn vị · tính biến động bán/nhập trong lúc đếm · chủ gán nguyên nhân và duyệt chênh lệch · bù tồn âm và cân bằng lô tạm |
 | **Hóa đơn** | Lọc theo ngày, trạng thái, hình thức · chi tiết có lô đã trừ, giá vốn, lãi gộp (chỉ người được phép xem) |
 | **Tài khoản** | Chủ tiệm và nhân viên · máy nhớ người dùng + bàn phím PIN đổi ca · JWT + refresh token xoay vòng |
 | **Giao diện** | Điện thoại: khung tác vụ, nút to vùng ngón cái · máy tính (≥ 1024px): khung quản lý kiểu dashboard với menu bên và bảng |
@@ -73,6 +76,7 @@ flowchart LR
 - **Sổ kho là nguồn sự thật:** mọi thay đổi tồn đi qua một chứng từ và ghi vào `stock_moves` (chỉ thêm, không sửa, không xóa); trigger cộng vào `stock`, ứng dụng không được ghi thẳng `stock`. Hủy chứng từ bằng chứng từ đảo ngược. Đối soát sổ kho với tồn có sẵn API.
 - **Bán ngoại tuyến được về sau:** id hóa đơn là UUID v7 sinh trên máy bán, gửi lại cùng id không ghi trùng.
 - **Một khuôn phản hồi** `HTTPResponseData<T>` cho mọi API, kể cả lỗi; thông báo tiếng Việt.
+- **Kiểm kê khi vẫn bán hàng:** snapshot khi tạo phiếu, chốt biến động khi gửi, duyệt chênh lệch đã chốt để giữ các giao dịch phát sinh sau đó. Dòng chưa đếm khác với số 0; nhân viên gửi luôn chờ chủ duyệt. Chi tiết: [ADR-0005](docs/adr/0005-stock-count-snapshots-and-lot-reconciliation.md).
 
 ## Chạy thử trên máy
 
@@ -115,7 +119,7 @@ PRODUCT.md, DESIGN.md   định hướng sản phẩm và hệ thống thiết k
 
 - [Đặc tả](docs/spec.md): phạm vi, 11 use case, quy tắc nghiệp vụ (BR), yêu cầu phi chức năng, màn hình, lộ trình.
 - [Thiết kế database](docs/database.md) và [sơ đồ luồng từng module](docs/module-workflows.md).
-- Quyết định kỹ thuật: [ADR-0001 kiến trúc backend](docs/adr/0001-clean-architecture-database-first.md), [ADR-0002 database](docs/adr/0002-database-design.md), [ADR-0003 quét mã bằng camera](docs/adr/0003-barcode-scanning.md), [ADR-0004 tự xác nhận chuyển khoản qua SePay](docs/adr/0004-sepay-transfer-confirmation.md).
+- Quyết định kỹ thuật: [ADR-0001 kiến trúc backend](docs/adr/0001-clean-architecture-database-first.md), [ADR-0002 database](docs/adr/0002-database-design.md), [ADR-0003 quét mã bằng camera](docs/adr/0003-barcode-scanning.md), [ADR-0004 tự xác nhận chuyển khoản qua SePay](docs/adr/0004-sepay-transfer-confirmation.md), [ADR-0005 kiểm kê và cân bằng lô](docs/adr/0005-stock-count-snapshots-and-lot-reconciliation.md).
 - [Hệ thống thiết kế](DESIGN.md) và [định hướng sản phẩm](PRODUCT.md).
 - [Ghi chú từng mảng](docs/module-notes/): file đã tạo, quyết định, lỗi gặp phải, cách kiểm tra.
 
@@ -125,7 +129,7 @@ PRODUCT.md, DESIGN.md   định hướng sản phẩm và hệ thống thiết k
 | --- | --- | --- |
 | 1 – Nền tảng | Database, khung backend, danh mục, đăng nhập, API nhập hàng + lõi kho | [v0.1.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.1.0) |
 | 2 – Nhập và bán | Bán hàng FEFO + VietQR, nhập hàng, hóa đơn, tồn kho + thẻ kho, giao diện | [v0.2.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.2.0) |
-| 3 – Giữ dữ liệu đúng | Màn hình hạn dùng, xuất hủy, kiểm kê và duyệt chênh lệch | Đang làm |
+| 3 – Giữ dữ liệu đúng | Màn hình hạn dùng, xuất hủy, kiểm kê và duyệt chênh lệch | Đã merge vào `develop`; [chuẩn bị v0.3.0](docs/release-v0.3.0.md) |
 | 4 – Báo cáo | Tổng quan, doanh thu, lãi gộp, bán chạy, gợi ý đặt hàng | |
 | 5 – Minimart | Chuyển kho nhiều vị trí, cập nhật thời gian thực (SignalR), tự xác nhận chuyển khoản (SePay) | |
 | 6 – Hoàn thiện | Bán ngoại tuyến (PWA, IndexedDB), xuất Excel, chạy thử tại tiệm thật | |
@@ -144,5 +148,7 @@ Sau cùng: app riêng cho điện thoại dùng chung backend, quét mã bằng 
 <summary>English summary</summary>
 
 FoMart is a personal portfolio project: a sales and lot-based inventory web app for small Vietnamese grocery stores. Cashiers scan barcodes with the phone camera (zxing-cpp WebAssembly) or a keyboard-wedge scanner, take cash or VietQR bank transfers, and stock is deducted first-expired-first-out from lots created at receiving. Every stock change goes through a document into an append-only ledger (`stock_moves`), reversals are new documents, and negative stock is allowed but flagged for counting instead of blocking a sale. Backend: ASP.NET Core (.NET 10), Clean Architecture, EF Core database-first, SQL Server 2022. Frontend: React 19 + TypeScript, Tailwind CSS v4, TanStack Query, Zustand, React Hook Form + Zod. See [Releases](https://github.com/lhknguyen15/FoMart/releases) for what each version contains.
+
+The development branch also includes expiry monitoring, owner-approved disposal documents, blind stock counts that account for ongoing sales and receiving, and UTC timestamp handling. These changes are being prepared for v0.3.0; see the [release notes](docs/release-v0.3.0.md).
 
 </details>
