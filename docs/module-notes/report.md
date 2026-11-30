@@ -2,7 +2,7 @@
 
 ### 30/11/2026 – Tổng quan hôm nay (UC-10, SC-05)
 
-Nhánh `feature/report-overview` tách từ `develop` sau bản phát hành v0.3.0. PR về `develop`; người dùng tự merge. Đây là phần Tổng quan của UC-10, chưa phải toàn bộ báo cáo SC-14.
+Nhánh `feature/report-overview` tách từ `develop` sau bản phát hành v0.3.0. [PR #22](https://github.com/lhknguyen15/FoMart/pull/22) về `develop`, commit triển khai `47ec800`; người dùng tự merge. Đây là phần Tổng quan của UC-10, chưa phải toàn bộ báo cáo SC-14.
 
 **Thư mục mới**
 
