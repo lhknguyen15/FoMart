@@ -12,7 +12,7 @@ export interface StockLotResponse {
   productName: string
   baseUnitName: string
   lotId: number
-  lotKind: 'receipt' | 'provisional'
+  lotKind: 'receipt' | 'provisional' | 'count_adjust'
   lotNo: string | null
   expiryDate: string | null
   receivedAt: string
@@ -40,6 +40,8 @@ export interface StockMoveResponse {
   userName: string
   saleId: string | null
   receiptId: number | null
+  disposalId: number | null
+  countId: number | null
 }
 
 // GET /api/stock?productId=: tồn theo lô và vị trí của một sản phẩm (bỏ lô đã hết).
@@ -177,4 +179,64 @@ export async function approveDisposal(id: number): Promise<DisposalResponse> {
 export async function rejectDisposal(id: number, reason: string): Promise<DisposalResponse> {
   const response = await request<DisposalResponse>(`/api/disposals/${id}/reject`, { method: 'POST', body: { reason } })
   return response.dataResponse
+}
+
+// ---- Kiểm kê (UC-09, SC-13) ----
+export type StockCountStatus = 'counting' | 'submitted' | 'approved' | 'cancelled'
+export type StockCountScope = 'location' | 'category' | 'suggested' | 'full'
+export type CountReason = 'unrecorded_sale' | 'loss' | 'unknown' | 'unrecorded_receipt' | 'undelivered_sale' | 'other'
+export interface StockCountListItemResponse {
+  id: number; code: string; scopeType: StockCountScope; status: StockCountStatus
+  locationName: string | null; categoryName: string | null
+  lineCount: number; countedLines: number; createdByName: string; createdAt: string
+}
+export interface StockCountLineResponse {
+  id: number; productId: number; productName: string; baseUnitName: string; trackExpiry: boolean
+  locationId: number; locationName: string; countedQty: number | null; note: string | null
+  systemQty: number | null; movesDuring: number | null; diff: number | null
+  reason: CountReason | null; adjustUnitCost: number | null; adjustExpiryDate: string | null
+  units: { id: number; name: string; factor: number }[]
+}
+export interface StockCountResponse {
+  id: number; code: string; scopeType: StockCountScope; status: StockCountStatus; note: string | null
+  locationId: number | null; categoryId: number | null
+  createdBy: number; createdByName: string; createdAt: string; submittedAt: string | null
+  approvedAt: string | null; approvedByName: string | null; lines: StockCountLineResponse[]
+}
+export interface CreateStockCountRequest {
+  scopeType: StockCountScope; locationId: number | null; categoryId: number | null; note: string | null
+}
+export interface StockCountLineRequest {
+  productId: number; locationId: number; countedQty: number | null; note: string | null
+}
+export interface StockCountDecision {
+  lineId: number; reason: CountReason; adjustUnitCost: number | null; adjustExpiryDate: string | null
+}
+export async function searchStockCounts(status: StockCountStatus | undefined, page: number, signal?: AbortSignal): Promise<PagedResult<StockCountListItemResponse>> {
+  const query = new URLSearchParams({ page: String(page), pageSize: '20' })
+  if (status) query.set('status', status)
+  return (await request<PagedResult<StockCountListItemResponse>>(`/api/stock-counts?${query}`, { signal })).dataResponse
+}
+export async function getStockCount(id: number, signal?: AbortSignal): Promise<StockCountResponse> {
+  return (await request<StockCountResponse>(`/api/stock-counts/${id}`, { signal })).dataResponse
+}
+export async function createStockCount(body: CreateStockCountRequest): Promise<StockCountResponse> {
+  return (await request<StockCountResponse>('/api/stock-counts', { method: 'POST', body })).dataResponse
+}
+export async function saveStockCountLine(id: number, body: StockCountLineRequest): Promise<StockCountResponse> {
+  return (await request<StockCountResponse>(`/api/stock-counts/${id}/lines`, { method: 'PUT', body })).dataResponse
+}
+export async function submitStockCount(id: number, skipUncounted: boolean): Promise<StockCountResponse> {
+  return (await request<StockCountResponse>(`/api/stock-counts/${id}/submit`, { method: 'POST', body: { skipUncounted } })).dataResponse
+}
+export async function approveStockCount(id: number, lines: StockCountDecision[]): Promise<StockCountResponse> {
+  return (await request<StockCountResponse>(`/api/stock-counts/${id}/approve`, { method: 'POST', body: { lines } })).dataResponse
+}
+export async function cancelStockCount(id: number): Promise<StockCountResponse> {
+  return (await request<StockCountResponse>(`/api/stock-counts/${id}/cancel`, { method: 'POST' })).dataResponse
+}
+
+// Nhóm hàng cho phạm vi kiểm kê, cùng DTO Category của Catalog.
+export async function getCountCategories(signal?: AbortSignal): Promise<{ id: number; name: string }[]> {
+  return (await request<{ id: number; name: string }[]>('/api/categories', { signal })).dataResponse
 }

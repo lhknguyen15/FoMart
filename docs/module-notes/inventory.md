@@ -220,3 +220,103 @@ Nhánh `feature/inventory-disposal`. UC-08, BR-02, BR-03, BR-08, BR-11, BR-15, B
 - **Test:** backend build 0 cảnh báo; `npm run build` + `npm run lint` sạch. Database tạm `FoMart_DisposalTest` (đã xóa):
   - 31/31 kịch bản HTTP qua proxy Vite: chủ tiệm lập → duyệt ngay, tổn thất 16.000đ, lô EXP còn 6; nhân viên lập → chờ, tồn không đổi, không thấy giá vốn; nhân viên tự duyệt 403; chủ tiệm duyệt → tổn thất 24.000đ; duyệt / từ chối lần 2 → 409; từ chối giữ tồn; không chọn lô → trừ lô hạn sớm nhất; hủy 50 khi còn 9 → 409 "chỉ còn 9", hai dòng cộng lại vượt tồn → 409 ở dòng 2, không lưu phiếu; phiếu chờ mà tồn bị bán bớt → duyệt 409, vẫn chờ; lý do sai / lô không thuộc sản phẩm / không có dòng / lọc sai → 400; thẻ kho có dòng `XH…`; đối soát sổ kho rỗng.
   - Thao tác giao diện một lần bằng Edge (Hạn dùng → Hủy → lưu; nhân viên lập trên điện thoại → gửi duyệt; chủ tiệm từ chối; duyệt khi thiếu hàng hiện thông báo); sau đó theo yêu cầu người dùng chỉ chạy kiểm tra giao diện khi được yêu cầu.
+
+### 30/11/2026 – Sửa giờ UTC và module Kiểm kê (UC-09, SC-13)
+
+Nhánh `feature/inventory-stock-count`. Bàn giao bằng hai commit riêng cho UTC và Kiểm kê; người dùng tự thực hiện merge. NFR-08; UC-09; BR-02, BR-03, BR-08, BR-13, BR-14, BR-15, BR-19, BR-21. Không thay đổi schema, không scaffold, không thêm package.
+
+**Thư mục mới:** không có; dùng các thư mục đã được chốt trong CLAUDE.md.
+
+**File mới** (đường dẫn backend tính từ `backend/`, frontend từ `frontend/src/`)
+
+| Project | Đường dẫn | Vai trò |
+| --- | --- | --- |
+| Domain | `FoMart.Domain/Enums/StockCountStatus.cs` | Trạng thái trùng CHECK của DB |
+| Domain | `FoMart.Domain/Rules/CountDiffCalculator.cs` | BR-19 và nguyên nhân khớp chiều lệch |
+| Domain | `FoMart.Domain/Rules/CountLotNormalizer.cs` | Cân bằng lô âm bằng lô dương, tổng delta bằng 0 |
+| Application | `FoMart.Application/DTO/Inventory/StockCountModels.cs` | Request/response, snapshot nội bộ, phản hồi đếm mù |
+| Application | `FoMart.Application/Interfaces/Repositories/IStockCountRepository.cs` | Hợp đồng đọc phiếu, khóa, snapshot, phạm vi, cập nhật ngày kiểm |
+| Application | `FoMart.Application/Services/Inventory/StockCountService.cs` | Tạo/lưu/gửi/duyệt/hủy, kiểm quyền, bù lô âm và điều chỉnh tồn |
+| Infrastructure | `FoMart.Infrastructure/Repositories/StockCountRepository.cs` | Query phân trang, khóa phiếu, snapshot tổng, kiểm phạm vi chồng |
+| Api | `FoMart.Api/Controllers/Inventory/StockCountController.cs` | Endpoint `/api/stock-counts`, duyệt chỉ chủ tiệm |
+| Frontend | `features/inventory/hooks/useStockCounts.ts` | Query key và mutation kiểm kê, làm mới tồn/sản phẩm sau duyệt |
+| Frontend | `features/inventory/schemas/stockCountSchema.ts` | Zod cho phạm vi, nhiều đơn vị, nguyên nhân/giá vốn |
+| Frontend | `features/inventory/components/StockCountStatusBadge.tsx` | Nhãn trạng thái có chữ |
+| Frontend | `features/inventory/components/StockCountLineEditor.tsx` | Đếm nhiều đơn vị, giữ số đã lưu, bảo vệ số chưa lưu |
+| Frontend | `features/inventory/components/StockCountApproval.tsx` | Gán nguyên nhân, giá vốn/hạn dùng, duyệt; 25 dòng/trang |
+| Frontend | `features/inventory/pages/StockCountListPage.tsx` | Danh sách, lọc trạng thái, bảng/thẻ và tải thêm |
+| Frontend | `features/inventory/pages/StockCountCreatePage.tsx` | Chọn vị trí/nhóm/gợi ý/toàn bộ và ghi chú |
+| Frontend | `features/inventory/pages/StockCountDetailPage.tsx` | Đếm mù, quét/tìm, lưu/gửi/duyệt/hủy, 40 dòng/trang |
+| Docs | `docs/adr/0005-stock-count-snapshots-and-lot-reconciliation.md` | Các quyết định snapshot, đồng thời, bỏ qua, tự duyệt và cân bằng lô |
+
+**File sửa**
+
+| Đường dẫn | Thay đổi |
+| --- | --- |
+| `backend/FoMart.Infrastructure/DbContext/FoMartDbContext.Custom.cs` | Value converter cho mọi DateTime/nullable: SQL DATETIME2 đọc lại có Kind.Utc, JSON có Z, không sửa scaffold |
+| `backend/FoMart.Application/DTO/Inventory/InventoryResponseMessageDTO.cs` | Thông báo nghiệp vụ kiểm kê tiếng Việt |
+| `backend/FoMart.Application/Interfaces/UnitOfWork/IUnitOfWork.cs`, `backend/FoMart.Infrastructure/UnitOfWork/UnitOfWork.cs` | Repository kiểm kê |
+| `backend/FoMart.Api/Program.cs` | DI StockCountService |
+| `backend/FoMart.Application/Services/Purchasing/GoodsReceiptService.cs` | Hoàn tất/hủy phiếu nhập khóa sản phẩm trước khi đổi tồn, cùng thứ tự với bán và kiểm kê |
+| `backend/FoMart.Application/Services/Sales/SaleService.cs` | Hủy hóa đơn khóa sản phẩm trước ghi sổ đảo ngược |
+| `backend/FoMart.Application/DTO/Inventory/StockModels.cs`, `backend/FoMart.Infrastructure/Repositories/StockRepository.cs` | Thẻ kho trả CountId và DisposalId để mở chứng từ gốc |
+| `frontend/src/api/inventory.ts` | DTO/hàm API kiểm kê, loại lô count_adjust, ID chứng từ trên thẻ kho |
+| `frontend/src/app/router.tsx`, `AppNav.tsx` | Ba route tải lười và menu Kiểm kê |
+| `frontend/src/features/inventory/pages/StockListPage.tsx`, `StockDetailPage.tsx` | Lối vào Kiểm kê trên điện thoại, mở phiếu kiểm kê/xuất hủy từ thẻ kho |
+| `docs/spec.md`, `docs/module-workflows.md`, `docs/database.md` | Bổ sung chi tiết UC-09, luồng duyệt và UTC |
+| `CLAUDE.md`, `docs/module-notes/inventory.md` | Trạng thái và báo cáo module |
+
+**File xóa:** không có.
+
+**Quyết định và cách thực hiện**
+
+- Nguyên nhân lỗi giờ: DATETIME2 không giữ DateTimeKind. Sửa tại mapping EF viết tay để mọi truy vấn entity/projection trả UTC có Z; nullable xử lý cùng converter, DateOnly không thay đổi.
+- Phiếu kiểm kê dùng schema hiện có. Snapshot và gửi giữ khóa sản phẩm. `moves_during = tồn hiện tại - system_qty`; không dùng timestamp trùng mili giây. Cột computed `diff` giữ đúng BR-19.
+- Mọi thao tác ghi khóa phiếu trước; chặn phiếu mở chồng cặp sản phẩm/vị trí. Không ghi trùng khi hai request gửi/duyệt cùng lúc.
+- Khi đang đếm, server ẩn số hệ thống cho mọi vai trò. Sau gửi chỉ chủ thấy số hệ thống/chênh lệch và giá vốn; nhân viên chỉ thấy số đã đếm. Nhân viên chỉ sửa/gửi phiếu mình lập.
+- NULL là chưa đếm; 0 là không còn hàng. Gửi phiếu có NULL cần chọn bỏ qua rõ ràng. Không điều chỉnh dòng bỏ qua.
+- Chủ gửi phiếu không lệch thì tự đóng; phiếu lệch phải xem kết quả, gán nguyên nhân và xác nhận. Nhân viên gửi luôn chờ chủ duyệt. Duyệt chỉ áp dụng delta đã chốt, giữ các giao dịch sau lúc gửi.
+- Lệch dương bù lô âm trước, phần dư tạo lô count_adjust có giá vốn/hạn dùng. Sau áp dụng delta, cân bằng lô âm bằng lô dương qua cặp sổ tổng 0, cả khi không lệch tổng. Không sửa giá vốn hóa đơn cũ.
+- Giữ cờ needs_count nếu vị trí khác vẫn âm. Dòng đã đếm mới cập nhật ngày kiểm. Chi tiết: ADR-0005.
+
+**Rà soát và lỗi đã sửa trong lúc làm**
+
+- TypeScript bắt giá trị đầu mảng có thể undefined và thiếu tham số phản hồi quét; đã sửa.
+- React Hooks lint bắt biến đếm dư bị sửa trong callback render; đổi sang phép reduce thuần.
+- Hai assessment Impeccable độc lập qua đọc code phát hiện: chọn hàng nhiều vị trí làm mất số cũ; chuyển hàng trong lúc lưu/nhập mất draft; render hết 10.000 dòng; thiếu liên kết lỗi input. Đã sửa resolve đúng cặp sản phẩm/vị trí, khóa lựa chọn trong lúc soạn/lưu, xác nhận bỏ số chưa lưu, phân trang và aria-describedby/aria-invalid.
+- Thêm trạng thái tải/lỗi vị trí, nhãn phạm vi gợi ý đúng trên điện thoại, thông báo lưu thành công. Phần lớn vấn đề xử lý ở dữ liệu và hành vi; không tuyên bố đã kiểm tra hình ảnh.
+- Detector/launcher không có và bị cấm theo CLAUDE.md; không chạy binary hoặc tải script. Không mở trình duyệt theo yêu cầu đã ghi từ module Xuất hủy. Chưa chấm điểm QA trực quan. Questions skipped: implementation task; findings addressed directly.
+
+**API và cách thử**
+
+1. Đăng nhập lấy token; Swagger `/swagger`, Authorize.
+2. `POST /api/stock-counts` với `{ "scopeType": "location", "locationId": 1 }` → 201, snapshot bị ẩn.
+3. `PUT /api/stock-counts/{id}/lines` với `{ "productId": 1, "locationId": 1, "countedQty": 27 }`. Frontend quy đổi 1 thùng 24 + 3 lon thành 27.
+4. `POST /api/stock-counts/{id}/submit` với `{ "skipUncounted": true }` nếu chủ động bỏ qua dòng còn trống.
+5. Chủ xem chi tiết, rồi `POST /api/stock-counts/{id}/approve` với `{ "lines": [{ "lineId": 1, "reason": "loss" }] }`. Dòng dương chọn unrecorded_receipt/undelivered_sale/other; có thể gửi adjustUnitCost, adjustExpiryDate.
+6. `POST /api/stock-counts/{id}/cancel` bỏ phiếu chưa duyệt. Đã duyệt không sửa/hủy. Đối soát `GET /api/stock/ledger-check` phải trả mảng rỗng.
+7. Giao diện `/kiem-ke`: tạo phiếu, quét/tìm hoặc chọn dòng, nhập nhiều đơn vị, gửi, chủ tiệm duyệt. Điện thoại vào từ trang Tồn kho; máy tính có menu bên.
+
+**Kiểm thử đã chạy**
+
+- `dotnet build backend/FoMart.slnx --no-restore`: 0 lỗi, 0 cảnh báo build.
+- `npm run build`, `npm run lint` trong frontend: qua. Vẫn có cảnh báo bundle chính >500 kB đã có từ trước; không thêm dependency.
+- 43 kịch bản HTTP trên database riêng `FoMart_CountTest_20261130`, dùng đúng hình dạng request frontend, gọi API thử cổng 5337:
+  - UTC với DateTime, nullable và projection thẻ kho có Z; đếm mù owner/staff; quyền sửa/gửi/duyệt.
+  - Bán trong lúc đếm; nhận hàng và hủy bán trong lúc đếm; nhận/bán sau gửi không bị ghi đè khi duyệt.
+  - NULL/0, bỏ qua rõ ràng, trạng thái sai, phạm vi sai, phân trang sai, dòng ngoài phạm vi, sản phẩm thêm sau snapshot.
+  - Nguyên nhân sai chiều, thiếu giá vốn/hạn dùng rollback toàn bộ; phiếu mở chồng phạm vi bị chặn.
+  - Gửi đồng thời, duyệt đồng thời, duyệt lại không trừ lần hai; chứng từ đã gửi không sửa.
+  - Bù tồn −3 lô tạm về 0 rồi tạo lô dương 4; không lệch tổng vẫn cân bằng lô tạm −3 + lô nhập 10 thành 0 + 7 bằng hai biến động tổng 0.
+  - Phạm vi category/suggested/full; ngày kiểm và needs_count; truy phiếu từ thẻ kho. Đối soát sổ kho luôn rỗng sau các nhánh.
+- Script HTTP tạm nằm trong thư mục TEMP, không thêm project test hoặc thư mục ngoài cây đã chốt. Chưa có bộ kiểm thử tự động trong repo, chưa kiểm thử tải/thiết bị thật.
+
+**Hạn chế và việc còn lại**
+
+- Chưa kiểm tra trực quan trên trình duyệt/điện thoại; chỉ làm khi được yêu cầu. Chưa kiểm thử tải ở mức 10.000 dòng; API vẫn tải toàn bộ chi tiết phiếu dù UI phân trang.
+- Báo cáo tổn thất và doanh thu ước tính từ bán không ghi nhận thuộc UC-10/giai đoạn 4.
+- Chưa cập nhật dashboard claude.ai: phiên này không có công cụ ArtifactData để ghi collection tiến độ; trạng thái đã ghi trong repo.
+- Bản bàn giao chưa merge và chưa phát hành giai đoạn 3. Không thay đổi database FoMart đang dùng; API thử chỉ kết nối database tạm.
+- Dọn môi trường sau kiểm thử: đã dừng API thử cổng 5337 và xóa riêng database `FoMart_CountTest_20261130` do phiên này tạo; giữ nguyên container SQL Server và database FoMart.
+
+- Lần thử review giao diện tiếp theo bị Computer Use dừng vì không xác định chắc URL Chrome; chưa có kết quả kiểm tra trực quan. Theo yêu cầu mới, chỉ commit và push, người dùng tự merge.

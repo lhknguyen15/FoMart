@@ -47,7 +47,8 @@ export function StockListPage() {
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h1 className="text-2xl font-bold">Tồn kho</h1>
         {/* Trên điện thoại các màn hình phụ (Hạn dùng, Xuất hủy) vào từ đây; trên máy tính có thêm ở menu bên. */}
-        <span className="flex gap-4 text-sm font-semibold">
+        <span className="flex flex-wrap gap-x-4 text-sm font-semibold">
+          <Link to="/kiem-ke" className="flex min-h-11 items-center text-brand-700 underline-offset-4 hover:underline">Kiểm kê</Link>
           <Link to="/han-dung" className="flex min-h-11 items-center text-brand-700 underline-offset-4 hover:underline">
             Hạn dùng
           </Link>
