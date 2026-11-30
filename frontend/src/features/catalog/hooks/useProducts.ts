@@ -83,7 +83,7 @@ export function useCreateProduct() {
     mutationFn: (body: CreateProductRequest) => createProduct(body),
     onSuccess: (product) => {
       queryClient.setQueryData(productKeys.detail(product.id), product)
-      return queryClient.invalidateQueries({ queryKey: productKeys.all })
+      return Promise.all([queryClient.invalidateQueries({ queryKey: productKeys.all }), queryClient.invalidateQueries({ queryKey: ['reports'] })])
     },
   })
 }

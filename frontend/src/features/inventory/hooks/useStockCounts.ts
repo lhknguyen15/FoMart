@@ -32,6 +32,7 @@ function useApplyCount() {
   return async (count: StockCountResponse) => {
     client.setQueryData(stockCountKeys.detail(count.id), count)
     await client.invalidateQueries({ queryKey: stockCountKeys.lists })
+    await client.invalidateQueries({ queryKey: ['reports'] })
     if (count.status === 'approved') await Promise.all([
       client.invalidateQueries({ queryKey: productKeys.all }), client.invalidateQueries({ queryKey: stockKeys.all }),
     ])

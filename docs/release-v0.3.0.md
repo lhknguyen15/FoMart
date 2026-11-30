@@ -1,6 +1,6 @@
 # v0.3.0 – Giữ dữ liệu đúng
 
-Trạng thái: chuẩn bị phát hành, chưa tạo tag/GitHub Release. Nội dung giai đoạn 3 đã merge vào `develop` qua PR #17, #18 và #19. Người dùng thực hiện merge; không phát hành từ nhánh tính năng hoặc nhánh tài liệu.
+Trạng thái: đã phát hành [v0.3.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.3.0) ngày 30/11/2026. Người dùng đã merge PR #20 vào `develop` và PR #21 (`develop` → `main`); annotated tag trỏ tới commit `5c59e6454b5d3a4e0753c002f01fc9c5a1b434c7` trên `main`. Nội dung giai đoạn 3 đã vào `develop` qua PR #17, #18 và #19.
 
 ## Nội dung mới so với v0.2.0
 

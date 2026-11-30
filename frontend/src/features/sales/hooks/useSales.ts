@@ -48,6 +48,7 @@ function useInvalidateAfterSale() {
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: saleKeys.all }),
+      queryClient.invalidateQueries({ queryKey: ['reports'] }),
       queryClient.invalidateQueries({ queryKey: productKeys.all }),
       queryClient.invalidateQueries({ queryKey: ['stock'] }),
     ])

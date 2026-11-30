@@ -1,6 +1,6 @@
 import { CaretRightIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import type { PaymentMethod, SaleListItemResponse, SaleSearchParams, SaleStatus } from '../../../api/sales'
 import { ChoiceChips, type Choice } from '../../../components/ui/ChoiceChips'
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable'
@@ -44,7 +44,15 @@ const inputClass = 'h-12 w-full rounded-lg border border-line bg-surface px-3 te
 // Danh sách hóa đơn (SC-04, UC-05/06): lọc theo ngày, trạng thái, hình thức, mã; chạm để xem chi tiết và hủy.
 export function SaleListPage() {
   const [day, setDay] = useState(todayInVietnam)
-  const [status, setStatus] = useState<SaleStatus | ''>('')
+  const [search, setSearch] = useSearchParams()
+  const status = statusChoices.find(choice => choice.value === search.get('status'))?.value ?? ''
+  const setStatus = (value: SaleStatus | '') => setSearch(previous => {
+    const next = new URLSearchParams(previous)
+    if (value) next.set('status', value)
+    else next.delete('status')
+    return next
+  })
+  const allDays = search.get('scope') === 'all'
   const [payment, setPayment] = useState<PaymentMethod | ''>('')
   const [keyword, setKeyword] = useState('')
 
@@ -52,8 +60,8 @@ export function SaleListPage() {
   const code = keyword.trim()
   const params: Omit<SaleSearchParams, 'page'> = {
     keyword: code || undefined,
-    from: code ? undefined : day,
-    to: code ? undefined : day,
+    from: code || allDays ? undefined : day,
+    to: code || allDays ? undefined : day,
     status: status || undefined,
     paymentMethod: payment || undefined,
     pageSize: 20,
@@ -72,7 +80,7 @@ export function SaleListPage() {
             <label htmlFor="sale-day" className="text-sm font-semibold">
               Ngày bán
             </label>
-            <input id="sale-day" type="date" value={day} max={todayInVietnam()} disabled={code !== ''} onChange={(event) => setDay(event.target.value || todayInVietnam())} className={`${inputClass} disabled:opacity-60`} />
+            <input id="sale-day" type="date" value={day} max={todayInVietnam()} disabled={code !== '' || allDays} onChange={(event) => setDay(event.target.value || todayInVietnam())} className={`${inputClass} disabled:opacity-60`} />
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="sale-code" className="text-sm font-semibold">
@@ -86,10 +94,21 @@ export function SaleListPage() {
         </div>
         <ChoiceChips label="Trạng thái" choices={statusChoices} value={status} onChange={setStatus} />
         <ChoiceChips label="Hình thức" choices={paymentChoices} value={payment} onChange={setPayment} />
+        <label className="flex min-h-12 items-center gap-2 font-semibold">
+          <input type="checkbox" checked={allDays} onChange={event => {
+            const checked = event.target.checked
+            setSearch(previous => {
+              const next = new URLSearchParams(previous)
+              if (checked) next.set('scope', 'all')
+              else next.delete('scope')
+              return next
+            })
+          }} className="size-5 accent-brand-600" />Mọi ngày
+        </label>
       </div>
 
       <p className="text-sm text-ink-muted" aria-live="polite">
-        {history.isPending ? 'Đang tải…' : `${totalCount} hóa đơn ${code ? `có mã chứa “${code}”` : `ngày ${formatDate(day)}`}`}
+        {history.isPending ? 'Đang tải…' : `${totalCount} hóa đơn ${code ? `có mã chứa “${code}”` : allDays ? 'trên mọi ngày' : `ngày ${formatDate(day)}`}`}
       </p>
       {history.isError && <p className="font-semibold text-bad">{history.error.message}</p>}
 
@@ -101,7 +120,7 @@ export function SaleListPage() {
             rowKey={(sale) => sale.id}
             rowHref={(sale) => `/hoa-don/${sale.id}`}
             dimmed={history.isPlaceholderData}
-            columns={saleColumns(code === '')}
+            columns={saleColumns(code === '' && !allDays)}
           />
         </div>
       )}

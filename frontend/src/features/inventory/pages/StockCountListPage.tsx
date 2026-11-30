@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import type { StockCountListItemResponse, StockCountStatus } from '../../../api/inventory'
 import { ChoiceChips } from '../../../components/ui/ChoiceChips'
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable'
@@ -16,7 +15,15 @@ const columns: DataColumn<StockCountListItemResponse>[] = [
 
 // SC-13: danh sách phiếu, đếm mù và duyệt chênh lệch.
 export function StockCountListPage() {
-  const [status, setStatus] = useState<StockCountStatus | ''>('')
+  const [params, setParams] = useSearchParams()
+  const rawStatus = params.get('status')
+  const status = rawStatus === 'counting' || rawStatus === 'submitted' || rawStatus === 'approved' || rawStatus === 'cancelled' ? rawStatus : ''
+  const setStatus = (value: StockCountStatus | '') => setParams(previous => {
+    const next = new URLSearchParams(previous)
+    if (value) next.set('status', value)
+    else next.delete('status')
+    return next
+  })
   const list = useStockCountList(status || undefined)
   const items = list.data?.pages.flatMap(p => p.items) ?? []
   return <div className="mx-auto flex max-w-2xl flex-col gap-4 lg:max-w-none">

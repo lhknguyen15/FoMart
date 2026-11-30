@@ -12,7 +12,7 @@
   <img src="https://github.com/lhknguyen15/FoMart/releases/download/v0.2.0/fomart-v0.2.0-02-ban-hang-dien-thoai.png" alt="Màn hình bán hàng trên điện thoại" width="180">
 </p>
 
-> Dự án cá nhân. Ảnh chụp bên dưới thuộc v0.2.0 và dùng dữ liệu mẫu. Bản đã phát hành ở mục [Releases](https://github.com/lhknguyen15/FoMart/releases); [ghi chú v0.3.0](docs/release-v0.3.0.md) đang được chuẩn bị trên nhánh phát triển.
+> Dự án cá nhân. Ảnh chụp bên dưới thuộc v0.2.0 và dùng dữ liệu mẫu. Đã phát hành [v0.3.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.3.0); xem [ghi chú phát hành](docs/release-v0.3.0.md). Trang Tổng quan UC-10 đang được phát triển cho giai đoạn 4.
 
 ## Bài toán
 
@@ -129,7 +129,7 @@ PRODUCT.md, DESIGN.md   định hướng sản phẩm và hệ thống thiết k
 | --- | --- | --- |
 | 1 – Nền tảng | Database, khung backend, danh mục, đăng nhập, API nhập hàng + lõi kho | [v0.1.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.1.0) |
 | 2 – Nhập và bán | Bán hàng FEFO + VietQR, nhập hàng, hóa đơn, tồn kho + thẻ kho, giao diện | [v0.2.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.2.0) |
-| 3 – Giữ dữ liệu đúng | Màn hình hạn dùng, xuất hủy, kiểm kê và duyệt chênh lệch | Đã merge vào `develop`; [chuẩn bị v0.3.0](docs/release-v0.3.0.md) |
+| 3 – Giữ dữ liệu đúng | Màn hình hạn dùng, xuất hủy, kiểm kê và duyệt chênh lệch | Đã phát hành [v0.3.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.3.0) |
 | 4 – Báo cáo | Tổng quan, doanh thu, lãi gộp, bán chạy, gợi ý đặt hàng | |
 | 5 – Minimart | Chuyển kho nhiều vị trí, cập nhật thời gian thực (SignalR), tự xác nhận chuyển khoản (SePay) | |
 | 6 – Hoàn thiện | Bán ngoại tuyến (PWA, IndexedDB), xuất Excel, chạy thử tại tiệm thật | |
@@ -149,6 +149,6 @@ Sau cùng: app riêng cho điện thoại dùng chung backend, quét mã bằng 
 
 FoMart is a personal portfolio project: a sales and lot-based inventory web app for small Vietnamese grocery stores. Cashiers scan barcodes with the phone camera (zxing-cpp WebAssembly) or a keyboard-wedge scanner, take cash or VietQR bank transfers, and stock is deducted first-expired-first-out from lots created at receiving. Every stock change goes through a document into an append-only ledger (`stock_moves`), reversals are new documents, and negative stock is allowed but flagged for counting instead of blocking a sale. Backend: ASP.NET Core (.NET 10), Clean Architecture, EF Core database-first, SQL Server 2022. Frontend: React 19 + TypeScript, Tailwind CSS v4, TanStack Query, Zustand, React Hook Form + Zod. See [Releases](https://github.com/lhknguyen15/FoMart/releases) for what each version contains.
 
-The development branch also includes expiry monitoring, owner-approved disposal documents, blind stock counts that account for ongoing sales and receiving, and UTC timestamp handling. These changes are being prepared for v0.3.0; see the [release notes](docs/release-v0.3.0.md).
+Version [v0.3.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.3.0) includes expiry monitoring, owner-approved disposal documents, blind stock counts that account for ongoing sales and receiving, and UTC timestamp handling; see the [release notes](docs/release-v0.3.0.md). The owner overview is under development for phase 4.
 
 </details>
