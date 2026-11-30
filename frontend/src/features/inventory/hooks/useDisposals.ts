@@ -55,6 +55,7 @@ function useApplyDisposal() {
     queryClient.setQueryData(disposalKeys.detail(disposal.id), disposal)
     return Promise.all([
       queryClient.invalidateQueries({ queryKey: disposalKeys.lists() }),
+      queryClient.invalidateQueries({ queryKey: ['reports'] }),
       queryClient.invalidateQueries({ queryKey: stockKeys.all }),
       queryClient.invalidateQueries({ queryKey: productKeys.all }),
     ])

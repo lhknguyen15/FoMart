@@ -1,6 +1,6 @@
 import { CalendarXIcon, CaretRightIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import type { ProductListItemResponse, ProductStockFilter } from '../../../api/catalog'
 import { ChoiceChips, type Choice } from '../../../components/ui/ChoiceChips'
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable'
@@ -35,7 +35,14 @@ const columns: DataColumn<ProductListItemResponse>[] = [
 // Tồn kho (UC-10, SC-06/07): danh sách sản phẩm và tổng tồn, lọc sắp hết / tồn âm / cần kiểm kê; chạm để xem lô và thẻ kho.
 export function StockListPage() {
   const [keyword, setKeyword] = useState('')
-  const [filter, setFilter] = useState<ProductStockFilter | ''>('')
+  const [params, setParams] = useSearchParams()
+  const filter = filterChoices.find(choice => choice.value === params.get('stockFilter'))?.value ?? ''
+  const setFilter = (value: ProductStockFilter | '') => setParams(previous => {
+    const next = new URLSearchParams(previous)
+    if (value) next.set('stockFilter', value)
+    else next.delete('stockFilter')
+    return next
+  })
   const summary = useExpirySummary()
   const pendingDisposals = usePendingDisposalCount().data
   const products = useProductBrowse({ keyword: keyword.trim() || undefined, stockFilter: filter || undefined, pageSize: 30 })

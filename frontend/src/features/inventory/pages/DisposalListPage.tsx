@@ -1,6 +1,5 @@
 import { PlusIcon } from '@phosphor-icons/react'
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import type { DisposalListItemResponse, DisposalStatus } from '../../../api/inventory'
 import { ChoiceChips, type Choice } from '../../../components/ui/ChoiceChips'
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable'
@@ -29,7 +28,14 @@ const columns: DataColumn<DisposalListItemResponse>[] = [
 
 // Phiếu xuất hủy (UC-08, SC-12): lọc chờ duyệt / đã hủy / từ chối; chủ tiệm vào đây để duyệt phiếu của nhân viên (BR-21).
 export function DisposalListPage() {
-  const [status, setStatus] = useState<DisposalStatus | ''>('')
+  const [params, setParams] = useSearchParams()
+  const status = statusChoices.find(choice => choice.value === params.get('status'))?.value ?? ''
+  const setStatus = (value: DisposalStatus | '') => setParams(previous => {
+    const next = new URLSearchParams(previous)
+    if (value) next.set('status', value)
+    else next.delete('status')
+    return next
+  })
   const list = useDisposalList(status || undefined)
   const items = list.data?.pages.flatMap((page) => page.items) ?? []
   const totalCount = list.data?.pages[0]?.totalCount ?? 0

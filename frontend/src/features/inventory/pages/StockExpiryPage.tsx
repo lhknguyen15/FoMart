@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import type { StockExpiryFilter, StockLotResponse } from '../../../api/inventory'
 import { ChoiceChips, type Choice } from '../../../components/ui/ChoiceChips'
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable'
@@ -58,7 +57,13 @@ const lotValue = (lot: StockLotResponse) => (lot.unitCost !== null ? Math.round(
 // Hạn dùng (UC-08, SC-12): lô đã hết hạn còn tồn và lô hết hạn trong N ngày tới (N = cài đặt cửa hàng), kèm vị trí,
 // để đưa ra bán trước, giảm giá, hoặc xuất hủy. Hạn gấp nhất đứng đầu.
 export function StockExpiryPage() {
-  const [filter, setFilter] = useState<StockExpiryFilter>('warning')
+  const [params, setParams] = useSearchParams()
+  const filter = filterChoices.find(choice => choice.value === params.get('expiry'))?.value || 'warning'
+  const setFilter = (value: StockExpiryFilter) => setParams(previous => {
+    const next = new URLSearchParams(previous)
+    next.set('expiry', value)
+    return next
+  })
   const summary = useExpirySummary()
   const pendingCount = usePendingDisposalCount().data
   const lots = useExpiringLots(filter)

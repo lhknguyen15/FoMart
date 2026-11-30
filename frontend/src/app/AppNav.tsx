@@ -1,4 +1,4 @@
-import { ClipboardTextIcon, CalendarXIcon, PackageIcon, TrashIcon, ReceiptIcon, ShoppingCartIcon, WarehouseIcon, type Icon } from '@phosphor-icons/react'
+import { ChartBarIcon, ClipboardTextIcon, CalendarXIcon, PackageIcon, TrashIcon, ReceiptIcon, ShoppingCartIcon, WarehouseIcon, type Icon } from '@phosphor-icons/react'
 import { NavLink } from 'react-router'
 import type { UserRole } from '../api/auth'
 import { useAuthStore } from '../stores/useAuthStore'
@@ -13,6 +13,7 @@ interface NavItem {
 
 // Các màn hình chính. Thêm Sản phẩm, Báo cáo... ở đây khi có.
 const items: NavItem[] = [
+  { to: '/tong-quan', label: 'Tổng quan', Icon: ChartBarIcon, ownerOnly: true, sidebarOnly: true },
   { to: '/', label: 'Bán hàng', Icon: ShoppingCartIcon },
   { to: '/hoa-don', label: 'Hóa đơn', Icon: ReceiptIcon },
   { to: '/nhap-hang', label: 'Nhập hàng', Icon: PackageIcon },

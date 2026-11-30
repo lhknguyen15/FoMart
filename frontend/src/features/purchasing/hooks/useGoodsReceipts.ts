@@ -139,7 +139,7 @@ function useApplyStockChange() {
   const queryClient = useQueryClient()
   const apply = useApplyReceipt()
   return (receipt: GoodsReceiptResponse) =>
-    Promise.all([apply(receipt), queryClient.invalidateQueries({ queryKey: productKeys.all }), queryClient.invalidateQueries({ queryKey: ['stock'] })])
+    Promise.all([apply(receipt), queryClient.invalidateQueries({ queryKey: productKeys.all }), queryClient.invalidateQueries({ queryKey: ['stock'] }), queryClient.invalidateQueries({ queryKey: ['reports'] })])
 }
 
 // Hoàn tất phiếu: tạo lô, ghi sổ kho, cộng tồn.

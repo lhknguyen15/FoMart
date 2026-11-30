@@ -292,6 +292,14 @@ Bán hàng luôn trừ ở kệ bán; tiệm chỉ có một vị trí thì kho 
 | Tỷ lệ ghi nhận | Doanh thu đã ghi so với doanh thu bán không ghi nhận phát hiện qua kiểm kê |
 | Thẻ kho | Lịch sử biến động của một sản phẩm: ngày, chứng từ, tăng, giảm, tồn sau |
 
+**Quy ước Tổng quan (SC-05, triển khai 30/11/2026):**
+
+- Chỉ chủ tiệm xem `GET /api/reports/overview`. Ngày do server xác định theo `Asia/Ho_Chi_Minh`; lọc thời điểm nhận tiền `paid_at` trong khoảng [00:00, 00:00 hôm sau), quy đổi UTC. Hóa đơn tạo ngày trước nhưng nhận tiền hôm nay thuộc doanh thu hôm nay.
+- Doanh thu và số hóa đơn chỉ gồm trạng thái hiện tại `paid`; tách tiền mặt/chuyển khoản. Hủy sau thanh toán loại hóa đơn khỏi ngày nhận tiền gốc, không tạo dòng doanh thu âm vào ngày hủy. Số hóa đơn đã hủy chỉ gồm các hóa đơn có `paid_at` trong ngày; bỏ hóa đơn chưa nhận tiền không tăng số này. Đây là doanh thu theo trạng thái hóa đơn, chưa phải báo cáo dòng tiền/hoàn tiền.
+- Các việc cần xử lý phản ánh toàn tiệm tại thời điểm đọc, không giới hạn ngày: hóa đơn `pending_payment`, xuất hủy `pending`, kiểm kê `submitted`, sản phẩm cần kiểm kê, tồn âm, sắp hết. Tồn sản phẩm cộng mọi vị trí; sắp hết khi `min_stock > 0` và tổng tồn nhỏ hơn mức này (đúng bằng thì không cảnh báo), cùng phạm vi với bộ lọc Tồn kho, kể cả sản phẩm ngừng bán.
+- Hạn dùng chỉ đếm các cặp lô/vị trí còn tồn dương: quá hạn khi hạn < hôm nay; sắp hết khi hôm nay ≤ hạn < hôm nay + số ngày cảnh báo của tiệm. Lô hết hạn hôm nay thuộc nhóm sắp hết. Một lô tại hai vị trí được đếm hai lần.
+- Trang tự làm mới mỗi phút khi đang mở và có nút Làm mới; liên kết công việc mở bộ lọc tương ứng. Hóa đơn chờ dùng danh sách có phân trang trên mọi ngày. Báo cáo theo khoảng thời gian, lãi gộp, theo nhân viên và xuất Excel chưa thuộc phần Tổng quan này.
+
 ### UC-11. Quản lý tài khoản và cấu hình
 
 **Tác nhân:** chủ tiệm.

@@ -1,5 +1,5 @@
-import { SignOutIcon } from '@phosphor-icons/react'
-import { Outlet } from 'react-router'
+import { ChartBarIcon, SignOutIcon } from '@phosphor-icons/react'
+import { NavLink, Outlet } from 'react-router'
 import { useLogout } from '../features/auth/hooks/useAuth'
 import { useStoreSettings } from '../features/store/hooks/useStore'
 import { useAuthStore } from '../stores/useAuthStore'
@@ -59,6 +59,10 @@ export function AppLayout() {
           <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
             <img src="/logo-mark.svg" alt="" className="size-8 shrink-0" />
             <span className="min-w-0 flex-1 truncate text-lg font-semibold">{storeName}</span>
+            {user?.role === 'owner' && <NavLink to="/tong-quan" title="Tổng quan" aria-label="Tổng quan"
+              className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-brand-700 aria-[current=page]:bg-brand-700 focus-visible:outline-2 focus-visible:outline-white">
+              <ChartBarIcon size="1.5rem" aria-hidden="true" />
+            </NavLink>}
             {user && (
               <span className="hidden max-w-40 truncate text-sm text-brand-50 sm:inline" title={user.name}>
                 {user.name}

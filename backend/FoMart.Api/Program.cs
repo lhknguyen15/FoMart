@@ -9,6 +9,7 @@ using FoMart.Application.Services.Auth;
 using FoMart.Application.Services.Catalog;
 using FoMart.Application.Services.Inventory;
 using FoMart.Application.Services.Purchasing;
+using FoMart.Application.Services.Report;
 using FoMart.Application.Services.Sales;
 using FoMart.Application.Services.Store;
 using FoMart.Infrastructure;
@@ -111,6 +112,7 @@ try
     builder.Services.AddScoped<GoodsReceiptService>();
     builder.Services.AddScoped<DisposalService>();
     builder.Services.AddScoped<StockCountService>();
+    builder.Services.AddScoped<ReportService>();
     builder.Services.AddScoped<StockService>();
     builder.Services.AddScoped<SaleService>();
 

@@ -17,6 +17,7 @@ export const router = createBrowserRouter([
       </RequireAuth>
     ),
     children: [
+      { path: 'tong-quan', lazy: async () => ({ Component: (await import('../features/report/pages/OverviewPage')).OverviewPage }) },
       { index: true, element: <SalePage /> },
       { path: 'hoa-don', lazy: async () => ({ Component: (await import('../features/sales/pages/SaleListPage')).SaleListPage }) },
       { path: 'hoa-don/:id', lazy: async () => ({ Component: (await import('../features/sales/pages/SaleDetailPage')).SaleDetailPage }) },
