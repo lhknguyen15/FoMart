@@ -320,3 +320,34 @@ Nhánh `feature/inventory-stock-count`. Bàn giao bằng hai commit riêng cho U
 - Dọn môi trường sau kiểm thử: đã dừng API thử cổng 5337 và xóa riêng database `FoMart_CountTest_20261130` do phiên này tạo; giữ nguyên container SQL Server và database FoMart.
 
 - Lần thử review giao diện tiếp theo bị Computer Use dừng vì không xác định chắc URL Chrome; chưa có kết quả kiểm tra trực quan. Theo yêu cầu mới, chỉ commit và push, người dùng tự merge.
+
+### 30/11/2026 – Chuẩn bị phát hành giai đoạn 3 (v0.3.0)
+
+Nhánh `docs/release-v0.3.0`, tách từ develop sau PR #19 (77db4a5). Người dùng tự thực hiện merge. Không thay đổi nghiệp vụ hoặc database.
+
+**Thư mục mới / file xóa:** không có.
+
+**File mới**
+
+| Đường dẫn | Vai trò |
+| --- | --- |
+| `docs/release-v0.3.0.md` | Ghi chú tính năng so với v0.2.0, nâng cấp, bằng chứng kiểm thử, giới hạn, thứ tự phát hành và nội dung PR develop → main |
+
+**File sửa**
+
+| Đường dẫn | Thay đổi |
+| --- | --- |
+| `README.md` | Bổ sung Hạn dùng, Xuất hủy, Kiểm kê, liên kết ADR-0005 và ghi chú phát hành; phân biệt code trên develop với bản đã phát hành, giữ nhãn ảnh v0.2.0 |
+| `frontend/package.json`, `frontend/package-lock.json` | Metadata phiên bản 0.3.0, không thay đổi dependency |
+| `CLAUDE.md` | Xác nhận PR #19 đã merge, ghi thứ tự chuẩn bị/phát hành và việc tiếp theo |
+| `docs/module-notes/inventory.md` | Ghi chú bàn giao bản chuẩn bị phát hành |
+
+**Quyết định / giới hạn**
+
+- Nhánh tài liệu vào develop trước; sau đó PR develop → main dùng Create a merge commit. Người dùng tự merge. Không tạo tag hoặc GitHub Release trước khi bản phát hành vào main.
+- Ảnh hiện có vẫn là v0.2.0. Không tạo liên kết ảnh mới hoặc tuyên bố Kiểm kê đã kiểm tra trực quan khi chưa có bằng chứng.
+- Kết quả HTTP 16 hạn dùng, 31 xuất hủy, 43 kiểm kê/UTC là số liệu ghi nhận ở các lần triển khai trước, không phải CI tự động hoặc chạy lại trong bước tài liệu này.
+- Đã dừng hai dịch vụ review tạm (API 5337 và frontend 5180). Database review FoMart_CountReview_20261130 được dọn riêng sau khi không còn dùng; database FoMart giữ nguyên.
+- Chưa cập nhật dashboard online vì phiên này không có công cụ ArtifactData. Phần tính năng tiếp theo là Tổng quan UC-10, không gộp thêm code báo cáo vào bản chuẩn bị phát hành.
+
+**Kiểm tra bản chuẩn bị phát hành:** backend build 0 lỗi/0 cảnh báo; frontend build thành công với version 0.3.0 (vẫn có cảnh báo chunk chính 564,54 kB). Kiểm tra liên kết tương đối trong README/ghi chú phát hành, so sánh JSON package/lock xác nhận chỉ đổi version, không đổi dependency; `git diff --check` qua. Không chạy lại HTTP hoặc UI cho thay đổi tài liệu/metadata này.
