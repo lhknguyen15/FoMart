@@ -85,7 +85,7 @@ Chạy API/frontend theo README, đăng nhập chủ tiệm, mở `/tong-quan`; 
 
 ### 30/11/2026 – Báo cáo doanh thu theo khoảng ngày (UC-10, SC-14)
 
-Tổng quan đã merge vào develop qua PR #22 (`11ae2dc`). Nhánh mới `feature/report-revenue` tách từ commit đó; PR về develop, người dùng tự merge. Đây là phần doanh thu của SC-14, chưa gồm lãi gộp, các báo cáo khác hoặc Excel.
+Tổng quan đã merge vào develop qua PR #22 (`11ae2dc`). Nhánh mới `feature/report-revenue` tách từ commit đó; [PR #23](https://github.com/lhknguyen15/FoMart/pull/23) về develop, commit triển khai `f591d82`, đã push và chờ người dùng merge. Đây là phần doanh thu của SC-14, chưa gồm lãi gộp, các báo cáo khác hoặc Excel.
 
 **Thư mục mới**
 
