@@ -82,3 +82,71 @@ Chạy API/frontend theo README, đăng nhập chủ tiệm, mở `/tong-quan`; 
 - Dashboard claude.ai chưa cập nhật: không có công cụ ArtifactData trong phiên này.
 - Người dùng xem PR và tự merge vào develop; chưa phát hành module này lên main.
 - Đã dừng API kiểm thử cổng 5337 và xóa riêng database tạm `FoMart_OverviewTest_20261130`; giữ nguyên database FoMart và container SQL Server.
+
+### 30/11/2026 – Báo cáo doanh thu theo khoảng ngày (UC-10, SC-14)
+
+Tổng quan đã merge vào develop qua PR #22 (`11ae2dc`). Nhánh mới `feature/report-revenue` tách từ commit đó; PR về develop, người dùng tự merge. Đây là phần doanh thu của SC-14, chưa gồm lãi gộp, các báo cáo khác hoặc Excel.
+
+**Thư mục mới**
+
+- `frontend/src/features/report/schemas/`: schema form khoảng ngày, thuộc cây `features/<mảng>/schemas` đã có trong CLAUDE.md. Không có thư mục backend mới.
+
+**File mới**
+
+| Đường dẫn | Vai trò |
+| --- | --- |
+| `frontend/src/features/report/pages/RevenuePage.tsx` | Khoảng ngày, preset, tóm tắt, bảng/thẻ theo ngày và người lập |
+| `frontend/src/features/report/schemas/revenueSchema.ts` | Zod kiểm tra ngày thật, thứ tự, không tương lai, tối đa 366 ngày |
+
+**File sửa**
+
+| Project | Đường dẫn | Thay đổi |
+| --- | --- | --- |
+| Application | `DTO/Report/ReportModels.cs` | Request và DTO tổng, ngày, nhân viên, projection SQL |
+| Application | `DTO/Report/ReportResponseMessageDTO.cs` | Thông báo tải và khoảng sai |
+| Application | `Interfaces/Repositories/IReportRepository.cs` | Truy vấn aggregate theo khoảng UTC |
+| Application | `Services/Report/ReportService.cs` | Validate khoảng, đổi UTC, tạo ngày 0, tổng theo ngày/nhân viên |
+| Infrastructure | `Repositories/ReportRepository.cs` | Một statement nhóm theo ngày Việt Nam/người lập/hình thức |
+| Api | `Controllers/Report/ReportController.cs` | GET `/api/reports/revenue`, owner, 200/400/401/403 |
+| Frontend | `frontend/src/api/report.ts` | Kiểu DTO và request qua client chung |
+| Frontend | `frontend/src/features/report/hooks/useReport.ts` | Query key có from/to, chỉ owner, không placeholder khoảng cũ |
+| Frontend | `frontend/src/features/report/pages/OverviewPage.tsx` | Liên kết Báo cáo doanh thu, dùng được trên điện thoại |
+| Frontend | `frontend/src/app/router.tsx`, `AppNav.tsx` | Route tải lười và menu owner với icon ChartLine riêng |
+| Docs | `docs/spec.md`, `docs/module-workflows.md` | Quy tắc và sơ đồ báo cáo, không đổi tồn |
+| Docs | `README.md`, `CLAUDE.md`, `docs/module-notes/report.md` | Tiến độ Tổng quan đã merge và phạm vi module mới |
+
+**File xóa / schema database:** không có; không migration/scaffold hoặc dependency mới.
+
+**API / quyết định**
+
+- Ví dụ `GET /api/reports/revenue?from=2026-11-01&to=2026-11-30`. Hai ngày bắt buộc, bao gồm cả hai đầu; từ ≤ đến ≤ hôm nay Việt Nam, tối đa 366 ngày. Khoảng sai trả 400, không tự sửa. Chỉ owner.
+- Doanh thu dùng `paid_at` trong khoảng UTC đổi từ ngày Việt Nam. Chỉ trạng thái hiện tại paid; chờ/đã hủy loại khỏi cả tiền lẫn số lượng. 0 đồng vẫn là một hóa đơn. Hủy sau đó điều chỉnh ngày nhận tiền gốc như Tổng quan.
+- Nhân viên = sales.created_by, kể cả chủ tiệm; không chuyển doanh thu cho người bấm nhận tiền. Join user bằng ID, không lọc is_active; dùng tên tài khoản hiện tại. Người trùng tên vẫn tách ID. Chưa có khái niệm ca làm.
+- Một SQL aggregate trên READ_COMMITTED_SNAPSHOT; chỉ tải nhóm ngày/người lập/hình thức, không tải từng hóa đơn. Tổng ngày, nhân viên và khoảng được tính từ cùng kết quả. Các ngày không bán được điền 0; nhân viên không có hóa đơn hợp lệ không hiện. Nhân viên sắp doanh thu giảm dần, tie-break ID tăng.
+- Không thêm index paid_at ở bước này, chưa thử tải dữ liệu dài hạn; cần đo trước khi thêm migration tối ưu.
+- Form RHF/Zod; khoảng áp dụng trong URL, draft trong form. Preset Hôm nay/7 ngày qua/Tháng này áp dụng ngay và reset draft/lỗi, kể cả chọn lại cùng khoảng. Không giữ dữ liệu của khoảng trước khi đổi query key.
+- Các mutation bán/xác nhận/hủy đã invalidate prefix reports từ module Tổng quan, nên báo cáo doanh thu cùng được làm cũ. Có Làm mới và tự tải lại theo mặc định khi focus; chưa polling riêng cho báo cáo lịch sử.
+- Ngày chia 31 dòng/trang trong client, tối đa 366 dòng trong response. Chuyển Theo ngày/Theo người lập tránh cuộn qua cả năm mới đến nhân viên. Khoảng rỗng hiện trạng thái riêng, không dựng hàng trăm thẻ 0; API vẫn trả đủ ngày.
+
+**Critique → audit → polish, chỉ source**
+
+- Hai đánh giá độc lập theo Impeccable: A UX/rubric, B kỹ thuật. Không có detector/snapshot launcher vì repo cấm; không browser vì chưa được yêu cầu UI. Không kết luận về rendering, tương phản thực tế hoặc hành vi screen reader.
+- Sửa phát hiện: preset cùng khoảng không reset draft RHF → gọi form.reset khi áp dụng; 366 thẻ che phần nhân viên → chuyển cách xem và phân trang 31 ngày; icon doanh thu trùng Hóa đơn ở sidebar hẹp → ChartLine; live status thông báo khoảng và tổng sau tải, retry, refresh hoặc cache hit.
+- Audit/polish: nhãn input, lỗi kèm aria-describedby/invalid, vùng trạng thái ổn định, focus theo token, vùng chạm ≥44/48px, bảng có caption và số tabular; dữ liệu rỗng/lỗi/tải/thử lại/phân quyền có trạng thái riêng. Các xác minh này dựa source, không phải thử tương tác trình duyệt.
+- Questions skipped: yêu cầu triển khai tự chủ, các sửa nằm trong phạm vi module.
+
+**Kiểm thử**
+
+- Backend build: 0 lỗi, 0 cảnh báo; frontend build và lint qua. Chunk chính khoảng 569 kB vẫn cảnh báo, trang Revenue tải lười. Không chạy lại backend sau các sửa UI/tài liệu vì backend không đổi.
+- 54 assertions HTTP trên database riêng `FoMart_RevenueTest_20261130`: 401/403, thiếu/sai ngày, ngày không tồn tại, đảo khoảng, tương lai, 367 ngày bị từ chối/366 được chấp nhận, năm nhuận, zero-fill ngày rỗng, UTC Z, BIGINT, thanh toán khác ngày lập, pending/cancel, ranh giới 00:00 Việt Nam, hóa đơn 0 đồng, nhóm ngày/người lập, toàn bộ các tổng con khớp tổng khoảng và Tổng quan, hủy ngày sau, tài khoản khóa/đổi tên, stock ledger vẫn `[]`.
+- 11 assertions chạy trực tiếp schema Zod hiện có: cùng ngày, 366/367 ngày, tương lai, đảo thứ tự, ngày không tồn tại, năm nhuận/không nhuận, rỗng, năm 0 và định dạng không chuẩn. Không thêm package hoặc suite CI; script HTTP nằm TEMP.
+- Fixture chỉ sửa paid_at và trạng thái/tên tài khoản trong database tạm; tạo/nhận/hủy hóa đơn qua API. Không đụng database FoMart.
+- `git diff --check` qua.
+
+**Giới hạn / tự thử / tiếp theo**
+
+- Đăng nhập owner rồi mở `/bao-cao/doanh-thu` hoặc Swagger Authorize và gọi API ví dụ trên; so tổng với Tổng quan khi chọn Hôm nay. Thử chọn khoảng, preset, chuyển cách xem, phân trang, Back/Forward, tải lại và tài khoản staff. Kiểm tra trực quan/điện thoại thật cần thực hiện riêng khi có yêu cầu.
+- Chưa có drill-down hóa đơn theo ngày nhận tiền: trang Hóa đơn đang lọc ngày lập, nên không liên kết sai ngữ nghĩa. Chưa Excel, lãi gộp, filter riêng một nhân viên hoặc doanh thu ca.
+- Dashboard online chưa cập nhật vì không có ArtifactData. Chưa phát hành module lên main.
+- Sau merge: báo cáo lãi gộp UC-10/SC-14, cần thể hiện rõ phần giá vốn chưa biết do lô tạm/hàng chưa khai báo, tránh gán mặc định là 0.
+- Đã dừng API thử cổng 5337 và xóa riêng database tạm `FoMart_RevenueTest_20261130`; database FoMart và container SQL Server giữ nguyên.

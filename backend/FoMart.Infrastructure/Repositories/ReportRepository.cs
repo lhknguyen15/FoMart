@@ -7,6 +7,20 @@ namespace FoMart.Infrastructure.Repositories;
 
 public sealed class ReportRepository(FoMartDbContext dbContext) : RepositoryBase<Sale>(dbContext), IReportRepository
 {
+    // Một statement, lọc paid_at trước rồi nhóm; Việt Nam dùng UTC+7, không đổi giờ mùa hè.
+    public async Task<IReadOnlyList<RevenueAggregateRow>> GetRevenueAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken)
+    {
+        return await DbContext.Database.SqlQuery<RevenueAggregateRow>($"""
+            SELECT CAST(DATEADD(HOUR, 7, s.paid_at) AS DATE) AS Date,
+                s.created_by AS UserId, u.name AS UserName, s.payment_method AS PaymentMethod,
+                SUM(s.total) AS Revenue, COUNT(*) AS PaidCount
+            FROM sales.sales s
+            JOIN auth.users u ON u.id = s.created_by
+            WHERE s.status = 'paid' AND s.paid_at >= {fromUtc} AND s.paid_at < {toUtc}
+            GROUP BY CAST(DATEADD(HOUR, 7, s.paid_at) AS DATE), s.created_by, u.name, s.payment_method
+            """).ToListAsync(cancellationToken);
+    }
+
     // Một câu SQL trên READ_COMMITTED_SNAPSHOT để các tổng không đọc lệch thời điểm giữa nhiều truy vấn.
     public async Task<OverviewSnapshot> GetOverviewAsync(DateTime fromUtc, DateTime toUtc, DateOnly today, DateOnly expiryBefore, CancellationToken cancellationToken)
     {

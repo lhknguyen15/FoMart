@@ -121,3 +121,25 @@ flowchart TD
 Nguyên nhân: âm → bán không ghi nhận / thất thoát / không rõ; dương → nhập hàng chưa ghi. Chênh lệch = số đếm − (số hệ thống lúc tạo phiếu + biến động trong lúc đếm).
 
 Chi tiết triển khai: [ADR-0005](adr/0005-stock-count-snapshots-and-lot-reconciliation.md). Duyệt chỉ áp dụng chênh lệch đã chốt khi gửi, giữ giao dịch phát sinh sau đó. Bù lô âm và cân bằng giữa các lô bằng sổ `count_adjust`, tổng cân bằng giữa lô bằng 0. Giữ cờ cần kiểm kê nếu vị trí khác còn âm. Dòng chưa đếm phải được chọn bỏ qua rõ ràng, không tự coi là 0.
+
+## 13.7. Tổng quan và báo cáo doanh thu (UC-10, SC-05/14)
+
+```mermaid
+flowchart TD
+  A[Chủ tiệm mở Tổng quan] --> B[Doanh thu hôm nay và việc cần xử lý toàn tiệm]
+  B --> C[Mở Báo cáo doanh thu]
+  C --> D[Chọn khoảng ngày hoặc preset]
+  D --> E{Ngày hợp lệ và tối đa 366 ngày?}
+  E -->|không| F[Báo lỗi tại bộ lọc]
+  F --> D
+  E -->|có| G[Quy đổi ngày Việt Nam thành khoảng UTC]
+  G --> H[Lọc hóa đơn paid theo paid_at, một snapshot]
+  H --> I[Tổng doanh thu, tiền mặt và chuyển khoản]
+  I --> J{Cách xem}
+  J -->|theo ngày| K[Từng ngày, gồm ngày 0, chia trang 31 dòng]
+  J -->|theo người lập| L[Nhóm theo created_by, giữ tài khoản đã khóa]
+  H --> M{Không có hóa đơn?}
+  M -->|có| N[Thông báo không có hóa đơn trong khoảng]
+```
+
+Báo cáo chỉ đọc, không đổi tồn. Hai đầu khoảng ngày đều bao gồm; hóa đơn chờ/đã hủy không cộng. Hủy sau thanh toán điều chỉnh doanh thu ngày nhận tiền gốc, không tạo doanh thu âm ở ngày hủy. Nhân viên là người lập hóa đơn, không phải người xác nhận chuyển khoản. Quy ước chi tiết ở UC-10 trong [spec](spec.md).

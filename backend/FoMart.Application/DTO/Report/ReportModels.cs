@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace FoMart.Application.DTO.Report;
 
 // UC-10, SC-05: ngày thanh toán theo giờ Việt Nam; công việc là trạng thái hiện tại.
@@ -28,3 +30,24 @@ public sealed record OverviewSnapshot
     public int PendingDisposals { get; init; }
     public int PendingStockCounts { get; init; }
 }
+
+// SC-14: hai đầu khoảng ngày đều bao gồm, tối đa 366 ngày theo giờ Việt Nam.
+public sealed record RevenueSearchRequest
+{
+    [Required]
+    public DateOnly? From { get; init; }
+
+    [Required]
+    public DateOnly? To { get; init; }
+}
+
+public sealed record RevenueTotalsResponse(long Revenue, int PaidCount, long CashRevenue, int CashCount,
+    long TransferRevenue, int TransferCount);
+
+public sealed record RevenueDayResponse(DateOnly Date, RevenueTotalsResponse Totals);
+public sealed record RevenueEmployeeResponse(int UserId, string UserName, RevenueTotalsResponse Totals);
+public sealed record RevenueReportResponse(DateOnly From, DateOnly To, DateTime UpdatedAt,
+    RevenueTotalsResponse Summary, IReadOnlyList<RevenueDayResponse> Days, IReadOnlyList<RevenueEmployeeResponse> Employees);
+
+// SQL đã nhóm theo ngày nhận tiền, người lập hóa đơn và phương thức; không tải từng hóa đơn.
+public sealed record RevenueAggregateRow(DateOnly Date, int UserId, string UserName, string PaymentMethod, long Revenue, int PaidCount);
