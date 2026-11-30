@@ -34,9 +34,10 @@ function ExpiryBadge({ lot }: { lot: StockLotResponse }) {
   return null
 }
 
-// Chứng từ gốc mở được: hóa đơn, phiếu nhập. Chuyển kho, xuất hủy, kiểm kê chưa có màn hình.
+// Chứng từ gốc mở được: hóa đơn, phiếu nhập, xuất hủy và kiểm kê.
 const docHref = (move: StockMoveResponse) =>
-  move.saleId ? `/hoa-don/${move.saleId}` : move.receiptId ? `/nhap-hang/${move.receiptId}` : undefined
+  move.saleId ? `/hoa-don/${move.saleId}` : move.receiptId ? `/nhap-hang/${move.receiptId}`
+    : move.disposalId ? `/xuat-huy/${move.disposalId}` : move.countId ? `/kiem-ke/${move.countId}` : undefined
 
 const qtyText = (qty: number) => (
   <span className={`font-semibold ${qty < 0 ? 'text-bad' : 'text-ok'}`}>{qty > 0 ? `+${qty}` : qty}</span>

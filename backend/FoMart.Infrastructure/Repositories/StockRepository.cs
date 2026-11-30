@@ -225,7 +225,9 @@ public sealed class StockRepository(FoMartDbContext dbContext)
                 m.UnitCost,
                 m.User.Name,
                 m.SaleLineId != null ? m.SaleLine!.SaleId : null,
-                m.ReceiptLineId != null ? m.ReceiptLine!.ReceiptId : null))
+                m.ReceiptLineId != null ? m.ReceiptLine!.ReceiptId : null,
+                m.DisposalLineId != null ? m.DisposalLine!.DisposalId : null,
+                m.CountLineId != null ? m.CountLine!.CountId : null))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<StockMoveResponse>(items, request.Page, request.PageSize, total);

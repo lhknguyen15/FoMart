@@ -81,7 +81,7 @@ public sealed record StockMoveSearchRequest
 }
 
 // Một dòng thẻ kho (mới nhất trước). Balance = tồn sau biến động này (theo vị trí nếu có lọc vị trí).
-// SaleId / ReceiptId: chứng từ gốc để mở chi tiết (hóa đơn, phiếu nhập); các chứng từ khác chưa có màn hình nên null.
+// Id chứng từ gốc để mở chi tiết; chuyển kho chưa có màn hình.
 public sealed record StockMoveResponse(
     long Id,
     DateTime CreatedAt,
@@ -97,7 +97,9 @@ public sealed record StockMoveResponse(
     decimal? UnitCost,
     string UserName,
     Guid? SaleId,
-    int? ReceiptId);
+    int? ReceiptId,
+    int? DisposalId,
+    int? CountId);
 
 // GET /api/stock/ledger-check: một cặp (lô, vị trí) có tồn lệch khỏi tổng sổ kho. Danh sách phải luôn rỗng (BR-02).
 public sealed record StockLedgerMismatchResponse(int? LotId, int? LocationId, int? StockQty, int? LedgerQty);

@@ -110,9 +110,14 @@ flowchart TD
   D --> E[Tính chênh lệch - BR-19]
   E --> F{Có lệch?}
   F -->|có| G[Chủ gán nguyên nhân]
-  F -->|không| I[Đóng phiếu, bỏ cờ cần kiểm kê]
+  F -->|không| O{Chủ tiệm gửi?}
+  O -->|có| I[Đóng phiếu, cập nhật ngày kiểm kê]
+  O -->|không| P[Chờ chủ duyệt dù không lệch - BR-21]
+  P --> I
   G --> H[Điều chỉnh tồn - đổi tồn]
   H --> I
 ```
 
 Nguyên nhân: âm → bán không ghi nhận / thất thoát / không rõ; dương → nhập hàng chưa ghi. Chênh lệch = số đếm − (số hệ thống lúc tạo phiếu + biến động trong lúc đếm).
+
+Chi tiết triển khai: [ADR-0005](adr/0005-stock-count-snapshots-and-lot-reconciliation.md). Duyệt chỉ áp dụng chênh lệch đã chốt khi gửi, giữ giao dịch phát sinh sau đó. Bù lô âm và cân bằng giữa các lô bằng sổ `count_adjust`, tổng cân bằng giữa lô bằng 0. Giữ cờ cần kiểm kê nếu vị trí khác còn âm. Dòng chưa đếm phải được chọn bỏ qua rõ ràng, không tự coi là 0.
