@@ -161,6 +161,8 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
 
         if (wasPaid)
         {
+            await unitOfWork.StockRepository.LockProductsAsync(
+                [.. sale.SaleLines.Where(l => l.ProductId != null).Select(l => l.ProductId!.Value).Distinct()], cancellationToken);
             var moves = await unitOfWork.StockRepository.GetSaleMovesAsync(saleId, cancellationToken);
             foreach (var move in moves.Where(m => m.DocType == DocType.Sale))
             {

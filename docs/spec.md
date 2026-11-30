@@ -259,6 +259,16 @@ Bán hàng luôn trừ ở kệ bán; tiệm chỉ có một vị trí thì kho 
    - Chênh lệch dương: “nhập hàng chưa ghi” hoặc “bán đã ghi nhưng không giao”; hệ thống cộng tồn.
 6. Hệ thống điều chỉnh tồn, bỏ đánh dấu “cần kiểm kê” và cập nhật ngày kiểm gần nhất.
 
+**Chi tiết triển khai (30/11/2026, ADR-0005)**
+
+- Hỗ trợ thêm phạm vi toàn bộ (`full`, gồm tồn đầu kỳ); phạm vi nhóm/gợi ý/toàn bộ có thể giới hạn vị trí.
+- Không mở hai phiếu đang đếm/chờ duyệt chồng cùng sản phẩm × vị trí. Nhân viên chỉ sửa/gửi phiếu mình lập, chủ tiệm có thể tiếp quản.
+- Dòng bổ sung ngoài danh sách lấy snapshot tại lúc thêm. Khi gửi, tính biến động bằng tồn hiện tại trừ snapshot của dòng, dưới khóa sản phẩm; không dùng timestamp làm ranh giới.
+- Dòng chưa đếm chỉ được bỏ qua khi xác nhận rõ, giữ NULL; ít nhất một dòng phải có số đếm. Dòng bỏ qua không được điều chỉnh tồn.
+- Nhân viên gửi thì chờ chủ duyệt, kể cả không lệch. Chủ gửi không lệch thì đóng ngay; có lệch thì xem kết quả, gán nguyên nhân và xác nhận điều chỉnh. Chênh lệch được chốt lúc gửi, giao dịch sau đó vẫn giữ nguyên khi duyệt.
+- Duyệt bù lô âm trước và cân bằng nợ lô âm bằng lô dương qua các cặp sổ có tổng 0, kể cả phiếu không lệch tổng. Không ghi lại giá vốn hóa đơn quá khứ.
+- Thiếu giá vốn gần nhất phải nhập tay cho lô điều chỉnh dương; hàng quản lý hạn dùng phải có hạn dùng cho lô mới. Cờ “cần kiểm kê” vẫn giữ nếu vị trí khác còn tổng tồn âm sau duyệt.
+
 **Ngoại lệ**
 
 - Sản phẩm đếm thấy nhưng không có trong phiếu: cho thêm dòng.

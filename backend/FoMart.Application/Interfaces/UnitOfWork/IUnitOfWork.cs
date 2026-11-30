@@ -24,6 +24,9 @@ public interface IUnitOfWork
 
     ISaleRepository SaleRepository { get; }
 
+    IDisposalRepository DisposalRepository { get; }
+    IStockCountRepository StockCountRepository { get; }
+
     // Mở transaction cho nghiệp vụ ghi nhiều bảng (nhập hàng, bán hàng, kiểm kê...).
     Task<IWriteScope> BeginWriteAsync(CancellationToken cancellationToken = default);
 

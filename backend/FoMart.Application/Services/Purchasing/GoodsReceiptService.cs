@@ -285,6 +285,8 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
             return Fail(409, string.Format(Vietnamese, ExpiryWarningFormat, detail));
         }
 
+        // Cùng thứ tự khóa với bán hàng/kiểm kê để snapshot và submit không đọc tồn đang đổi dở (BR-19).
+        await unitOfWork.StockRepository.LockProductsAsync([.. lines.Select(l => l.ProductId).Distinct()], cancellationToken);
         var now = DateTime.UtcNow;
         foreach (var line in lines)
         {
@@ -341,6 +343,7 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
         if (receipt.Status != GoodsReceiptStatus.Completed) return Fail(409, PurchasingResponseMessageDTO.ReceiptNotCompleted);
 
         // Khóa tồn của các lô trước khi kiểm, để một lượt bán đang chạy không trừ vào lô giữa chừng (NFR-06).
+        await unitOfWork.StockRepository.LockProductsAsync([.. receipt.ReceiptLines.Select(l => l.ProductId).Distinct()], cancellationToken);
         var lotIds = receipt.ReceiptLines.Select(l => l.LotId!.Value).ToList();
         await unitOfWork.StockRepository.LockLotsAsync(lotIds, cancellationToken);
         var usedLots = await unitOfWork.StockRepository.GetLotsMovedByOtherDocsAsync(lotIds, DocType.Receipt, cancellationToken);
