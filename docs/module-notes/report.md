@@ -153,7 +153,7 @@ Tổng quan đã merge vào develop qua PR #22 (`11ae2dc`). Nhánh mới `featur
 
 ### 01/12/2026 – Kế hoạch kiểm thử lãi gộp trước implementation
 
-Đã xác nhận PR #23 merge vào develop tại `2f3ceb4`. Nhánh `docs/report-gross-profit-test-plan` chỉ chuẩn bị tài liệu, không có code tính năng/hạ tầng test mới. Theo yêu cầu người dùng: trình bộ test độc lập để duyệt trước, không implement rồi mới tự lập tiêu chí nghiệm thu.
+Đã xác nhận PR #23 merge vào develop tại `2f3ceb4`. Nhánh `docs/report-gross-profit-test-plan`, [PR #24](https://github.com/lhknguyen15/FoMart/pull/24), commit kế hoạch `0c984d6`, chỉ chuẩn bị tài liệu, không có code tính năng/hạ tầng test mới. Theo yêu cầu người dùng: trình bộ test độc lập để duyệt trước, không implement rồi mới tự lập tiêu chí nghiệm thu.
 
 **Thư mục mới / file xóa:** không có.
 
