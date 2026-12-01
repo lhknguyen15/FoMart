@@ -150,3 +150,23 @@ Tổng quan đã merge vào develop qua PR #22 (`11ae2dc`). Nhánh mới `featur
 - Dashboard online chưa cập nhật vì không có ArtifactData. Chưa phát hành module lên main.
 - Sau merge: báo cáo lãi gộp UC-10/SC-14, cần thể hiện rõ phần giá vốn chưa biết do lô tạm/hàng chưa khai báo, tránh gán mặc định là 0.
 - Đã dừng API thử cổng 5337 và xóa riêng database tạm `FoMart_RevenueTest_20261130`; database FoMart và container SQL Server giữ nguyên.
+
+### 01/12/2026 – Kế hoạch kiểm thử lãi gộp trước implementation
+
+Đã xác nhận PR #23 merge vào develop tại `2f3ceb4`. Nhánh `docs/report-gross-profit-test-plan` chỉ chuẩn bị tài liệu, không có code tính năng/hạ tầng test mới. Theo yêu cầu người dùng: trình bộ test độc lập để duyệt trước, không implement rồi mới tự lập tiêu chí nghiệm thu.
+
+**Thư mục mới / file xóa:** không có.
+
+| Loại | File | Vai trò / thay đổi |
+| --- | --- | --- |
+| Mới | `docs/gross-profit-test-plan.md` | Phạm vi UC-10/SC-14, D1–D3 chờ duyệt, fixture F1/R và expected tính tay, 30 case API/backend, 20 case frontend/E2E, wireframe, cổng red/green và bằng chứng |
+| Sửa | `docs/dev-workflow.md` | Chuyển quy trình sang duyệt test trước code; khóa expected, lưu test trong repo, chạy red trước implementation, green/hồi quy/visual sau đó |
+| Sửa | `docs/module-workflows.md` | Liên kết cổng duyệt của module lãi gộp |
+| Sửa | `CLAUDE.md` | Ghi yêu cầu kiểm thử trước implementation để các phiên sau tuân theo; cập nhật tiến độ Revenue đã merge |
+| Sửa | `docs/module-notes/report.md` | Bản ghi chuẩn bị kế hoạch, chưa nghiệm thu tính năng |
+
+**Các điểm phải duyệt:** D1 thiếu vốn thì lãi đầy đủ NULL, tách phần biết; D2 làm tròn tổng và adjustment giữa các nhóm hay làm tròn từng dòng; D3 tên/nhóm hàng hiện tại vì chưa có snapshot nhóm lúc bán. Không đưa đề xuất này vào spec như quyết định đã chốt.
+
+**Kiểm tra tài liệu:** đối chiếu UC-10, BR-06/07/08/11 và schema để xác định dữ liệu sẵn có; kiểm tra phép cộng fixture và đường dẫn Markdown. Đây không phải thực thi 50 test case: toàn bộ đang Not run, chưa có bằng chứng red/green hay ảnh UI. Không chạy build/API hoặc động đến database vì chỉ sửa tài liệu.
+
+**Tiếp theo:** người dùng duyệt kế hoạch và các lựa chọn; sau đó khóa hợp đồng/expected, chuẩn bị test lưu trong repo và chạy red trước khi implement. Chưa cập nhật dashboard online do không có ArtifactData.

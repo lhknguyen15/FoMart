@@ -10,13 +10,13 @@
 ## Vòng lặp cho mỗi tính năng
 
 1. Đọc lại use case và quy tắc liên quan trong `docs/spec.md` và sơ đồ trong `docs/module-workflows.md`.
-2. Thiết kế API (endpoint, request, response) và bảng/cột cần thêm.
-3. Viết quy tắc nghiệp vụ thuần trong `Domain/Rules` (thêm unit test khi đã có project `FoMart.Tests`).
-4. Nếu cần đổi schema: thêm `database/migrations/V00x__*.sql`, chạy `migrate.ps1`, scaffold lại EF. Rồi code backend (Domain → Application → Infrastructure → API), thử trên Swagger.
-5. Code frontend cho màn hình tương ứng.
-6. Thử tay trên điện thoại thật, nhất là màn hình có quét mã.
-7. Nhánh `feature/<mảng>-<mô-tả>` tách từ `develop` → Pull Request về `develop` → tự đọc lại diff → Squash and merge. Cuối giai đoạn: PR `develop` → `main` và gắn tag (chi tiết: CLAUDE.md, mục "Git flow").
-8. Cập nhật spec hoặc thêm ADR nếu đổi ý về nghiệp vụ/kỹ thuật.
+2. Trước implementation: viết tiêu chí chấp nhận, test case, fixture và expected tính độc lập từ nghiệp vụ; ghi điểm chưa chốt. Với frontend, thêm luồng thao tác, wireframe và case loading/rỗng/lỗi/quyền/responsive/accessibility/E2E.
+3. **Trình người dùng duyệt bộ kiểm thử và quyết định nghiệp vụ trước khi implement.** Chưa có duyệt thì chỉ làm phân tích/tài liệu, không triển khai tính năng. Quy ước do người dùng yêu cầu ngày 01/12/2026; ví dụ: [kế hoạch lãi gộp](gross-profit-test-plan.md).
+4. Khóa phiên bản đã duyệt; chốt contract API và schema. Viết test tự động trong repo trước code tính năng, commit riêng và chạy red có bằng chứng: lỗi do hành vi còn thiếu, không do hạ tầng hoặc test không được discover. Khai báo thư mục test trong CLAUDE.md trước khi tạo.
+5. Implement để đạt test đã khóa: domain thuần → repository/service/controller, migration mới nếu cần, rồi frontend. Không đổi expected để hợp thức hóa code; thay yêu cầu/test phải trình lý do và được người dùng duyệt lại trước khi tiếp tục phần phụ thuộc.
+6. Chạy green và hồi quy, lưu bằng chứng gắn commit. Frontend cần component/E2E với môi trường kiểm thử riêng và nghiệm thu trực quan theo wireframe đã duyệt trên các kích thước đã chốt; thử điện thoại thật khi có. Build/lint hoặc review source không thay thế kiểm thử UI. Case chưa kiểm chứng ghi Not run.
+7. PR ghi trace yêu cầu → test → kết quả và giới hạn. Người dùng tự review/merge; không lấy tự review code sau implement làm căn cứ nghiệm thu duy nhất. Nhánh feature → develop; cuối giai đoạn develop → main và tag theo Git flow trong CLAUDE.md.
+8. Cập nhật spec/ADR sau khi quyết định được duyệt; giữ lịch sử test plan và kết quả, không viết lại kế hoạch cũ như thể đã có trước code.
 
 ## Lộ trình (spec mục 10)
 

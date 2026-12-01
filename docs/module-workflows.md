@@ -1,5 +1,7 @@
 # Sơ đồ workflow theo module
 
+Từ 01/12/2026, module mới phải được duyệt test case/fixture/expected trước implementation theo [quy trình phát triển](dev-workflow.md). Báo cáo lãi gộp đang ở cổng duyệt [kế hoạch kiểm thử](gross-profit-test-plan.md); đây chưa phải chức năng đã triển khai.
+
 Bản có hình vẽ: https://claude.ai/artifact/DszUWnwqBqLE91zYA5Nd2v (mục 13). Bản dưới đây dùng Mermaid để đọc được trong repo. Bước có ghi chú "(đổi tồn)" là bước làm thay đổi tồn kho.
 
 ## Luồng hàng tổng quát
