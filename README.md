@@ -12,7 +12,7 @@
   <img src="https://github.com/lhknguyen15/FoMart/releases/download/v0.2.0/fomart-v0.2.0-02-ban-hang-dien-thoai.png" alt="Màn hình bán hàng trên điện thoại" width="180">
 </p>
 
-> Dự án cá nhân. Ảnh chụp bên dưới thuộc v0.2.0 và dùng dữ liệu mẫu. Đã phát hành [v0.3.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.3.0); xem [ghi chú phát hành](docs/release-v0.3.0.md). Trang Tổng quan UC-10 đang được phát triển cho giai đoạn 4.
+> Dự án cá nhân. Ảnh chụp bên dưới thuộc v0.2.0 và dùng dữ liệu mẫu. Đã phát hành [v0.3.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.3.0); xem [ghi chú phát hành](docs/release-v0.3.0.md). Tổng quan UC-10 đã có trên develop; báo cáo doanh thu theo khoảng ngày đang được phát triển cho giai đoạn 4.
 
 ## Bài toán
 
@@ -130,7 +130,7 @@ PRODUCT.md, DESIGN.md   định hướng sản phẩm và hệ thống thiết k
 | 1 – Nền tảng | Database, khung backend, danh mục, đăng nhập, API nhập hàng + lõi kho | [v0.1.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.1.0) |
 | 2 – Nhập và bán | Bán hàng FEFO + VietQR, nhập hàng, hóa đơn, tồn kho + thẻ kho, giao diện | [v0.2.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.2.0) |
 | 3 – Giữ dữ liệu đúng | Màn hình hạn dùng, xuất hủy, kiểm kê và duyệt chênh lệch | Đã phát hành [v0.3.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.3.0) |
-| 4 – Báo cáo | Tổng quan, doanh thu, lãi gộp, bán chạy, gợi ý đặt hàng | |
+| 4 – Báo cáo | Tổng quan, doanh thu, lãi gộp, bán chạy, gợi ý đặt hàng | Tổng quan đã merge (#22); doanh thu theo khoảng ngày đang triển khai, xem [ghi chú Report](docs/module-notes/report.md) |
 | 5 – Minimart | Chuyển kho nhiều vị trí, cập nhật thời gian thực (SignalR), tự xác nhận chuyển khoản (SePay) | |
 | 6 – Hoàn thiện | Bán ngoại tuyến (PWA, IndexedDB), xuất Excel, chạy thử tại tiệm thật | |
 

@@ -300,6 +300,15 @@ Bán hàng luôn trừ ở kệ bán; tiệm chỉ có một vị trí thì kho 
 - Hạn dùng chỉ đếm các cặp lô/vị trí còn tồn dương: quá hạn khi hạn < hôm nay; sắp hết khi hôm nay ≤ hạn < hôm nay + số ngày cảnh báo của tiệm. Lô hết hạn hôm nay thuộc nhóm sắp hết. Một lô tại hai vị trí được đếm hai lần.
 - Trang tự làm mới mỗi phút khi đang mở và có nút Làm mới; liên kết công việc mở bộ lọc tương ứng. Hóa đơn chờ dùng danh sách có phân trang trên mọi ngày. Báo cáo theo khoảng thời gian, lãi gộp, theo nhân viên và xuất Excel chưa thuộc phần Tổng quan này.
 
+**Báo cáo doanh thu theo khoảng ngày (SC-14, triển khai 30/11/2026):**
+
+- `GET /api/reports/revenue?from=yyyy-MM-dd&to=yyyy-MM-dd` chỉ chủ tiệm. Bắt buộc hai ngày hợp lệ, từ ≤ đến ≤ hôm nay Việt Nam; tối đa 366 ngày bao gồm cả hai đầu. Sai khoảng trả 400. Không ngầm đổi khoảng sai thành khoảng mặc định.
+- Cùng quy ước nhận tiền/hủy của Tổng quan: lọc `paid_at` từ đầu ngày bắt đầu đến trước đầu ngày sau ngày kết thúc; chỉ trạng thái hiện tại `paid`. Hóa đơn 0 đồng vẫn tính một hóa đơn; không cộng hóa đơn chờ hoặc đã hủy. Hủy sau đó làm thay đổi báo cáo ngày nhận tiền gốc.
+- Trả tổng doanh thu/số hóa đơn và tiền mặt/chuyển khoản, bảng từng ngày tăng dần (kể cả ngày 0), bảng người lập hóa đơn giảm dần theo doanh thu, cùng một snapshot truy vấn. Tổng ngày và tổng nhân viên khớp tổng khoảng.
+- Nhân viên được quy về `sales.created_by`, không phải người bấm nhận chuyển khoản. Chủ tiệm cũng là một người lập. Giữ doanh thu tài khoản đã khóa, phân biệt bằng ID dù trùng tên; tên hiển thị là tên tài khoản hiện tại, không phải snapshot tên tại lúc bán.
+- `/bao-cao/doanh-thu` mặc định tháng này đến hôm nay, có Hôm nay/7 ngày qua/Tháng này và khoảng tùy chọn lưu trong URL. Chuyển giữa Theo ngày và Theo người lập; ngày chia trang 31 dòng, dữ liệu rỗng có thông báo riêng. Đổi khoảng không hiển thị số liệu của khoảng cũ.
+- Chưa drill-down hóa đơn theo ngày nhận tiền, xuất Excel, ca làm, lãi gộp, hoặc báo cáo riêng cho nhân viên. Bộ lọc Hóa đơn hiện dùng ngày lập nên không dùng làm liên kết đối chiếu sai nghĩa.
+
 ### UC-11. Quản lý tài khoản và cấu hình
 
 **Tác nhân:** chủ tiệm.
