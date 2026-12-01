@@ -24,6 +24,8 @@ Khi code một tính năng, luôn dẫn chiếu UC/BR liên quan trong spec. N�
 
 ## Cấu trúc repo
 
+Kiểm thử module mới (01/12/2026): cho phép `backend/FoMart.Tests/` (fixture SQL Server Testcontainers, test HTTP và runner E2E), `frontend/tests/` (Playwright browser contract/E2E và fixture), `.github/workflows/` (CI). Kết quả tự sinh ở TestResults/playwright-report/test-results không commit. Chưa bổ sung test các module cũ; chỉ chạy hồi quy liên quan khi cần.
+
 ```
 backend/
 database/   (00_create_database.sql, migrations/, seed/, migrate.ps1)

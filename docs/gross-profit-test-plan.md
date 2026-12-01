@@ -2,7 +2,7 @@
 
 Ngày: 01/12/2026. UC-10, SC-14; liên quan BR-06, BR-07, BR-08, BR-11 và quy ước ngày nhận tiền của Report.
 
-**Trạng thái: DRAFT — chờ người dùng duyệt. Chưa implement, chưa viết/chạy test tự động cho tính năng.** Các kết quả dưới đây là kết quả mong đợi tính từ fixture, không phải kết quả đã thực thi. Mục D1–D3 là đề xuất, chưa thay thế spec đã chốt.
+**Trạng thái: đã duyệt qua merge PR #24 (`1164969`) và yêu cầu thực hiện ngày 01/12/2026.** Khóa D1, D2 (cộng chính xác rồi làm tròn, có adjustment), D3 và fixture F1/R tại kế hoạch `0c984d6`. Các kết quả dưới đây là expected, không phải kết quả thực thi; bằng chứng red/green ghi riêng. Theo chỉ đạo: hoàn tất module mới trước khi bổ sung test module cũ.
 
 ## 1. Phạm vi và nguồn yêu cầu
 
@@ -161,4 +161,4 @@ UI-18/19/20 cần thực thi trên trình duyệt; kiểm tra điện thoại th
 5. Green và hồi quy: Revenue/Overview, bán/hủy, đối soát stock_moves=stock. E2E luồng owner, staff bị chặn, báo cáo thiếu vốn, thay khoảng và retry; visual theo UI-19/20. Lưu báo cáo/kết quả/ảnh gắn commit; case chưa chạy ghi Not run, không ghi Pass.
 6. PR gồm trace UC/BR → case → bằng chứng, các giới hạn và rủi ro còn lại. Người dùng tự merge. Reviewer độc lập nếu được giao chỉ là lớp bổ sung; không thay thế bộ test đã khóa trước code.
 
-Chưa có Pass/Fail/red/green hay ảnh UI ở giai đoạn tài liệu này. Cổng hiện tại: **chờ duyệt kế hoạch**.
+Kế hoạch gốc được giữ để đối chiếu; cổng hiện tại: **viết test và chạy red trước implementation**. Hợp đồng khóa bổ sung trong `docs/gross-profit-contract.md`.
