@@ -170,3 +170,60 @@ Tổng quan đã merge vào develop qua PR #22 (`11ae2dc`). Nhánh mới `featur
 **Kiểm tra tài liệu:** đối chiếu UC-10, BR-06/07/08/11 và schema để xác định dữ liệu sẵn có; kiểm tra phép cộng fixture và đường dẫn Markdown. Đây không phải thực thi 50 test case: toàn bộ đang Not run, chưa có bằng chứng red/green hay ảnh UI. Không chạy build/API hoặc động đến database vì chỉ sửa tài liệu.
 
 **Tiếp theo:** người dùng duyệt kế hoạch và các lựa chọn; sau đó khóa hợp đồng/expected, chuẩn bị test lưu trong repo và chạy red trước khi implement. Chưa cập nhật dashboard online do không có ArtifactData.
+
+### 02/12/2026 – Sửa hai vấn đề từ review UI lãi gộp
+
+Nhánh `feature/report-gross-profit`, UC-10/SC-14, chưa tạo PR. Giữ expected của kế hoạch đã duyệt và ghi riêng kết quả ở `docs/gross-profit-test-results.md`.
+
+- Sửa `frontend/src/features/report/pages/GrossProfitPage.tsx`: hiển thị ngày bản nháp theo dd/mm/yyyy dưới native date picker, liên kết mô tả accessible; không gọi API khi chỉ sửa bản nháp. Native control vẫn theo locale trình duyệt.
+- Sửa `frontend/tests/gross-profit.component.test.tsx`: thêm regression ngày xem trước; test fail trước sửa rồi pass. Hồi quy redirect và ghi chú Auth ở `docs/module-notes/auth.md`.
+- Sửa `docs/gross-profit-test-results.md`: red/green, kết quả CUA, trạng thái hai lỗi đã sửa và cảnh báo router còn mở. Không có thư mục mới hoặc file xóa trong lượt sửa UI này.
+- Xác minh: 15/15 component tests pass; frontend build và lint qua (build có cảnh báo bundle >500 kB). CUA desktop/390 × 824 xác nhận ngày xem trước rõ; đăng nhập lại giữ bộ lọc 29–30/11 và kết quả 61.000đ. Fixture API/SQL riêng đã dừng và dọn; không tác động database FoMart.
+- Chưa tuyên bố nghiệm thu toàn bộ module: các giới hạn GP-10/11/30 và browser coverage ghi trong bằng chứng vẫn còn. Cảnh báo HydrateFallback chưa sửa. Dashboard online chưa cập nhật vì không có ArtifactData.
+
+### 02/12/2026 – Triển khai lãi gộp, hạ tầng test và hồi quy sau review
+
+Nhánh `feature/report-gross-profit`, từ develop `1164969`; test/contract red commit `3c3d0c3` có trước implementation. UC-10/SC-14, BR-06/07/08/11. Không migration, không sửa entity scaffold; dùng các area Report đã khai báo. Các thư mục test/CI đã được khai báo trong CLAUDE trước khi tạo ở commit test.
+
+**File mới / sửa của phần implementation:**
+
+| File | Vai trò |
+| --- | --- |
+| `backend/FoMart.Api/Controllers/Report/ReportController.cs` | GET gross-profit, quyền owner |
+| `backend/FoMart.Application/DTO/Report/ReportModels.cs` | DTO tổng/nhóm/adjustment và dòng aggregate nội bộ |
+| `backend/FoMart.Application/DTO/Report/ReportResponseMessageDTO.cs` | Thông báo tải lãi gộp |
+| `backend/FoMart.Application/Interfaces/Repositories/IReportRepository.cs` | Hợp đồng truy vấn lãi gộp |
+| `backend/FoMart.Application/Services/Report/ReportService.cs` | Validate khoảng, aggregate cùng tập dòng, làm tròn/adjustment |
+| `backend/FoMart.Infrastructure/Repositories/ReportRepository.cs` | SQL paid_at, snapshot vốn; không nhân dòng khi bán nhiều lô |
+| `backend/FoMart.Tests/GrossProfitTests.cs` | Hoàn thiện GP-10/11/30 với API bán/nhập/kiểm kê và snapshot nhóm |
+| `backend/FoMart.Tests/GrossProfitReviewHost.cs` (mới) | Host fixture riêng cho review CUA, mặc định skip, không tính là acceptance |
+| `frontend/src/features/report/pages/GrossProfitPage.tsx` (mới) | Trang báo cáo, lọc/preset/URL, trạng thái thiếu vốn, bảng/thẻ, phân trang |
+| `frontend/src/api/report.ts`, `frontend/src/features/report/hooks/useReport.ts` | Kiểu JSON, API qua client, query theo khoảng và quyền |
+| `frontend/src/app/router.tsx`, `frontend/src/app/AppNav.tsx` | Route/menu owner; fallback khi đang tải route |
+| `frontend/src/features/report/pages/OverviewPage.tsx`, `RevenuePage.tsx` | Liên kết đến lãi gộp |
+| `frontend/src/app/RequireAuth.tsx` | Giữ query/hash khi đăng nhập, ghi chi tiết ở auth.md |
+| `frontend/tests/gross-profit.component.test.tsx` | Regression refresh giảm nhóm và ngày xem trước |
+| `frontend/tests/report-navigation.component.test.tsx` (mới) | Deep link qua đăng nhập giữ query/hash |
+| `frontend/tests/router-startup.component.test.tsx` (mới) | Mở trực tiếp lazy route có loading feedback rồi render trang |
+| `frontend/package.json`, `frontend/package-lock.json` | Cập nhật Vitest đã vá và peer test DOM |
+| `frontend/vite.config.ts` | Cấu hình loopback HTTP/proxy riêng cho fixture CUA, mặc định dev vẫn HTTPS |
+| `.github/workflows/ci.yml` (mới) | API Testcontainers, component tests, build/lint; không chạy browser gián tiếp |
+| `docs/spec.md`, `docs/module-workflows.md`, `CLAUDE.md` | Quyết định đã duyệt, workflow và tiến độ thực tế |
+| `docs/gross-profit-test-results.md`, `docs/module-notes/auth.md`, `docs/module-notes/report.md` | Bằng chứng, lỗi, coverage và giới hạn |
+
+Không xóa file. Các file test/hợp đồng/fixture nền đã tạo ở commit test có lịch sử riêng, không ghi lại thành implementation có trước test.
+
+**Quyết định:** D1 thiếu vốn thì full cost/profit NULL; D2 cộng chính xác rồi làm tròn cho từng phạm vi, có adjustment; D3 tên/nhóm hiện tại. API ví dụ: `GET /api/reports/gross-profit?from=2026-11-29&to=2026-11-30`, owner JWT. Giao diện `/bao-cao/lai-gop`; tiền snapshot không bị viết lại bởi nhập/kiểm kê sau bán.
+
+**Test và hạn chế:** xem bằng chứng cập nhật tại `docs/gross-profit-test-results.md`. Browser CUA đã xác minh fixture F1, chuyển cách xem, empty, desktop/mobile và login giữ bộ lọc; chưa nghiệm thu mọi viewport/accessibility/E2E. Playwright không chạy do automatic approval review yêu cầu CUA. Frontend build/lint qua nhưng build còn cảnh báo bundle >500 kB; không tăng ngưỡng để che cảnh báo. Chưa backfill module cũ. Dashboard online chưa cập nhật vì không có ArtifactData. Người dùng tự merge PR; chưa phát hành main.
+
+### 02/12/2026 – Bổ sung coverage và khởi tạo router
+
+- Mới `frontend/tests/router-startup.component.test.tsx`: lazy route đang tải có status rồi chuyển sang trang; red trước code, green sau fallback trong `frontend/src/app/router.tsx`. Cả suite 16/16 pass.
+- Sửa `backend/FoMart.Tests/GrossProfitTests.cs`: GP-10 allocations thật biết/chưa biết vốn; GP-11 snapshot sau nhập/kiểm kê vốn mới; GP-30 nhóm và adjustment cùng snapshot. Backend 34/34 pass trong container riêng; không đổi expected và không sửa nghiệp vụ module cũ.
+- Sửa `frontend/vite.config.ts`: tách React runtime cache riêng, giữ ngưỡng cảnh báo mặc định. Build/lint cuối qua, không cảnh báo chunk >500 kB. Mục giới hạn build ở bản ghi trước là kết quả lịch sử trước tối ưu.
+- Kết quả/giới hạn chi tiết trong `docs/gross-profit-test-results.md`. Không tạo thư mục mới hoặc xóa file ở bước này. Chưa tuyên bố toàn bộ E2E/UI đã nghiệm thu.
+
+### 02/12/2026 – Đã push PR nháp #25
+
+[PR #25](https://github.com/lhknguyen15/FoMart/pull/25), nhánh `feature/report-gross-profit` → `develop`. Test/contract red: `3c3d0c3`; implementation và hồi quy UI: `d902040`. Đã push; PR giữ draft vì phần nghiệm thu browser còn thiếu được liệt kê trong bằng chứng, không tự merge. Backend 34/34, component 16/16; build/lint cuối qua không cảnh báo build. CUA production F1 tải đúng; preview/API/container test đã dừng và dọn. Dashboard online chưa cập nhật vì không có ArtifactData.

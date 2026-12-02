@@ -5,6 +5,8 @@ namespace FoMart.Application.Interfaces.Repositories;
 
 public interface IReportRepository : IRepositoryBase<Sale>
 {
+    // Vốn snapshot theo hóa đơn/sản phẩm, không nhân dòng qua bảng lô.
+    Task<IReadOnlyList<GrossProfitRow>> GetGrossProfitAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken);
     // Tổng hợp hóa đơn còn hiệu lực theo ngày Việt Nam, người lập và hình thức thanh toán.
     Task<IReadOnlyList<RevenueAggregateRow>> GetRevenueAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken);
     // Tổng hợp doanh thu ngày và công việc hiện tại bằng một snapshot SQL.

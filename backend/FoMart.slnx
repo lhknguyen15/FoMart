@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="FoMart.Tests/FoMart.Tests.csproj" />
   <Project Path="FoMart.Api/FoMart.Api.csproj" />
   <Project Path="FoMart.Application/FoMart.Application.csproj" />
   <Project Path="FoMart.Domain/FoMart.Domain.csproj" />

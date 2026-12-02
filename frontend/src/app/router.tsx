@@ -11,12 +11,14 @@ export const router = createBrowserRouter([
   { path: '/dang-nhap', element: <LoginPage /> },
   {
     path: '/',
+    hydrateFallbackElement: <p role="status" className="bg-paper p-6 text-ink-muted">Đang mở trang…</p>,
     element: (
       <RequireAuth>
         <AppLayout />
       </RequireAuth>
     ),
     children: [
+      { path: 'bao-cao/lai-gop', lazy: async () => ({ Component: (await import('../features/report/pages/GrossProfitPage')).GrossProfitPage }) },
       { path: 'bao-cao/doanh-thu', lazy: async () => ({ Component: (await import('../features/report/pages/RevenuePage')).RevenuePage }) },
       { path: 'tong-quan', lazy: async () => ({ Component: (await import('../features/report/pages/OverviewPage')).OverviewPage }) },
       { index: true, element: <SalePage /> },

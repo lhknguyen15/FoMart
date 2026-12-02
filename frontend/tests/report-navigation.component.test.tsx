@@ -1,0 +1,31 @@
+import { afterEach, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { RequireAuth } from '../src/app/RequireAuth'
+import { useAuthStore } from '../src/stores/useAuthStore'
+
+afterEach(cleanup)
+
+// Tái hiện deep link qua màn hình đăng nhập; không cần API đăng nhập để kiểm tra redirect.
+function LoginReturn() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  return <button onClick={() => {
+    useAuthStore.setState({ session: { accessToken: 'test', accessTokenExpiresAt: '2099-01-01T00:00:00Z', refreshToken: 'test', user: { id: 1, name: 'Owner', role: 'owner', phone: '0900000001' } } })
+    navigate((location.state as { from: string }).from, { replace: true })
+  }}>Đăng nhập thử</button>
+}
+function Destination() {
+  const location = useLocation()
+  return <output>{location.pathname}{location.search}{location.hash}</output>
+}
+it('report deep link preserves both dates and anchor across authentication', async () => {
+  useAuthStore.setState({ session: null })
+  const destination = '/bao-cao/lai-gop?from=2026-11-29&to=2026-11-30#gp-known'
+  render(<MemoryRouter initialEntries={[destination]}><Routes>
+    <Route path="/dang-nhap" element={<LoginReturn />} />
+    <Route path="/bao-cao/lai-gop" element={<RequireAuth><Destination /></RequireAuth>} />
+  </Routes></MemoryRouter>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Đăng nhập thử' }))
+  expect((await screen.findByRole('status')).textContent).toBe(destination)
+})

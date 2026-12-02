@@ -7,6 +7,26 @@ namespace FoMart.Infrastructure.Repositories;
 
 public sealed class ReportRepository(FoMartDbContext dbContext) : RepositoryBase<Sale>(dbContext), IReportRepository
 {
+    // Một statement snapshot; giữ ID hóa đơn để đếm distinct ở mọi phạm vi.
+    public async Task<IReadOnlyList<GrossProfitRow>> GetGrossProfitAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken)
+    {
+        return await DbContext.Database.SqlQuery<GrossProfitRow>($"""
+            SELECT s.id AS SaleId, l.product_id AS ProductId, p.name AS ProductName,
+                p.category_id AS CategoryId, c.name AS CategoryName,
+                SUM(l.line_total) AS Revenue, COUNT(*) AS LineCount,
+                SUM(CASE WHEN l.cost_total IS NULL THEN 1 ELSE 0 END) AS UnknownLineCount,
+                SUM(CASE WHEN l.cost_total IS NOT NULL THEN l.line_total ELSE CAST(0 AS BIGINT) END) AS KnownRevenue,
+                SUM(CASE WHEN l.cost_total IS NULL THEN l.line_total ELSE CAST(0 AS BIGINT) END) AS UnknownRevenue,
+                COALESCE(SUM(l.cost_total),0) AS ExactCost
+            FROM sales.sales s
+            JOIN sales.sale_lines l ON l.sale_id=s.id
+            LEFT JOIN catalog.products p ON p.id=l.product_id
+            LEFT JOIN catalog.categories c ON c.id=p.category_id
+            WHERE s.status='paid' AND s.paid_at >= {fromUtc} AND s.paid_at < {toUtc}
+            GROUP BY s.id,l.product_id,p.name,p.category_id,c.name
+            """).ToListAsync(cancellationToken);
+    }
+
     // Một statement, lọc paid_at trước rồi nhóm; Việt Nam dùng UTC+7, không đổi giờ mùa hè.
     public async Task<IReadOnlyList<RevenueAggregateRow>> GetRevenueAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken)
     {

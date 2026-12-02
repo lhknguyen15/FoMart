@@ -40,3 +40,25 @@ export async function getRevenue(from: string, to: string, signal?: AbortSignal)
   const query = new URLSearchParams({ from, to })
   return (await request<RevenueReportResponse>(`/api/reports/revenue?${query}`, { signal })).dataResponse
 }
+
+export interface GrossProfitTotalsResponse {
+  revenue: number; paidCount: number; lineCount: number
+  knownRevenue: number; unknownRevenue: number; unknownLineCount: number
+  isComplete: boolean; knownCost: number; knownProfit: number
+  cost: number | null; profit: number | null
+}
+export interface GrossProfitGroupResponse {
+  kind: 'product' | 'category' | 'uncategorized' | 'undeclared'
+  id: number | null; name: string; totals: GrossProfitTotalsResponse
+}
+export interface GrossProfitReportResponse {
+  from: string; to: string; updatedAt: string; summary: GrossProfitTotalsResponse
+  products: GrossProfitGroupResponse[]; categories: GrossProfitGroupResponse[]
+  productAdjustment: { cost: number; profit: number }
+  categoryAdjustment: { cost: number; profit: number }
+}
+// Contract khóa trước code, BR-08: vốn đầy đủ nullable; không tự tính lại từ nhóm.
+export async function getGrossProfit(from: string, to: string, signal?: AbortSignal): Promise<GrossProfitReportResponse> {
+  const query = new URLSearchParams({ from, to })
+  return (await request<GrossProfitReportResponse>(`/api/reports/gross-profit?${query}`, { signal })).dataResponse
+}

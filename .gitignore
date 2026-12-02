@@ -9,6 +9,8 @@ obj/
 *.user
 .vs/
 TestResults/
+test-results/
+playwright-report/
 
 # Node / Vite
 node_modules/
