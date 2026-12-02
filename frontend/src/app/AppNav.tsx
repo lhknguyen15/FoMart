@@ -16,6 +16,7 @@ const items: NavItem[] = [
   { to: '/tong-quan', label: 'Tổng quan', Icon: ChartBarIcon, ownerOnly: true, sidebarOnly: true },
   { to: '/bao-cao/doanh-thu', label: 'Doanh thu', Icon: ChartLineIcon, ownerOnly: true, sidebarOnly: true },
   { to: '/bao-cao/lai-gop', label: 'Lãi gộp', Icon: ChartBarIcon, ownerOnly: true, sidebarOnly: true },
+  { to: '/bao-cao/ban-chay', label: 'Bán chạy', Icon: ChartBarIcon, ownerOnly: true, sidebarOnly: true },
   { to: '/', label: 'Bán hàng', Icon: ShoppingCartIcon },
   { to: '/hoa-don', label: 'Hóa đơn', Icon: ReceiptIcon },
   { to: '/nhap-hang', label: 'Nhập hàng', Icon: PackageIcon },

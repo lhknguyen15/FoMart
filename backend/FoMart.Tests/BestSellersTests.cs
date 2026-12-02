@@ -24,6 +24,11 @@ public sealed class BestSellersTests(GrossProfitFixture f) : IClassFixture<Gross
         await Line("B", 300000, 10); await Line("C", 0, 30); await Line("D", 300000, 10); await Line("E", 50000, 5); await Line(null, 45000, null);
         await Line("A", 999999, 1000, status: "pending_payment"); await Line("B", 999999, 1000, status: "cancelled");
     }
+    internal async Task SeedReviewAsync()
+    {
+        await F1();
+        await f.SqlAsync($"UPDATE catalog.products SET name=CASE id WHEN {f.Products["A"]} THEN N'Nước mẫu' WHEN {f.Products["B"]} THEN N'Bánh mẫu' WHEN {f.Products["C"]} THEN N'Hàng tặng' WHEN {f.Products["D"]} THEN N'Hộp mẫu' ELSE N'Nước mẫu' END WHERE id IN ({f.Products["A"]},{f.Products["B"]},{f.Products["C"]},{f.Products["D"]},{f.Products["E"]}); UPDATE catalog.products SET status='inactive' WHERE id={f.Products["E"]}; UPDATE catalog.product_units SET name=CASE product_id WHEN {f.Products["B"]} THEN N'gói' WHEN {f.Products["C"]} THEN N'cái' WHEN {f.Products["D"]} THEN N'hộp' ELSE N'chai' END WHERE is_base=1 AND product_id IN ({f.Products["A"]},{f.Products["B"]},{f.Products["C"]},{f.Products["D"]},{f.Products["E"]});");
+    }
     private void Order(JsonNode r, params string[] products) => Assert.Equal(products.Select(p => f.Products[p]), r["items"]!.AsArray().Select(x => N(x!, "productId")));
     private static void Money(JsonNode r, string all, string declared, string undeclared, string top, string other)
     {
@@ -56,7 +61,7 @@ public sealed class BestSellersTests(GrossProfitFixture f) : IClassFixture<Gross
         for(var i=1;i<=11;i++) { var p=await f.SendAsync("/api/products",HttpMethod.Post,new{name=$"Cutoff {i}",units=new[]{new{name="cái",factor=1,salePrice=1000,isBase=true,isDefaultPurchase=true}}},201);var id=N(p!,"id");ids.Add(id);f.Products[$"K{i}"]=id;var q=i<=2?1:i;await Line($"K{i}",q*1000,q); }
         foreach(var metric in new[]{"quantity","revenue"}) { var r=await Report($"&metric={metric}");Assert.Equal(10,r["items"]!.AsArray().Count);Assert.Equal(ids[0],N(r["items"]![9]!,"productId"));Money(r,"65000","65000","0","64000","1000");var all=await Report($"&metric={metric}&limit=20");Assert.Equal(11,all["items"]!.AsArray().Count);Money(all,"65000","65000","0","65000","0"); }
     }
-    [Fact] public async Task BS10_TieUsesIdOnly() { await f.ResetAsync();await Line("A",1,10);await Line("B",100,10);Order(await Report(),"A","B"); }
+    [Fact] public async Task BS10_TieUsesIdOnly() { await f.ResetAsync();await Line("A",1,10);await Line("B",100,10);Order(await Report(),"A","B");await f.ResetAsync();await Line("A",100,1);await Line("B",100,10);Order(await Report("&metric=revenue"),"A","B"); }
     [Fact] public async Task BS11_CurrentMetadata()
     {
         await f.ResetAsync();await Line("A",10,1);await Line("B",20,1);
@@ -75,7 +80,7 @@ public sealed class BestSellersTests(GrossProfitFixture f) : IClassFixture<Gross
     [Fact] public async Task BS15_ZeroRevenue() { await f.ResetAsync();await Line("C",0,30);var r=await Report();Order(r,"C");Assert.Equal(1,N(r["summary"]!,"paidCount")); }
     [Fact] public async Task BS16_DistinctSummaryM() { await f.ResetAsync();var id=await Line("A",10,1);await Line("B",20,1,id);Assert.Equal(1,N((await Report())["summary"]!,"paidCount")); }
     [Fact] public async Task BS17_States() { await f.ResetAsync();await Line("A",999,99,status:"cancelled");await Line("B",999,99,status:"pending_payment");Assert.Empty((await Report())["items"]!.AsArray()); }
-    [Fact] public async Task BS18_PaidDate() { await f.ResetAsync();await Line("A",100,1);Assert.Equal("100",S((await Report())["summary"]!,"revenue"));await f.SendAsync("/api/reports/best-sellers?from=2026-11-28&to=2026-11-28"); }
+    [Fact] public async Task BS18_PaidDate() { await f.ResetAsync();await Line("A",100,1);Assert.Equal("100",S((await Report())["summary"]!,"revenue"));var excluded=(await f.SendAsync("/api/reports/best-sellers?from=2026-11-28&to=2026-11-28"))!;Money(excluded,"0","0","0","0","0");Assert.Empty(excluded["items"]!.AsArray()); }
     [Fact] public async Task BS19_StartBoundary() { await f.ResetAsync();await Line("A",10,1,paidAt:"2026-11-28T17:00:00");await Line("B",20,1,paidAt:"2026-11-28T16:59:59.999");Assert.Equal("10",S((await Report())["summary"]!,"revenue")); }
     [Fact] public async Task BS20_EndBoundary() { await f.ResetAsync();await Line("A",10,1,paidAt:"2026-11-30T16:59:59.999");await Line("B",20,1,paidAt:"2026-11-30T17:00:00");Assert.Equal("10",S((await Report())["summary"]!,"revenue")); }
     [Fact] public async Task BS21_CancelLater() { await f.ResetAsync();var id=await Line(null,10,null);await f.SendAsync($"/api/sales/{id}/cancel",HttpMethod.Post,new{reason="test"});Money(await Report(),"0","0","0","0","0"); }
@@ -94,5 +99,20 @@ public sealed class BestSellersTests(GrossProfitFixture f) : IClassFixture<Gross
         await using(var cmd=new SqlCommand($"UPDATE sales.sales SET status='cancelled',cancelled_by={f.OwnerId},cancelled_at=SYSUTCDATETIME(),cancel_reason=N'barrier' WHERE id='{id}'",cn,tx))await cmd.ExecuteNonQueryAsync();
         var before=await Report();Money(before,"10","10","0","10","0");Assert.Single(before["items"]!.AsArray());await tx.CommitAsync();var after=await Report();Money(after,"0","0","0","0","0");Assert.Empty(after["items"]!.AsArray());
     }
-    [Fact] public async Task BS30_ReadOnly() { await F1();var before=(await f.SendAsync("/api/stock/ledger-check"))!.ToJsonString();await Report();await Report("&metric=revenue");Assert.Equal(before,(await f.SendAsync("/api/stock/ledger-check"))!.ToJsonString()); }
+    [Fact] public async Task BS30_ReadOnly()
+    {
+        await F1();var before=await Report();
+        var p=await f.SendAsync("/api/products",HttpMethod.Post,new{name="Stock operations are not historical sales",units=new[]{new{name="cái",factor=1,salePrice=100,isBase=true,isDefaultPurchase=true}}},201);
+        var unit=N(p!["units"]![0]!,"id");var product=N(p,"id");
+        var receipt=await f.SendAsync("/api/goods-receipts",HttpMethod.Post,new{locationId=2,lines=new[]{new{unitId=unit,qty=2,unitPrice=100}}},201);
+        await f.SendAsync($"/api/goods-receipts/{receipt!["id"]}/complete",HttpMethod.Post,new{confirmExpiryWarning=true});
+        // Sale hôm nay nằm ngoài khoảng lịch sử, kích hoạt chuyển từ kho sau lên kệ (BR-18).
+        await f.SendAsync("/api/sales",HttpMethod.Post,new{id=Guid.CreateVersion7(),paymentMethod="cash",lines=new[]{new{unitId=unit,qty=1}}},201);
+        var count=await f.SendAsync("/api/stock-counts",HttpMethod.Post,new{scopeType="location",locationId=1},201);var countId=N(count!,"id");
+        await f.SendAsync($"/api/stock-counts/{countId}/lines",HttpMethod.Put,new{productId=product,locationId=1,countedQty=1});
+        var submitted=await f.SendAsync($"/api/stock-counts/{countId}/submit",HttpMethod.Post,new{skipUncounted=true});var line=submitted!["lines"]!.AsArray().Single(l=>N(l!,"productId")==product)!;
+        await f.SendAsync($"/api/stock-counts/{countId}/approve",HttpMethod.Post,new{lines=new[]{new{lineId=N(line,"id"),reason="other",adjustUnitCost=100}}});
+        var after=await Report();Assert.Equal(before["summary"]!.ToJsonString(),after["summary"]!.ToJsonString());Assert.Equal(before["items"]!.ToJsonString(),after["items"]!.ToJsonString());
+        await Report("&metric=revenue");Assert.Empty((await f.SendAsync("/api/stock/ledger-check"))!.AsArray());
+    }
 }

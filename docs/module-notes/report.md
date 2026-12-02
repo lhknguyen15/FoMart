@@ -242,3 +242,36 @@ Nhánh mới `docs/report-best-sellers-test-plan`, UC-10/SC-14. Chỉ chuẩn b�
 | `docs/module-notes/report.md` | Lịch sử merge và kế hoạch này |
 
 Không tạo thư mục mới, không xóa file, không code tính năng/migration/test tự động mới. Spec chưa ghi các đề xuất BS-D thành nghiệp vụ đã chốt. Đã đọc UC-10, schema sale_lines, Report và navigation hiện có để xác định dữ liệu/đường vào khả thi; chưa chạy 50 case. Kiểm tra phép cộng fixture/đường dẫn tài liệu, không chạy build/API hay tác động database. Sau khi người dùng duyệt mới khóa contract, commit test và chạy red trước code. Dashboard online chưa cập nhật vì không có ArtifactData.
+
+### 02/12/2026 – Triển khai bán chạy sau duyệt kế hoạch (UC-10/SC-14)
+
+Người dùng yêu cầu tiếp tục sau khi trình PR #26, sau đó xác nhận đã merge. Đã kiểm tra merge vào develop `f6e173dcbd0d1ba7d91d32a9d8e6edcee72e45f3`. Giữ lịch sử: PR chưa merge tại lúc khóa test, không tự merge. Nhánh `feature/report-best-sellers`; expected theo `f721cb1`, contract/test commit riêng `fb5137e` trước implementation; regression refresh commit `16461bd` trước sửa UX.
+
+| File | Thay đổi |
+| --- | --- |
+| `docs/best-sellers-contract.md` (mới ở commit test) | Contract BS-D1…D5 khóa trước code; chuỗi số nguyên cho tiền/số lượng |
+| `backend/FoMart.Tests/BestSellersTests.cs` (mới ở commit test) | 30 case API mở rộng thành 38 executions; F1/K/Q/L, quyền/biên ngày, API nhập/bán đa đơn vị, snapshot/đối soát; bổ sung assertion tie, loại ngày tạo và thao tác kho sau kỳ |
+| `frontend/tests/best-sellers.component.test.tsx` (mới ở commit test) | 15 executions về bộ lọc, quyền, tổng, BigInt, response cũ, loading/refresh/error/empty |
+| `backend/FoMart.Api/Controllers/Report/ReportController.cs` | Endpoint best-sellers owner-only |
+| `backend/FoMart.Application/DTO/Report/ReportModels.cs` | Request/response và row snapshot bán chạy |
+| `backend/FoMart.Application/DTO/Report/ReportResponseMessageDTO.cs` | Thông báo thành công/tham số sai |
+| `backend/FoMart.Application/Interfaces/Repositories/IReportRepository.cs` | Contract truy vấn best sellers |
+| `backend/FoMart.Application/Services/Report/ReportService.cs` | Validate, aggregate, rank, tổng distinct và chuyển chuỗi invariant |
+| `backend/FoMart.Infrastructure/Repositories/ReportRepository.cs` | Một SQL snapshot theo hóa đơn/sản phẩm, không join lô/stock_moves |
+| `backend/FoMart.Tests/GrossProfitReviewHost.cs` | Chọn fixture best-sellers cho review CUA trong môi trường riêng |
+| `frontend/src/api/report.ts` | DTO và API client bán chạy |
+| `frontend/src/features/report/hooks/useReport.ts` | Query key đủ khoảng/metric/limit, owner guard |
+| `frontend/src/features/report/pages/BestSellersPage.tsx` (mới) | Form ngày, metric/top trong URL, summary, bảng/thẻ, mọi trạng thái cơ bản, BigInt |
+| `frontend/src/app/AppNav.tsx`, `frontend/src/app/router.tsx` | Menu owner và lazy route; vẫn 4 tab tác vụ mobile |
+| `frontend/src/features/report/pages/OverviewPage.tsx`, `RevenuePage.tsx`, `GrossProfitPage.tsx` | Đường vào báo cáo bán chạy |
+| `frontend/tests/report-navigation.component.test.tsx` | Deep link Auth giữ đủ query của cả lãi gộp và bán chạy |
+| `docs/best-sellers-test-plan.md`, `docs/spec.md`, `docs/module-workflows.md` | Ghi nhận duyệt/merge, nghiệp vụ đã chốt và tiến độ thực tế |
+| `docs/best-sellers-test-results.md` (mới), `docs/module-notes/report.md`, `CLAUDE.md` | Bằng chứng red/green, critique, CUA và giới hạn |
+
+Không tạo thư mục mới, không xóa file, không migration/sửa entity scaffold. API ví dụ owner JWT: `GET /api/reports/best-sellers?from=2026-11-29&to=2026-11-30&metric=quantity&limit=10`. Route `/bao-cao/ban-chay`. Khóa BS-D1…D5: tính theo paid_at ngày Việt Nam; quantity dùng snapshot base_qty, sản phẩm có dòng NULL thì chỉ xếp doanh thu; sản phẩm chưa khai báo không xếp hạng; tiền/qty chuỗi và BigInt; tie chỉ productId ASC; tổng toàn khoảng không phụ thuộc limit. Tên/nhóm/đơn vị là danh mục hiện tại, kể cả inactive. Không đổi contract các báo cáo cũ.
+
+**Kiểm chứng:** red API 1 pass/37 fail endpoint 404; component mới 14 fail thiếu module, 16 cũ pass. Green cuối backend **72/72** (38 bán chạy +34 lãi gộp), component **32/32**. Backend/frontend build không cảnh báo, frontend lint qua. SQL Testcontainers riêng, không dùng DB FoMart. Một lần regression bị DLL lock do review host còn chạy; dừng host rồi chạy lại pass, không đổi expected. Log/TRX tự sinh ignored; chi tiết đường dẫn trong `docs/best-sellers-test-results.md`.
+
+**UI:** Impeccable critique hai reviewer độc lập theo source, audit/polish: sửa refresh có status nhìn thấy (test red trước), phân cấp tổng tiền, wrap nhóm dài, heading ranking. CUA production đã quan sát F1 hai thứ tự, top20/reload/login giữ query/history/empty; viewport 320/390/768/1024/1440, zoom200% một phần. Chưa kiểm chứng đầy đủ keyboard/screen reader, cutoff K/Q/L/tên dài và lỗi mạng qua browser, E2E tạo/nhập/bán/hủy tới báo cáo. Không coi component/API/source review là E2E browser pass. Không chạy Playwright gián tiếp. Review tab đã đóng, preview/API/container fixture đã dừng.
+
+Giữ PR triển khai draft để review và thấy rõ phần nghiệm thu còn thiếu; người dùng tự merge, chưa phát hành main. Chưa backfill module cũ; bước module mới kế tiếp là tồn lâu, cần trình test plan trước code. Dashboard online chưa cập nhật vì không có ArtifactData.

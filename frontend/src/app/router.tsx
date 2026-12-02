@@ -18,6 +18,7 @@ export const router = createBrowserRouter([
       </RequireAuth>
     ),
     children: [
+      { path: 'bao-cao/ban-chay', lazy: async () => ({ Component: (await import('../features/report/pages/BestSellersPage')).BestSellersPage }) },
       { path: 'bao-cao/lai-gop', lazy: async () => ({ Component: (await import('../features/report/pages/GrossProfitPage')).GrossProfitPage }) },
       { path: 'bao-cao/doanh-thu', lazy: async () => ({ Component: (await import('../features/report/pages/RevenuePage')).RevenuePage }) },
       { path: 'tong-quan', lazy: async () => ({ Component: (await import('../features/report/pages/OverviewPage')).OverviewPage }) },

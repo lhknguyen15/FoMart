@@ -1,5 +1,20 @@
 import { request } from './client'
 
+export interface BestSellerItemResponse {
+  rank: number; productId: number; name: string; categoryId: number | null; categoryName: string | null
+  baseUnitName: string; baseQty: string | null; revenue: string; paidCount: number; lineCount: number; unknownQuantityLineCount: number
+}
+export interface BestSellersReportResponse {
+  from: string; to: string; metric: 'quantity' | 'revenue'; limit: number; updatedAt: string
+  summary: { revenue: string; declaredRevenue: string; undeclaredRevenue: string; topRevenue: string; otherRevenue: string
+    paidCount: number; lineCount: number; productCount: number; undeclaredLineCount: number; undeclaredPaidCount: number; unknownQuantityLineCount: number; unknownQuantityProductCount: number }
+  items: BestSellerItemResponse[]
+}
+export async function getBestSellers(from: string, to: string, metric: 'quantity' | 'revenue', limit: number, signal?: AbortSignal): Promise<BestSellersReportResponse> {
+  const query = new URLSearchParams({ from, to, metric, limit: String(limit) })
+  return (await request<BestSellersReportResponse>(`/api/reports/best-sellers?${query}`, { signal })).dataResponse
+}
+
 export interface OverviewResponse {
   date: string
   updatedAt: string

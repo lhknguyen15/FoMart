@@ -1,12 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
-import { getOverview, getRevenue, getGrossProfit } from '../../../api/report'
+import { getOverview, getRevenue, getGrossProfit, getBestSellers } from '../../../api/report'
 import { useAuthStore } from '../../../stores/useAuthStore'
 
 export const reportKeys = {
+  bestSellers: (from: string, to: string, metric: string, limit: number) => ['reports', 'best-sellers', from, to, metric, limit] as const,
   all: ['reports'] as const,
   overview: ['reports', 'overview'] as const,
   revenue: (from: string, to: string) => ['reports', 'revenue', from, to] as const,
   grossProfit: (from: string, to: string) => ['reports', 'gross-profit', from, to] as const,
+}
+
+export function useBestSellers(filter?: { from: string; to: string; metric: 'quantity' | 'revenue'; limit: number }) {
+  const owner = useAuthStore(s => s.session?.user.role === 'owner')
+  return useQuery({ queryKey: reportKeys.bestSellers(filter?.from ?? '', filter?.to ?? '', filter?.metric ?? '', filter?.limit ?? 10),
+    queryFn: ({ signal }) => getBestSellers(filter!.from, filter!.to, filter!.metric, filter!.limit, signal), enabled: owner && !!filter, staleTime: 30_000 })
 }
 
 // Server quyết định ngày hiện tại; tự làm mới khi mở trang và mỗi phút.

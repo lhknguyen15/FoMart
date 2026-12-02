@@ -54,6 +54,7 @@ export function RevenuePage() {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h1 className="text-2xl font-bold">Báo cáo doanh thu</h1>
       <Link to="/bao-cao/lai-gop" className="flex min-h-11 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Lãi gộp</Link>
+      <Link to="/bao-cao/ban-chay" className="flex min-h-11 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Bán chạy</Link>
       <Link to="/tong-quan" className="flex min-h-11 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Tổng quan hôm nay</Link>
     </div>
     <form onSubmit={form.handleSubmit(apply)} noValidate className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">

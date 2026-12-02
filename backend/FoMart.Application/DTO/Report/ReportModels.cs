@@ -2,6 +2,23 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FoMart.Application.DTO.Report;
 
+public sealed record BestSellersSearchRequest
+{
+    public DateOnly? From { get; init; }
+    public DateOnly? To { get; init; }
+    public string Metric { get; init; } = "quantity";
+    public int Limit { get; init; } = 10;
+}
+public sealed record BestSellersSummaryResponse(string Revenue, string DeclaredRevenue, string UndeclaredRevenue,
+    string TopRevenue, string OtherRevenue, int PaidCount, int LineCount, int ProductCount,
+    int UndeclaredLineCount, int UndeclaredPaidCount, int UnknownQuantityLineCount, int UnknownQuantityProductCount);
+public sealed record BestSellerItemResponse(int Rank, int ProductId, string Name, int? CategoryId, string? CategoryName,
+    string BaseUnitName, string? BaseQty, string Revenue, int PaidCount, int LineCount, int UnknownQuantityLineCount);
+public sealed record BestSellersReportResponse(DateOnly From, DateOnly To, string Metric, int Limit, DateTime UpdatedAt,
+    BestSellersSummaryResponse Summary, IReadOnlyList<BestSellerItemResponse> Items);
+public sealed record BestSellerRow(Guid SaleId, int? ProductId, string? ProductName, int? CategoryId, string? CategoryName,
+    string? BaseUnitName, long BaseQty, long Revenue, int LineCount, int UnknownQuantityLineCount);
+
 // UC-10, SC-05: ngày thanh toán theo giờ Việt Nam; công việc là trạng thái hiện tại.
 public sealed record OverviewResponse(DateOnly Date, DateTime UpdatedAt, OverviewSalesResponse Sales, OverviewAttentionResponse Attention);
 
