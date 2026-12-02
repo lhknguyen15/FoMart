@@ -51,3 +51,14 @@ public sealed record RevenueReportResponse(DateOnly From, DateOnly To, DateTime 
 
 // SQL đã nhóm theo ngày nhận tiền, người lập hóa đơn và phương thức; không tải từng hóa đơn.
 public sealed record RevenueAggregateRow(DateOnly Date, int UserId, string UserName, string PaymentMethod, long Revenue, int PaidCount);
+
+// UC-10: NULL là chưa xác định đầy đủ; các trường Known chỉ tính dòng có vốn snapshot.
+public sealed record GrossProfitTotalsResponse(long Revenue, int PaidCount, int LineCount, long KnownRevenue,
+    long UnknownRevenue, int UnknownLineCount, bool IsComplete, long KnownCost, long KnownProfit, long? Cost, long? Profit);
+public sealed record GrossProfitGroupResponse(string Kind, int? Id, string Name, GrossProfitTotalsResponse Totals);
+public sealed record GrossProfitAdjustmentResponse(long Cost, long Profit);
+public sealed record GrossProfitReportResponse(DateOnly From, DateOnly To, DateTime UpdatedAt, GrossProfitTotalsResponse Summary,
+    IReadOnlyList<GrossProfitGroupResponse> Products, IReadOnlyList<GrossProfitGroupResponse> Categories,
+    GrossProfitAdjustmentResponse ProductAdjustment, GrossProfitAdjustmentResponse CategoryAdjustment);
+public sealed record GrossProfitRow(Guid SaleId, int? ProductId, string? ProductName, int? CategoryId, string? CategoryName,
+    long Revenue, int LineCount, int UnknownLineCount, long KnownRevenue, long UnknownRevenue, decimal ExactCost);

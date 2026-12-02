@@ -114,3 +114,13 @@ Nhánh `feature/frontend-auth`. UC-11, SC-01, NFR-07, NFR-09.
 - **Test:**
   - Build + lint không lỗi.
   - Qua proxy: login PIN 200, PIN sai 401 ("Số điện thoại hoặc PIN không đúng."), refresh 200, dùng lại token cũ 401 rồi token mới cũng 401, logout 200, refresh sau logout 401.
+
+### 02/12/2026 – Giữ bộ lọc báo cáo khi đăng nhập lại
+
+Nhánh `feature/report-gross-profit`, chưa tạo PR. Sửa hồi quy trực tiếp phát hiện khi review module mới UC-10/SC-14, liên quan đăng nhập UC-11. Không mở đợt bổ sung test toàn bộ module Auth.
+
+- Sửa `frontend/src/app/RequireAuth.tsx`: đích quay lại giữ pathname + query + hash, tránh mất bộ lọc báo cáo sau đăng nhập.
+- Tạo `frontend/tests/report-navigation.component.test.tsx`: deep link đi qua guard/đăng nhập rồi trở lại đúng hai ngày và anchor. Test đã fail vì mất query/hash trước khi sửa, sau sửa pass.
+- Không có thư mục mới hay file xóa. Không đổi API, quyền truy cập hoặc database.
+- CUA: logout, mở deep link 29–30/11, đăng nhập bằng tài khoản fixture riêng; quay lại đúng khoảng và báo cáo 7 hóa đơn / 61.000đ. Component kiểm tra cả hash; browser mới kiểm tra query.
+- Cả suite frontend 15/15 pass, build/lint qua; còn cảnh báo bundle trên 500 kB và HydrateFallback đã ghi ở `docs/gross-profit-test-results.md`. Dashboard online chưa cập nhật vì không có ArtifactData.

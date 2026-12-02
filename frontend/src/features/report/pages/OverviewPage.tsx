@@ -28,7 +28,8 @@ export function OverviewPage() {
         <div><h1 className="text-2xl font-bold">Tổng quan</h1>
           {data && <p className="mt-1 text-sm text-ink-muted tabular-nums">Ngày {formatDate(data.date)} · Cập nhật {formatTime(data.updatedAt)} (giờ Việt Nam)</p>}
         </div>
-        <Link to="/bao-cao/doanh-thu" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Báo cáo doanh thu</Link>
+        <span className="flex flex-wrap gap-4"><Link to="/bao-cao/doanh-thu" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Báo cáo doanh thu</Link>
+          <Link to="/bao-cao/lai-gop" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Lãi gộp</Link></span>
         <button type="button" onClick={() => {
           setRefreshMessage('Đang làm mới tổng quan…')
           void overview.refetch().then(result => setRefreshMessage(result.isError ? 'Không làm mới được tổng quan. Hãy thử lại.' : 'Đã làm mới tổng quan.'))

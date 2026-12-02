@@ -7,6 +7,6 @@ import { useAuthStore } from '../stores/useAuthStore'
 export function RequireAuth({ children }: { children: ReactNode }) {
   const session = useAuthStore((state) => state.session)
   const location = useLocation()
-  if (!session) return <Navigate to="/dang-nhap" replace state={{ from: location.pathname }} />
+  if (!session) return <Navigate to="/dang-nhap" replace state={{ from: `${location.pathname}${location.search}${location.hash}` }} />
   return children
 }

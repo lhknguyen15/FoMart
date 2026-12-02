@@ -309,6 +309,14 @@ Bán hàng luôn trừ ở kệ bán; tiệm chỉ có một vị trí thì kho 
 - `/bao-cao/doanh-thu` mặc định tháng này đến hôm nay, có Hôm nay/7 ngày qua/Tháng này và khoảng tùy chọn lưu trong URL. Chuyển giữa Theo ngày và Theo người lập; ngày chia trang 31 dòng, dữ liệu rỗng có thông báo riêng. Đổi khoảng không hiển thị số liệu của khoảng cũ.
 - Chưa drill-down hóa đơn theo ngày nhận tiền, xuất Excel, ca làm, lãi gộp, hoặc báo cáo riêng cho nhân viên. Bộ lọc Hóa đơn hiện dùng ngày lập nên không dùng làm liên kết đối chiếu sai nghĩa.
 
+**Báo cáo lãi gộp (UC-10/SC-14, triển khai theo kế hoạch được duyệt PR #24):**
+
+- `GET /api/reports/gross-profit?from&to` chỉ chủ tiệm, cùng quy tắc khoảng ngày/nhận tiền/trạng thái với báo cáo doanh thu. Route `/bao-cao/lai-gop` có bộ lọc URL, preset, làm mới và hai cách xem theo sản phẩm/nhóm hàng, 30 nhóm mỗi trang.
+- Giá vốn dùng snapshot `sale_lines.cost_total`, không suy ngược từ giá nhập hoặc tồn kho hiện tại. Dòng NULL (kể cả doanh thu 0) là chưa biết vốn toàn dòng; giá vốn 0 thật là đã biết. Nếu có dòng thiếu vốn, giá vốn và lãi toàn bộ là NULL; tách doanh thu/vốn/lãi phần đã biết và doanh thu/số dòng chưa biết.
+- Cộng giá vốn chính xác rồi làm tròn một lần về đồng cho từng phạm vi, nửa đồng ra xa 0 (BR-11). Lãi phần biết = doanh thu phần biết − vốn đã làm tròn. Trả adjustment đối chiếu summary với tổng các nhóm riêng cho mỗi cách xem; frontend không tính lại summary.
+- Nhóm bằng ID, tên và nhóm sản phẩm hiện tại; giữ sản phẩm ngừng bán. Hàng chưa khai báo tách khỏi sản phẩm chưa phân nhóm. Đọc cùng tập dòng aggregate để summary/nhóm không lệch do hủy đồng thời.
+- Hợp đồng và expected được khóa tại `docs/gross-profit-contract.md`, `docs/gross-profit-test-plan.md`; coverage thực tế ở `docs/gross-profit-test-results.md`. Chưa có Excel, tỷ suất lãi hoặc filter riêng nhân viên trong phần này.
+
 ### UC-11. Quản lý tài khoản và cấu hình
 
 **Tác nhân:** chủ tiệm.

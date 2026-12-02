@@ -26,6 +26,18 @@ async function mount(url = '/bao-cao/lai-gop?from=2026-11-29&to=2026-11-30') {
   return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[url]}>{createElement(feature!.GrossProfitPage)}</MemoryRouter></QueryClientProvider>)
 }
 describe('Gross profit acceptance components: expected locked before implementation', () => {
+  it('date selection has an unambiguous Vietnamese preview before applying the draft', async () => {
+    await mount(); await screen.findByTestId('known-profit')
+    expect(screen.getByText('Ngày đã chọn: 29/11/2026').id).toBe('gp-from-preview')
+    expect(screen.getByLabelText('Từ ngày').getAttribute('aria-describedby')).toContain('gp-from-preview')
+    expect(screen.getByText('Ngày đã chọn: 30/11/2026').id).toBe('gp-to-preview')
+    const calls = api.getGrossProfit.mock.calls.length
+    fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-11-28' } })
+    await waitFor(() => expect(screen.getByText('Ngày đã chọn: 28/11/2026')).toBeTruthy())
+    expect(api.getGrossProfit.mock.calls.length).toBe(calls)
+    fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '' } })
+    await waitFor(() => expect(screen.queryByText('Ngày đã chọn: 28/11/2026')).toBeNull())
+  })
   it('UI-01 staff blocked, no request', async () => {
     useAuthStore.setState(state => ({ session: { ...state.session!, user: { ...state.session!.user, role: 'staff' } } }))
     await mount(); expect(screen.getByRole('alert').textContent).toContain('chủ tiệm'); expect(api.getGrossProfit).not.toHaveBeenCalled()
@@ -81,5 +93,14 @@ describe('Gross profit acceptance components: expected locked before implementat
     await mount(); await screen.findByTestId('known-profit'); expect(screen.queryByText('Nhóm 30')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Trang sau' })); expect(screen.getAllByText('Nhóm 30').length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: '7 ngày qua' })); await waitFor(() => expect((screen.getByRole('button', { name: 'Trang trước' }) as HTMLButtonElement).disabled).toBe(true))
+  })
+  it('UI-15 regression: refresh shrinking groups cannot strand the last page', async () => {
+    const products = Array.from({ length: 61 }, (_, id) => ({ kind: 'product', id, name: `Nhóm ${id}`, totals: complete }))
+    api.getGrossProfit.mockResolvedValueOnce({ ...response, products }).mockResolvedValue({ ...response, products: products.slice(0, 30) })
+    await mount(); await screen.findByTestId('known-profit')
+    fireEvent.click(screen.getByRole('button', { name: 'Trang sau' })); fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }))
+    expect(screen.getAllByText('Nhóm 60').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Làm mới' }))
+    await waitFor(() => expect(screen.getAllByText('Nhóm 0').length).toBeGreaterThan(0))
   })
 })
