@@ -223,3 +223,7 @@ Không xóa file. Các file test/hợp đồng/fixture nền đã tạo ở comm
 - Sửa `backend/FoMart.Tests/GrossProfitTests.cs`: GP-10 allocations thật biết/chưa biết vốn; GP-11 snapshot sau nhập/kiểm kê vốn mới; GP-30 nhóm và adjustment cùng snapshot. Backend 34/34 pass trong container riêng; không đổi expected và không sửa nghiệp vụ module cũ.
 - Sửa `frontend/vite.config.ts`: tách React runtime cache riêng, giữ ngưỡng cảnh báo mặc định. Build/lint cuối qua, không cảnh báo chunk >500 kB. Mục giới hạn build ở bản ghi trước là kết quả lịch sử trước tối ưu.
 - Kết quả/giới hạn chi tiết trong `docs/gross-profit-test-results.md`. Không tạo thư mục mới hoặc xóa file ở bước này. Chưa tuyên bố toàn bộ E2E/UI đã nghiệm thu.
+
+### 02/12/2026 – Đã push PR nháp #25
+
+[PR #25](https://github.com/lhknguyen15/FoMart/pull/25), nhánh `feature/report-gross-profit` → `develop`. Test/contract red: `3c3d0c3`; implementation và hồi quy UI: `d902040`. Đã push; PR giữ draft vì phần nghiệm thu browser còn thiếu được liệt kê trong bằng chứng, không tự merge. Backend 34/34, component 16/16; build/lint cuối qua không cảnh báo build. CUA production F1 tải đúng; preview/API/container test đã dừng và dọn. Dashboard online chưa cập nhật vì không có ArtifactData.
