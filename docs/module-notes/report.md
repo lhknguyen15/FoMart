@@ -275,3 +275,7 @@ Không tạo thư mục mới, không xóa file, không migration/sửa entity s
 **UI:** Impeccable critique hai reviewer độc lập theo source, audit/polish: sửa refresh có status nhìn thấy (test red trước), phân cấp tổng tiền, wrap nhóm dài, heading ranking. CUA production đã quan sát F1 hai thứ tự, top20/reload/login giữ query/history/empty; viewport 320/390/768/1024/1440, zoom200% một phần. Chưa kiểm chứng đầy đủ keyboard/screen reader, cutoff K/Q/L/tên dài và lỗi mạng qua browser, E2E tạo/nhập/bán/hủy tới báo cáo. Không coi component/API/source review là E2E browser pass. Không chạy Playwright gián tiếp. Review tab đã đóng, preview/API/container fixture đã dừng.
 
 Giữ PR triển khai draft để review và thấy rõ phần nghiệm thu còn thiếu; người dùng tự merge, chưa phát hành main. Chưa backfill module cũ; bước module mới kế tiếp là tồn lâu, cần trình test plan trước code. Dashboard online chưa cập nhật vì không có ArtifactData.
+
+### 02/12/2026 – Đã push PR nháp #27
+
+[PR #27](https://github.com/lhknguyen15/FoMart/pull/27), `feature/report-best-sellers` → `develop`, implementation `7fecc41`, test-first `fb5137e` và refresh regression `16461bd`. Đã push; giữ draft với danh sách UI/E2E chưa nghiệm thu trong PR và bằng chứng. Kết quả local cuối backend 72/72, component 32/32; build/lint sạch. Người dùng tự review/merge, không tự merge hoặc phát hành main.
