@@ -20,7 +20,7 @@ Test file `backend/FoMart.Tests/BestSellersTests.cs`: BS-01…BS-30 được m�
 - F1: 959.000đ = 914.000đ đã khai báo + 45.000đ chưa khai báo; 6 hóa đơn/7 dòng. Hai thứ tự quantity/revenue, invoice distinct, zero revenue, inactive và trùng tên.
 - K: đúng 10 hàng, top 64.000đ + ngoài top 1.000đ; limit 20 trả 11 hàng/65.000đ. Q: quantity NULL toàn sản phẩm, loại khỏi top quantity; tiền vẫn đối chiếu. L: API trả chuỗi `9007199254740993`, qty `4000000000`; component giữ nguyên từng đồng qua BigInt.
 - Quyền 401/403, khoảng/metric/limit sai 400, biên VN, 366/367 và ngày nhuận, snapshot giá, đối chiếu Revenue/GrossProfit.
-- Giới hạn: BS-11 đã kiểm tra đổi tên, trùng tên, inactive và bỏ nhóm; chưa có case riêng đổi tên đơn vị cơ sở/chuyển giữa hai nhóm có tên. Không dùng review source để khẳng định các biến thể chưa chạy.
+- BS-11: đã kiểm tra đổi tên, trùng tên, inactive và bỏ nhóm. Đợt bổ sung bên dưới kiểm tra riêng chuyển giữa hai nhóm có tên và đổi tên đơn vị cơ sở qua API thật.
 
 ## UI thực tế qua CUA
 
@@ -43,7 +43,7 @@ Các kết quả trên chỉ bao phủ dữ liệu F1 và vùng đã nhìn/thao 
 
 | Case | Bằng chứng / trạng thái |
 | --- | --- |
-| BS-UI-01 | Component owner guard/no request pass; staff qua browser/menu chưa chạy. |
+| BS-UI-01 | Component owner guard/no request pass; đợt bổ sung CUA đã đăng nhập staff bằng PIN, deep link bị chặn, sidebar desktop không có Bán chạy. Không dùng quan sát UI để khẳng định network request count. |
 | BS-UI-02/03/04/05/06 | Component pass; CUA F1 hai metric/date preview, preset và URL; invalid/draft-preservation toàn luồng browser chưa chạy. |
 | BS-UI-07 | Component top totals pass; CUA đổi top/reload F1 pass; cutoff K 11 sản phẩm trong browser chưa chạy. |
 | BS-UI-08/09 | Component undeclared-only/unknown qty pass; CUA mới F1 có undeclared. Fixture Q/only undeclared trong browser Not run. |
@@ -60,3 +60,12 @@ Các kết quả trên chỉ bao phủ dữ liệu F1 và vùng đã nhìn/thao 
 Impeccable theo CLAUDE: không launcher/binary/detector. Hai đánh giá độc lập bằng source; A (thiết kế) hoàn tất trước B (kỹ thuật) vào tổng hợp. A chấm tạm 28/40, không phải điểm nghiệm thu UI. Cả hai nêu thiếu status refresh nhìn thấy; đã có regression red rồi sửa. Đã sửa phân cấp summary, wrap tên nhóm dài và thêm heading ranking. B không thấy lỗi aggregate/cutoff/precision, nêu thiếu assertion BS-18 và thiếu hoạt động kho BS-30; đã bổ sung để chạy hồi quy cuối. Nhận xét source và kiểm tra CUA ghi riêng, không gán case pass vì code review. Questions skipped: phạm vi thực hiện đã được duyệt, review nội bộ để sửa theo kế hoạch.
 
 **Chưa tuyên bố nghiệm thu đầy đủ toàn bộ UI/E2E. Các phần chưa chạy được giữ rõ để review PR.**
+
+## Bổ sung sau PR #27 – 02/12/2026
+
+- CI push và pull_request tại head `56942bc` đều success trước đợt bổ sung.
+- Thêm test `BS11_CurrentNamedCategoryAndBaseUnit`: tạo hai nhóm có tên/sản phẩm qua API, dựng sale fixture lịch sử, đổi tên sản phẩm/chuyển nhóm/đặt inactive và đổi tên đơn vị cơ sở qua API. Report trả metadata mới, vẫn `26` và `12345` snapshot; thay giá hiện tại không đổi doanh thu. Đây là bổ sung coverage BS-11/BS-D3 đã duyệt, không đổi expected hoặc production code. **Hồi quy 73/73 pass, 0 skipped**, backend build không cảnh báo. Log `TestResults/best-sellers-followup.log`, TRX `TestResults/best-sellers/followup/best-sellers-followup.trx`.
+- CUA production: staff `0900000002`/PIN fixture đăng nhập từ deep link; hiển thị “Báo cáo bán chạy chỉ dành cho chủ tiệm.” Sidebar desktop chỉ có tác vụ, không có các báo cáo. Owner fixture đăng nhập lại có mục Bán chạy và F1 959.000đ. Không lưu mật khẩu/PIN vào Chrome.
+- Công cụ nhiều lần trả screenshot không khớp cửa sổ (nội dung ngoài FoMart hoặc VS Code). Automatic approval review chặn đọc cửa sổ riêng tư/tiếp tục khi target không chắc chắn. Đã nhờ người dùng đưa FoMart lên trước; phục hồi được để kiểm tra quyền, sau đó lỗi target lặp lại nên dừng UI. Một indexed click bị lệch sang Chrome Contact info; đã đóng tab mở nhầm, không thay cài đặt. Chưa có bằng chứng UI mới cho K/Q/L/long content/error/accessibility.
+- Chuẩn bị BS-UI-19: đã tạo sản phẩm “CUA E2E đa đơn vị”, nhập hai lô (20 chai mỗi lô), bán 1 thùng +2 chai qua API fixture; expected độc lập 26 chai/264.000đ/1 hóa đơn. Lần đầu gửi UUIDv4 bị API từ chối 400 đúng contract; sửa trình dựng fixture dùng UUIDv7 rồi tạo sale thành công, không sửa sản phẩm. **Chưa mở/đối chiếu báo cáo của sale này hai metric và chưa hủy/refresh qua browser**, nên BS-UI-19 vẫn Not run phần nghiệm thu; không coi bước dựng dữ liệu là pass E2E. Log khởi động lần đầu dùng nhầm port review-host cũ gây proxy ECONNREFUSED; đã đọc file readiness mới và khởi động lại preview đúng port trước khi đăng nhập staff.
+- Đã dừng preview/review host và dispose container sau đợt bổ sung. Tab FoMart thử nghiệm còn mở do công cụ không xác lập target ổn định để đóng an toàn. Không dùng shell/Playwright để vượt giới hạn browser. PR tiếp tục draft.

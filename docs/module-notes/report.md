@@ -279,3 +279,10 @@ Giữ PR triển khai draft để review và thấy rõ phần nghiệm thu còn
 ### 02/12/2026 – Đã push PR nháp #27
 
 [PR #27](https://github.com/lhknguyen15/FoMart/pull/27), `feature/report-best-sellers` → `develop`, implementation `7fecc41`, test-first `fb5137e` và refresh regression `16461bd`. Đã push; giữ draft với danh sách UI/E2E chưa nghiệm thu trong PR và bằng chứng. Kết quả local cuối backend 72/72, component 32/32; build/lint sạch. Người dùng tự review/merge, không tự merge hoặc phát hành main.
+
+### 02/12/2026 – Bổ sung nghiệm thu PR #27
+
+- Sửa `backend/FoMart.Tests/BestSellersTests.cs`: thêm `BS11_CurrentNamedCategoryAndBaseUnit`, metadata thay qua API thật; giữ expected BS-D3, tiền/qty snapshot không đổi. Không sửa production code. Hồi quy mới nhất **73/73 pass, 0 skipped**, build không cảnh báo; log/TRX trong `docs/best-sellers-test-results.md`.
+- Sửa `docs/best-sellers-test-results.md`, `docs/module-notes/report.md`, `CLAUDE.md`: cập nhật coverage và giới hạn thực tế. Không thêm/xóa file hoặc thư mục.
+- CUA đã kiểm tra staff login PIN → deep link bị chặn, desktop menu không có Bán chạy; owner login lại có menu và F1 đúng. UI input gặp indexed geometry lệch (mở nhầm tab Chrome Contact info, đã đóng không thay cài đặt); screenshot không khớp cửa sổ lặp lại. Automatic approval review chặn việc tiếp tục khi target không chắc chắn. Người dùng đã hỗ trợ đưa tab lên trước một lần, kiểm tra quyền hoàn tất; sau đó target lại không khớp nên dừng UI.
+- BS-UI-19 đã dựng sản phẩm đa đơn vị, hai phiếu nhập và sale UUIDv7 qua API riêng, expected26/264000; chưa đối chiếu sale mới/hủy-refresh trong browser, vẫn chưa pass E2E. Một lần fixture gửi UUIDv4 bị 400, đã sửa riêng cách sinh UUID. Đã dừng preview/API và dispose container; còn tab FoMart thử nghiệm vì không đóng khi target không an toàn. PR giữ draft. CI head trước đợt này `56942bc` push/PR đều success; head mới kiểm tra riêng sau push.

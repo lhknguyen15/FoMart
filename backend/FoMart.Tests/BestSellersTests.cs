@@ -69,6 +69,41 @@ public sealed class BestSellersTests(GrossProfitFixture f) : IClassFixture<Gross
         try { var r=await Report();Assert.Equal(2,r["items"]!.AsArray().Count);Assert.All(r["items"]!.AsArray(),i=>{Assert.Equal("Same",S(i!,"name"));Assert.Null(i!["categoryId"]);}); }
         finally { await f.SqlAsync($"UPDATE catalog.products SET status='active' WHERE id IN ({f.Products["A"]},{f.Products["B"]});"); }
     }
+    // BS-11/BS-D3: metadata hiện tại qua API thật, tiền/số lượng lịch sử giữ nguyên.
+    [Fact] public async Task BS11_CurrentNamedCategoryAndBaseUnit()
+    {
+        await f.ResetAsync();
+        var originalCategory = await f.SendAsync("/api/categories", HttpMethod.Post, new { name = "Nhóm ban đầu BS11" }, 201);
+        var currentCategory = await f.SendAsync("/api/categories", HttpMethod.Post, new { name = "Nhóm hiện tại BS11" }, 201);
+        var product = await f.SendAsync("/api/products", HttpMethod.Post, new
+        {
+            name = "Tên lúc bán BS11", categoryId = N(originalCategory!, "id"),
+            units = new[] { new { name = "chai", factor = 1, salePrice = 1000, isBase = true, isDefaultPurchase = true } }
+        }, 201);
+        var productId = N(product!, "id");
+        var unitId = N(product!["units"]![0]!, "id");
+        f.Products["Metadata"] = productId;
+        await Line("Metadata", 12345, 26);
+        var before = (await Report())["items"]![0]!;
+        Assert.Equal("Nhóm ban đầu BS11", S(before, "categoryName"));
+        Assert.Equal("chai", S(before, "baseUnitName"));
+
+        await f.SendAsync($"/api/products/{productId}", HttpMethod.Put,
+            new { name = "Tên hiện tại BS11", categoryId = N(currentCategory!, "id"), status = "inactive" });
+        await f.SendAsync($"/api/products/{productId}/units/{unitId}", HttpMethod.Put,
+            new { name = "lon", factor = 1, salePrice = 99999, isDefaultPurchase = true, isActive = true });
+
+        var report = await Report();
+        var item = Assert.Single(report["items"]!.AsArray())!;
+        Assert.Equal(productId, N(item, "productId"));
+        Assert.Equal("Tên hiện tại BS11", S(item, "name"));
+        Assert.Equal(N(currentCategory!, "id"), N(item, "categoryId"));
+        Assert.Equal("Nhóm hiện tại BS11", S(item, "categoryName"));
+        Assert.Equal("lon", S(item, "baseUnitName"));
+        Assert.Equal("26", S(item, "baseQty"));
+        Assert.Equal("12345", S(item, "revenue"));
+        Money(report, "12345", "12345", "0", "12345", "0");
+    }
     [Fact] public async Task BS12_Undeclared() { await F1();var s=(await Report())["summary"]!;Assert.Equal(1,N(s,"undeclaredLineCount"));Assert.Equal(1,N(s,"undeclaredPaidCount"));Assert.Equal(5,N(s,"productCount")); }
     [Fact] public async Task BS13_OnlyUndeclared() { await f.ResetAsync();await Line(null,45000,null);var r=await Report();Assert.Empty(r["items"]!.AsArray());Money(r,"45000","0","45000","0","0");Assert.Equal(1,N(r["summary"]!,"paidCount")); }
     [Fact] public async Task BS14_MissingQuantityQ()
