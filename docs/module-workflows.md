@@ -1,6 +1,6 @@
 # Sơ đồ workflow theo module
 
-Từ 01/12/2026, module mới phải được duyệt test case/fixture/expected trước implementation theo [quy trình phát triển](dev-workflow.md). Báo cáo lãi gộp đã triển khai theo [kế hoạch kiểm thử](gross-profit-test-plan.md) được duyệt qua PR #24; [hợp đồng](gross-profit-contract.md) khóa trước code, [kết quả và giới hạn nghiệm thu](gross-profit-test-results.md) ghi riêng. Đang hoàn thiện kiểm chứng trên nhánh `feature/report-gross-profit`, chưa coi mọi case UI là đã pass. Hoàn tất module mới trước khi bổ sung test các module cũ; chỉ chạy hồi quy trực tiếp liên quan.
+Từ 01/12/2026, module mới phải được duyệt test case/fixture/expected trước implementation theo [quy trình phát triển](dev-workflow.md). Báo cáo lãi gộp đã merge PR #25 vào develop (`b590726`); [hợp đồng](gross-profit-contract.md) khóa trước code, [kết quả và giới hạn nghiệm thu](gross-profit-test-results.md) ghi riêng, các case UI chưa kiểm chứng không chuyển thành pass. Module mới tiếp theo: **hàng bán chạy**, đang chờ duyệt [kế hoạch kiểm thử](best-sellers-test-plan.md); chưa implement. Hàng tồn lâu làm sau bán chạy. Hoàn tất các module mới trước khi bổ sung test toàn bộ module cũ; chỉ chạy hồi quy trực tiếp liên quan.
 
 Bản có hình vẽ: https://claude.ai/artifact/DszUWnwqBqLE91zYA5Nd2v (mục 13). Bản dưới đây dùng Mermaid để đọc được trong repo. Bước có ghi chú "(đổi tồn)" là bước làm thay đổi tồn kho.
 
