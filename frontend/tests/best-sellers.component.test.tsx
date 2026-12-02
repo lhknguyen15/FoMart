@@ -79,6 +79,12 @@ it('BS-UI-10 delayed old response cannot replace new metric', async () => {
 it('BS-UI-11 initial loading is announced', async () => {
   api.getBestSellers.mockImplementation(() => new Promise(() => {})); await mount(); expect(screen.getByRole('status').textContent).toContain('Đang tải')
 })
+it('BS-UI-11 refresh visibly marks cached totals while waiting for updated data', async () => {
+  api.getBestSellers.mockResolvedValueOnce(response).mockImplementation(() => new Promise(() => {}))
+  await mount(); await screen.findByTestId('bs-total-revenue'); fireEvent.click(screen.getByRole('button', { name: 'Làm mới' }))
+  expect(await screen.findByText('Đang cập nhật… Số liệu bên dưới là lần tải thành công gần nhất.')).toBeTruthy()
+  expect(screen.getByTestId('bs-total-revenue').textContent).toBe('959.000đ')
+})
 it('BS-UI-12 error retry and BS-UI-13 empty', async () => {
   api.getBestSellers.mockRejectedValueOnce(new Error('Mạng lỗi')).mockResolvedValue({ ...response, items: [], summary: { ...summary, paidCount: 0, revenue: '0' } })
   await mount(); fireEvent.click(await screen.findByRole('button', { name: 'Thử lại' })); expect(await screen.findByText(/Không có hóa đơn/)).toBeTruthy()
