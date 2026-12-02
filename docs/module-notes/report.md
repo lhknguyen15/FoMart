@@ -227,3 +227,18 @@ Không xóa file. Các file test/hợp đồng/fixture nền đã tạo ở comm
 ### 02/12/2026 – Đã push PR nháp #25
 
 [PR #25](https://github.com/lhknguyen15/FoMart/pull/25), nhánh `feature/report-gross-profit` → `develop`. Test/contract red: `3c3d0c3`; implementation và hồi quy UI: `d902040`. Đã push; PR giữ draft vì phần nghiệm thu browser còn thiếu được liệt kê trong bằng chứng, không tự merge. Backend 34/34, component 16/16; build/lint cuối qua không cảnh báo build. CUA production F1 tải đúng; preview/API/container test đã dừng và dọn. Dashboard online chưa cập nhật vì không có ArtifactData.
+
+### 02/12/2026 – Xác nhận merge lãi gộp và lập kế hoạch bán chạy
+
+PR #25 đã được người dùng merge vào develop `b59072638406b1ef8b2b55f6e4ad9b7bd813819d`; CI push/PR của head `0dee88d` thành công. Merge không thay các case UI/E2E chưa kiểm chứng thành pass.
+
+Nhánh mới `docs/report-best-sellers-test-plan`, UC-10/SC-14. Chỉ chuẩn bị tài liệu để duyệt trước implementation; tách bán chạy và tồn lâu thành hai bước. Theo chỉ đạo: làm module mới trước, không backfill toàn bộ module cũ.
+
+| File | Thay đổi |
+| --- | --- |
+| `docs/best-sellers-test-plan.md` (mới) | BS-D1…D5, F1/K/Q/M/L và expected tính tay, 30 case API/backend, 20 case UI/E2E, wireframe, contract đề xuất, cổng duyệt/red/green |
+| `docs/module-workflows.md` | Tiến độ lãi gộp đã merge; liên kết kế hoạch module bán chạy chờ duyệt |
+| `CLAUDE.md` | Tiến độ và module kế tiếp, giữ giới hạn nghiệm thu UI cũ |
+| `docs/module-notes/report.md` | Lịch sử merge và kế hoạch này |
+
+Không tạo thư mục mới, không xóa file, không code tính năng/migration/test tự động mới. Spec chưa ghi các đề xuất BS-D thành nghiệp vụ đã chốt. Đã đọc UC-10, schema sale_lines, Report và navigation hiện có để xác định dữ liệu/đường vào khả thi; chưa chạy 50 case. Kiểm tra phép cộng fixture/đường dẫn tài liệu, không chạy build/API hay tác động database. Sau khi người dùng duyệt mới khóa contract, commit test và chạy red trước code. Dashboard online chưa cập nhật vì không có ArtifactData.

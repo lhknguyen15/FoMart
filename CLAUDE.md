@@ -370,3 +370,5 @@ Repo: https://github.com/lhknguyen15/FoMart. Mô hình Git Flow rút gọn (khô
 Vấn đề còn mở (spec mục 11.2): xử lý tồn âm khi đồng bộ hóa đơn offline đến trễ; nguồn dữ liệu ban đầu (Excel hay khai báo dần); tồn đầu kỳ (schema đã hỗ trợ phiếu kiểm kê `scope_type = full` có `adjust_unit_cost`).
 
 Cập nhật 02/12/2026: lãi gộp đã push PR nháp #25 (https://github.com/lhknguyen15/FoMart/pull/25), test red 3c3d0c3, implementation d902040. Backend 34/34 và component 16/16 qua; build/lint cuối không cảnh báo build sau tách runtime. Đang chờ review và hoàn tất nghiệm thu UI còn thiếu, không đánh dấu done/không tự merge.
+
+Cập nhật tiếp 02/12/2026: người dùng đã merge PR #25 vào develop b590726; CI push/PR thành công. Module tiếp theo là hàng bán chạy UC-10/SC-14: docs/best-sellers-test-plan.md đang chờ duyệt BS-D1…D5/fixture/case/wireframe trên nhánh docs/report-best-sellers-test-plan. Chỉ tài liệu, chưa implement hoặc viết/chạy test mới. Hàng tồn lâu làm sau bán chạy; không backfill module cũ trong bước này. Các giới hạn UI/E2E lãi gộp giữ nguyên theo bằng chứng.
