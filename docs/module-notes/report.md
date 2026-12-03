@@ -344,3 +344,7 @@ Red API40discover1pass39fail404; red component16failmissingpage32oldpass. Lượ
 Impeccable: khônglauncher/detector/scripts; PRODUCT/DESIGNđọc trực tiếp, Operate kếthừa wireframe. A/Bđộc lập source, A29/40tạm; sửa status tổng/hiểnthị(testredtrước), N draft/applied, aria-pressedpreset, tabular ngày. Bnêu thiếuAudit.sale_lines/transferfixture đã bổsung. Audit/polish source không thaytestUI. Questions skipped: review nội bộ phạmviđãduyệt.
 
 CUA: chọn cửa sổPRFoMart nhưngAXGitHub/screenshotcửasổkhác; dừngquan sát, khôngclick/nhập/tạotab/đổitrang; khôngnewautomaticapprovalrejection ởlượt này. Không khởiđộngpreview/manualhost; viewport/keyboard/screenreader/E2EAPI→browser Notrun. Không chạyPlaywrightqua shell/CI. GiữPRdraft, người dùngtựreview/merge, chưapháthành main/chưabackfillmodulecũ. Dashboardonline chưacậpnhật vì khôngcóArtifactData.
+
+### 03/12/2026 – Đã push PR nháp triển khai #29
+
+[PR #29](https://github.com/lhknguyen15/FoMart/pull/29), feature/report-slow-moving → develop. Test-first e44c67a, status regression11a141e, implementation4b72c80. PR kế hoạch#28 đã xác minh vẫn open/chưamerge tại lúc tạoPR29; người dùng nên review/merge kế hoạch trước. Localbackend113/113 +auditcuối1/1, component51/51, build/lintqua. Giữdraft vì browserviewport/accessibility/E2E chưanghiệmthu; xem mapping test-results. Khôngtựmerge, khôngpháthànhmain.
