@@ -2,7 +2,7 @@
 
 Ngày 03/12/2026. UC-10/SC-14; BR-01/02/03/08/09/12, quy ước ngày Việt Nam của Report.
 
-**Trạng thái: đề xuất, chờ người dùng duyệt SM-D1…D5 và expected trước implementation.** Bán chạy đã merge PR #27 vào develop `69e040d9d0a4631c9d9e743ff8a1f65e1428137b`. Merge không biến các case UI/E2E chưa chạy thành pass; giữ bằng chứng ở `best-sellers-test-results.md`.
+**Trạng thái: người dùng duyệt qua yêu cầu “Tiếp theo” sau khi trình PR #28, ngày 03/12/2026.** Khóa SM-D1…D5/expected/wireframe tại `244f69e`; contract/test sẽ có commit riêng trước code. Bán chạy đã merge PR #27 vào develop `69e040d9d0a4631c9d9e743ff8a1f65e1428137b`. Merge không biến các case UI/E2E chưa chạy thành pass; giữ bằng chứng ở `best-sellers-test-results.md`.
 
 ## 1. Phạm vi
 
@@ -21,7 +21,7 @@ Ngày 03/12/2026. UC-10/SC-14; BR-01/02/03/08/09/12, quy ước ngày Việt Nam
 | SM-D4 | Theo product_id, tên/nhóm/đơn vị cơ sở hiện tại. Xếp chưa từng bán trước (ID ASC), sau đó ngày bán cuối VN tăng dần, ID ASC khi cùng ngày. Phân trang page>=1, pageSize=25 hoặc50 (default25); trang vượt cuối trả [] | Không sort theo doanh thu/số tồn hoặc giờ trong cùng ngày. Summary toàn bộ tập đủ điều kiện, không thay theo trang; không đưa tổng qty khác đơn vị lên summary. Không thêm tìm kiếm/nhóm/trạng thái filter ở v1 |
 | SM-D5 | Một snapshot dữ liệu nhất quán cho tồn, lần bán cuối, summary, totalCount và trang. Qty API chuỗi số nguyên, UI BigInt; thời điểm UTC Z, idleDays số nguyên theo ngày VN; totalCount/summary count số nguyên | Tránh join nhiều sale_lines với nhiều stock làm nhân số tồn, tránh summary khác trang khi có bán/hủy/nhập đồng thời. Không thay contract Report cũ; không trả giá vốn hoặc tiền |
 
-**Tất cả SM-D đang chờ duyệt**, không đưa vào spec như quy tắc đã chốt. Nếu đổi quyết định, sửa expected trước khi khóa test.
+**SM-D1…D5 đã duyệt**, giữ nguyên expected. Nếu thay yêu cầu sau khi khóa, phải trình lý do và được duyệt lại trước phần phụ thuộc.
 
 ## 3. Fixture F1 và expected độc lập
 
@@ -165,3 +165,4 @@ H                7 chai      01/11/2026     32 · Có dòng tồn âm
 6. PR có trace yêu cầu→test→kết quả/giới hạn; người dùng tự merge. Cập nhật spec chỉ sau duyệt nghiệp vụ. Chưa hoàn tất mọi UI/E2E thì ghi rõ phần còn thiếu.
 
 **Bằng chứng hiện tại:** chỉ đọc schema/spec/code liên quan và kiểm tra tính nhất quán expected; chưa chạy 30case API hay20case UI, chưa có red/green. Không thực thi API/build hoặc tác động DB cho nhánh tài liệu này.
+
