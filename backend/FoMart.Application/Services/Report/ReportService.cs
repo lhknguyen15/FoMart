@@ -8,6 +8,37 @@ namespace FoMart.Application.Services.Report;
 // UC-10, SC-05: chỉ đọc; quyền chủ tiệm kiểm tra tại controller.
 public sealed class ReportService(IUnitOfWork unitOfWork)
 {
+    // BS-D1…D5: cùng snapshot, số nguyên 64 bit xuất chuỗi chính xác cho frontend BigInt.
+    public async Task<HTTPResponseData<BestSellersReportResponse?>> GetBestSellersAsync(BestSellersSearchRequest request, CancellationToken cancellationToken)
+    {
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, VietnamTimeZone));
+        if (request.From is not { } from || request.To is not { } to || from > to || to > today || to.DayNumber - from.DayNumber >= 366)
+            return HTTPResponse.Fail<BestSellersReportResponse>(400, ReportResponseMessageDTO.InvalidRevenueRange);
+        if (request.Metric is not ("quantity" or "revenue") || request.Limit is not (10 or 20 or 50))
+            return HTTPResponse.Fail<BestSellersReportResponse>(400, ReportResponseMessageDTO.InvalidBestSellersOptions);
+        var start = TimeZoneInfo.ConvertTimeToUtc(from.ToDateTime(TimeOnly.MinValue), VietnamTimeZone);
+        var end = TimeZoneInfo.ConvertTimeToUtc(to.AddDays(1).ToDateTime(TimeOnly.MinValue), VietnamTimeZone);
+        var rows = await unitOfWork.ReportRepository.GetBestSellersAsync(start, end, cancellationToken);
+        var declared = rows.Where(r => r.ProductId is not null).ToArray();
+        var undeclared = rows.Where(r => r.ProductId is null).ToArray();
+        var groups = declared.GroupBy(r => r.ProductId!.Value).Select(g => new
+        {
+            Id = g.Key, Row = g.First(), Qty = g.Sum(r => r.BaseQty), Revenue = g.Sum(r => r.Revenue),
+            Missing = g.Sum(r => r.UnknownQuantityLineCount), Lines = g.Sum(r => r.LineCount), Paid = g.Select(r => r.SaleId).Distinct().Count()
+        }).ToArray();
+        var eligible = groups.Where(g => request.Metric == "revenue" || g.Missing == 0);
+        var top = eligible.OrderByDescending(g => request.Metric == "quantity" ? g.Qty : g.Revenue).ThenBy(g => g.Id).Take(request.Limit).ToArray();
+        var items = top.Select((g, i) => new BestSellerItemResponse(i + 1, g.Id, g.Row.ProductName!, g.Row.CategoryId,
+            g.Row.CategoryName, g.Row.BaseUnitName!, g.Missing == 0 ? IntegerString(g.Qty) : null, IntegerString(g.Revenue), g.Paid, g.Lines, g.Missing)).ToArray();
+        var declaredRevenue = declared.Sum(r => r.Revenue);
+        var topRevenue = top.Sum(g => g.Revenue);
+        var summary = new BestSellersSummaryResponse(IntegerString(rows.Sum(r => r.Revenue)), IntegerString(declaredRevenue),
+            IntegerString(undeclared.Sum(r => r.Revenue)), IntegerString(topRevenue), IntegerString(declaredRevenue - topRevenue),
+            rows.Select(r => r.SaleId).Distinct().Count(), rows.Sum(r => r.LineCount), groups.Length, undeclared.Sum(r => r.LineCount),
+            undeclared.Select(r => r.SaleId).Distinct().Count(), declared.Sum(r => r.UnknownQuantityLineCount), groups.Count(g => g.Missing > 0));
+        return HTTPResponse.Success(new BestSellersReportResponse(from, to, request.Metric, request.Limit, DateTime.UtcNow, summary, items), ReportResponseMessageDTO.BestSellersLoaded);
+    }
+    private static string IntegerString(long value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
     private static readonly TimeZoneInfo VietnamTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
 
     // Hợp đồng đã khóa trước code: chỉ làm tròn sau cộng, giữ thiếu vốn và adjustment từng cách nhóm.

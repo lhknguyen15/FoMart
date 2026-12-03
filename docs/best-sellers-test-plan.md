@@ -2,7 +2,7 @@
 
 Ngày 02/12/2026. UC-10, SC-14; BR-07/08/09/10/11, quy ước ngày nhận tiền của Report.
 
-**Trạng thái: chờ người dùng duyệt.** Đây là đề xuất yêu cầu/expected, chưa phải chức năng đã triển khai hoặc kết quả test. Sau duyệt mới khóa contract, viết/commit test, chạy red rồi implement. Không thay expected để khớp implementation.
+**Trạng thái: đã được người dùng yêu cầu tiếp tục sau khi trình PR #26, ngày 02/12/2026.** Khóa BS-D1…D5 và expected tại `f721cb1`; sau khi khóa/test-first, người dùng xác nhận merge PR #26, đã kiểm tra develop `f6e173d`. Contract chốt riêng trước test/code. Đây là expected, chưa phải kết quả thực thi; không thay expected để khớp implementation.
 
 ## 1. Phạm vi
 

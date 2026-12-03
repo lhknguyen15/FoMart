@@ -317,6 +317,15 @@ Bán hàng luôn trừ ở kệ bán; tiệm chỉ có một vị trí thì kho 
 - Nhóm bằng ID, tên và nhóm sản phẩm hiện tại; giữ sản phẩm ngừng bán. Hàng chưa khai báo tách khỏi sản phẩm chưa phân nhóm. Đọc cùng tập dòng aggregate để summary/nhóm không lệch do hủy đồng thời.
 - Hợp đồng và expected được khóa tại `docs/gross-profit-contract.md`, `docs/gross-profit-test-plan.md`; coverage thực tế ở `docs/gross-profit-test-results.md`. Chưa có Excel, tỷ suất lãi hoặc filter riêng nhân viên trong phần này.
 
+**Hàng bán chạy (UC-10/SC-14, kế hoạch duyệt PR #26):**
+
+- `GET /api/reports/best-sellers?from&to&metric&limit` chỉ owner, cùng khoảng ngày/paid_at và trạng thái hợp lệ với Revenue. Metric quantity (mặc định) hoặc revenue; limit 10 (mặc định), 20 hoặc 50. Sai tham số trả 400.
+- Gom theo product_id; số lượng từ base_qty snapshot, không qty của các quy cách bán hoặc factor hiện tại. Hiện đơn vị cơ sở của từng sản phẩm, không tổng số lượng chéo chai/kg/hộp. Tên/nhóm/đơn vị cơ sở hiện tại, giữ sản phẩm ngừng bán.
+- Hàng chưa khai báo không xếp hạng, hiện riêng doanh thu/count. Nếu sản phẩm có dòng thiếu base_qty thì qty toàn sản phẩm NULL: vẫn xếp revenue, loại khỏi quantity và hiện cảnh báo. Không gán NULL thành 0.
+- Sort metric giảm dần rồi ID tăng; top đúng limit, không mở rộng khi hòa. Summary/nhóm/top cùng snapshot. Revenue toàn khoảng = đã khai báo + chưa khai báo; đã khai báo = top + ngoài top, kể cả sản phẩm bị loại do thiếu số lượng.
+- Tiền và tổng số lượng cơ sở của API mới là chuỗi số nguyên thập phân, frontend format bằng BigInt để giữ số vượt MAX_SAFE_INTEGER. Không đổi contract các Report API đã có.
+- `/bao-cao/ban-chay` lưu bốn filter trong URL, có preset, date preview dd/mm/yyyy, bảng/thẻ theo breakpoint và làm mới. Đổi metric/limit giữ bản nháp ngày đến khi submit/preset; Back/Forward đồng bộ draft theo URL. Contract/expected và bằng chứng tương ứng ở `docs/best-sellers-contract.md`, `docs/best-sellers-test-plan.md`, `docs/best-sellers-test-results.md`. Chưa có hàng tồn lâu/Excel trong phần này.
+
 ### UC-11. Quản lý tài khoản và cấu hình
 
 **Tác nhân:** chủ tiệm.

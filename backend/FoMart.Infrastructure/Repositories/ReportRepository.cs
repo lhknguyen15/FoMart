@@ -7,6 +7,22 @@ namespace FoMart.Infrastructure.Repositories;
 
 public sealed class ReportRepository(FoMartDbContext dbContext) : RepositoryBase<Sale>(dbContext), IReportRepository
 {
+    // Lấy cùng snapshot hóa đơn/sản phẩm, giữ số lượng lúc bán và tránh nhân dòng theo lô.
+    public async Task<IReadOnlyList<BestSellerRow>> GetBestSellersAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken)
+    {
+        return await DbContext.Database.SqlQuery<BestSellerRow>($"""
+            SELECT s.id AS SaleId,l.product_id AS ProductId,p.name AS ProductName,
+                p.category_id AS CategoryId,c.name AS CategoryName,u.name AS BaseUnitName,
+                COALESCE(SUM(CAST(l.base_qty AS BIGINT)),0) AS BaseQty,SUM(l.line_total) AS Revenue,
+                COUNT(*) AS LineCount,SUM(CASE WHEN l.base_qty IS NULL THEN 1 ELSE 0 END) AS UnknownQuantityLineCount
+            FROM sales.sales s JOIN sales.sale_lines l ON l.sale_id=s.id
+            LEFT JOIN catalog.products p ON p.id=l.product_id
+            LEFT JOIN catalog.categories c ON c.id=p.category_id
+            LEFT JOIN catalog.product_units u ON u.product_id=p.id AND u.is_base=1
+            WHERE s.status='paid' AND s.paid_at >= {fromUtc} AND s.paid_at < {toUtc}
+            GROUP BY s.id,l.product_id,p.name,p.category_id,c.name,u.name
+            """).ToListAsync(cancellationToken);
+    }
     // Một statement snapshot; giữ ID hóa đơn để đếm distinct ở mọi phạm vi.
     public async Task<IReadOnlyList<GrossProfitRow>> GetGrossProfitAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken)
     {

@@ -14,6 +14,15 @@ namespace FoMart.Api.Controllers;
 [ProducesResponseType(typeof(HTTPResponseData<object>), 403)]
 public sealed class ReportController(ReportService reportService) : ControllerBase
 {
+    // UC-10/SC-14: chủ tiệm xem sản phẩm bán chạy trong khoảng ngày nhận tiền.
+    [HttpGet("best-sellers")]
+    [ProducesResponseType(typeof(HTTPResponseData<BestSellersReportResponse>), 200)]
+    [ProducesResponseType(typeof(HTTPResponseData<object>), 400)]
+    public async Task<IActionResult> GetBestSellers([FromQuery] BestSellersSearchRequest request, CancellationToken cancellationToken)
+    {
+        var response = await reportService.GetBestSellersAsync(request, cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
     // Lãi gộp chỉ chủ tiệm, tách rõ phần vốn chưa biết (BR-08).
     [HttpGet("gross-profit")]
     [ProducesResponseType(typeof(HTTPResponseData<GrossProfitReportResponse>),200)]

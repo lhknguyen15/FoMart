@@ -19,7 +19,10 @@ public sealed class GrossProfitReviewHost
         var fixture = new GrossProfitFixture();
         try
         {
-            await fixture.InitializeAsync(); await fixture.F1Async();
+            await fixture.InitializeAsync();
+            if (Environment.GetEnvironmentVariable("FOMART_REVIEW_MODULE") == "best-sellers")
+                await new BestSellersTests(fixture).SeedReviewAsync();
+            else await fixture.F1Async();
             var folder = Path.Combine(fixture.Root, "TestResults"); Directory.CreateDirectory(folder);
             var stop = Path.Combine(folder, "stop-review-" + Guid.NewGuid().ToString("N"));
             await File.WriteAllTextAsync(Path.Combine(folder, "review-host.json"), JsonSerializer.Serialize(new { fixture.ApiUrl, StopFile = stop }));
