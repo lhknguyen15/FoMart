@@ -2,6 +2,8 @@ namespace FoMart.Application.DTO.Report;
 
 public static class ReportResponseMessageDTO
 {
+    public const string SlowMovingLoaded = "Lấy báo cáo hàng tồn lâu thành công.";
+    public const string InvalidSlowMovingOptions = "Chọn số ngày từ 1 đến 365, trang từ 1 và 25 hoặc 50 sản phẩm mỗi trang.";
     public const string BestSellersLoaded = "Lấy báo cáo bán chạy thành công.";
     public const string InvalidBestSellersOptions = "Chọn xếp theo số lượng hoặc doanh thu và top 10, 20 hoặc 50 sản phẩm.";
     public const string GrossProfitLoaded = "Lấy báo cáo lãi gộp thành công.";

@@ -6,8 +6,26 @@ using FoMart.Domain.Rules;
 namespace FoMart.Application.Services.Report;
 
 // UC-10, SC-05: chỉ đọc; quyền chủ tiệm kiểm tra tại controller.
-public sealed class ReportService(IUnitOfWork unitOfWork)
+public sealed class ReportService(IUnitOfWork unitOfWork, TimeProvider timeProvider)
 {
+    // SM-D1…D5: ngày VN tại một thời điểm, tồn hiện tại và lịch sử paid còn hiệu lực.
+    public async Task<HTTPResponseData<SlowMovingReportResponse?>> GetSlowMovingAsync(SlowMovingSearchRequest request, CancellationToken cancellationToken)
+    {
+        if (request.Days is < 1 or > 365 || request.Page < 1 || request.PageSize is not (25 or 50))
+            return HTTPResponse.Fail<SlowMovingReportResponse>(400, ReportResponseMessageDTO.InvalidSlowMovingOptions);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, VietnamTimeZone));
+        var window = date.AddDays(1 - request.Days);
+        var cutoff = TimeZoneInfo.ConvertTimeToUtc(window.ToDateTime(TimeOnly.MinValue), VietnamTimeZone);
+        var rows = await unitOfWork.ReportRepository.GetSlowMovingAsync(now, cutoff, date, request.Page, request.PageSize, cancellationToken);
+        var summary = rows[0];
+        var items = rows.Where(r => r.ProductId.HasValue).Select(r => new SlowMovingItemResponse(r.ProductId!.Value,
+            r.Name!, r.CategoryId, r.CategoryName, r.BaseUnitName!, IntegerString(r.BaseQty!.Value),
+            r.LastPaidAt.HasValue ? DateTime.SpecifyKind(r.LastPaidAt.Value, DateTimeKind.Utc) : null, r.IdleDays, r.HasNegativeStock!.Value)).ToArray();
+        return HTTPResponse.Success(new SlowMovingReportResponse(date, request.Days, window, now, request.Page, request.PageSize,
+            summary.ProductCount, (int)(((long)summary.ProductCount + request.PageSize - 1) / request.PageSize),
+            new SlowMovingSummaryResponse(summary.ProductCount, summary.NeverSoldProductCount, summary.NegativeStockProductCount), items), ReportResponseMessageDTO.SlowMovingLoaded);
+    }
     // BS-D1…D5: cùng snapshot, số nguyên 64 bit xuất chuỗi chính xác cho frontend BigInt.
     public async Task<HTTPResponseData<BestSellersReportResponse?>> GetBestSellersAsync(BestSellersSearchRequest request, CancellationToken cancellationToken)
     {

@@ -1,4 +1,4 @@
-﻿import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { RequireAuth } from '../src/app/RequireAuth'
@@ -30,4 +30,3 @@ it.each(['/bao-cao/lai-gop?from=2026-11-29&to=2026-11-30#gp-known', '/bao-cao/ba
   fireEvent.click(await screen.findByRole('button', { name: 'Đăng nhập thử' }))
   expect((await screen.findByRole('status')).textContent).toBe(destination)
 })
-

@@ -30,7 +30,8 @@ export function OverviewPage() {
         </div>
         <span className="flex flex-wrap gap-4"><Link to="/bao-cao/doanh-thu" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Báo cáo doanh thu</Link>
           <Link to="/bao-cao/lai-gop" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Lãi gộp</Link>
-          <Link to="/bao-cao/ban-chay" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Bán chạy</Link></span>
+          <Link to="/bao-cao/ban-chay" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Bán chạy</Link>
+          <Link to="/bao-cao/ton-lau" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Tồn lâu</Link></span>
         <button type="button" onClick={() => {
           setRefreshMessage('Đang làm mới tổng quan…')
           void overview.refetch().then(result => setRefreshMessage(result.isError ? 'Không làm mới được tổng quan. Hãy thử lại.' : 'Đã làm mới tổng quan.'))

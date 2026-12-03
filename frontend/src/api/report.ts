@@ -1,5 +1,21 @@
 import { request } from './client'
 
+export interface SlowMovingItemResponse {
+  productId: number; name: string; categoryId: number | null; categoryName: string | null
+  baseUnitName: string; baseQty: string; lastPaidAt: string | null; idleDays: number | null; hasNegativeStock: boolean
+}
+export interface SlowMovingReportResponse {
+  date: string; days: number; windowFrom: string; updatedAt: string
+  page: number; pageSize: number; totalCount: number; totalPages: number
+  summary: { productCount: number; neverSoldProductCount: number; negativeStockProductCount: number }
+  items: SlowMovingItemResponse[]
+}
+// SM-D5: chỉ chuyển chuỗi số lượng qua BigInt khi hiển thị, không ép Number.
+export async function getSlowMoving(days: number, page: number, pageSize: number, signal?: AbortSignal): Promise<SlowMovingReportResponse> {
+  const query = new URLSearchParams({ days: String(days), page: String(page), pageSize: String(pageSize) })
+  return (await request<SlowMovingReportResponse>(`/api/reports/slow-moving?${query}`, { signal })).dataResponse
+}
+
 export interface BestSellerItemResponse {
   rank: number; productId: number; name: string; categoryId: number | null; categoryName: string | null
   baseUnitName: string; baseQty: string | null; revenue: string; paidCount: number; lineCount: number; unknownQuantityLineCount: number

@@ -95,10 +95,11 @@ public sealed class SlowMovingFixture : IAsyncLifetime
         await using var connection = new Microsoft.Data.SqlClient.SqlConnection(Data.ConnectionString);
         await connection.OpenAsync();
         await using var command = new Microsoft.Data.SqlClient.SqlCommand("""
-            SELECT (SELECT id,qty_change FROM inventory.stock_moves ORDER BY id FOR JSON PATH) AS moves,
+            SELECT (SELECT (SELECT id,qty_change FROM inventory.stock_moves ORDER BY id FOR JSON PATH) AS moves,
               (SELECT id,status,paid_at FROM sales.sales ORDER BY seq FOR JSON PATH) AS sales,
+              (SELECT id,sale_id,product_id,unit_id,name_snapshot,qty,unit_price,line_total,base_qty,cost_total FROM sales.sale_lines ORDER BY id FOR JSON PATH) AS saleLines,
               (SELECT lot_id,location_id,qty FROM inventory.stock ORDER BY lot_id,location_id FOR JSON PATH) AS stock
-            FOR JSON PATH,WITHOUT_ARRAY_WRAPPER
+            FOR JSON PATH,WITHOUT_ARRAY_WRAPPER) AS SnapshotJson
             """, connection);
         return (string)(await command.ExecuteScalarAsync())!;
     }

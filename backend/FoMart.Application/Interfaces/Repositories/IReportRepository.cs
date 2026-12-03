@@ -5,6 +5,8 @@ namespace FoMart.Application.Interfaces.Repositories;
 
 public interface IReportRepository : IRepositoryBase<Sale>
 {
+    // Tồn ròng, lần bán cuối, counts và trang từ một statement snapshot.
+    Task<IReadOnlyList<SlowMovingRow>> GetSlowMovingAsync(DateTime nowUtc, DateTime cutoffUtc, DateOnly today, int page, int pageSize, CancellationToken cancellationToken);
     Task<IReadOnlyList<BestSellerRow>> GetBestSellersAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken);
     // Vốn snapshot theo hóa đơn/sản phẩm, không nhân dòng qua bảng lô.
     Task<IReadOnlyList<GrossProfitRow>> GetGrossProfitAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken);

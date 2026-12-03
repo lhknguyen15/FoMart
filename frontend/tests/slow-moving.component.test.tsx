@@ -1,7 +1,7 @@
-﻿import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useNavigate } from 'react-router'
 import { createElement, type ComponentType } from 'react'
 import { useAuthStore } from '../src/stores/useAuthStore'
 
@@ -23,12 +23,13 @@ beforeEach(() => {
   useAuthStore.setState({ session: { accessToken: 'test', accessTokenExpiresAt: '2099-01-01T00:00:00Z', refreshToken: 'test', user: { id: 1, name: 'Owner', role: 'owner', phone: '0900000001' } } })
 })
 afterEach(() => { cleanup(); clients.forEach(c => c.clear()); clients.length = 0 })
+function HistoryControls() { const navigate = useNavigate(); return <><button onClick={() => navigate(-1)}>History back</button><button onClick={() => navigate(1)}>History forward</button></> }
 async function mount(url = '/bao-cao/ton-lau?days=30&page=1&pageSize=25') {
   const path = '../src/features/report/pages/SlowMovingPage.tsx'
   const feature = await import(/* @vite-ignore */path).catch(() => null) as Record<string, ComponentType> | null
   expect(feature?.SlowMovingPage, 'Chưa có trang Hàng tồn lâu theo contract đã khóa').toBeTypeOf('function')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }); clients.push(client)
-  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[url]}>{createElement(feature!.SlowMovingPage)}</MemoryRouter></QueryClientProvider>)
+  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[url]}>{createElement(feature!.SlowMovingPage)}<HistoryControls /></MemoryRouter></QueryClientProvider>)
 }
 it('SM-UI-01 staff guard makes no API request', async () => {
   useAuthStore.setState(s => ({ session: { ...s.session!, user: { ...s.session!.user, role: 'staff' } } }))
@@ -98,4 +99,13 @@ it('SM-UI-18 status distinguishes total from rows displayed', async () => {
   await mount(); await screen.findByTestId('sm-product-count')
   expect(screen.getByRole('status').textContent).toContain('Tìm thấy 26 sản phẩm')
   expect(screen.getByRole('status').textContent).toContain('Đang hiển thị 25 sản phẩm')
+})
+it('SM-UI-04/14 history restores applied filter and discards unrelated draft', async () => {
+  await mount(); await screen.findByTestId('sm-product-count')
+  fireEvent.click(screen.getByRole('button', { name: '60 ngày' })); await waitFor(() => expect((screen.getByLabelText('Số ngày không bán') as HTMLInputElement).value).toBe('60'))
+  fireEvent.change(screen.getByLabelText('Số ngày không bán'), { target: { value: '90' } })
+  expect(screen.getByText(/Đang xem: 60 ngày/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'History back' })); await waitFor(() => expect((screen.getByLabelText('Số ngày không bán') as HTMLInputElement).value).toBe('30'))
+  fireEvent.click(screen.getByRole('button', { name: 'History forward' })); await waitFor(() => expect((screen.getByLabelText('Số ngày không bán') as HTMLInputElement).value).toBe('60'))
+  expect(screen.getByRole('button', { name: '60 ngày' }).getAttribute('aria-pressed')).toBe('true')
 })

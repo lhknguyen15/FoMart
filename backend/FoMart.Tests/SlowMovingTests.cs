@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Nodes;
+using System.Text.Json.Nodes;
 using Microsoft.Data.SqlClient;
 using Xunit;
 
@@ -53,6 +53,20 @@ public sealed class SlowMovingTests(SlowMovingFixture f) : IClassFixture<SlowMov
         item=(await f.Report())["items"]![0]!;Assert.Equal("5",S(item,"baseQty"));Assert.Equal(32,N(item,"idleDays"));
         await f.Data.SendAsync("/api/disposals",HttpMethod.Post,new{lines=new[]{new{productId=f.Products["A"],locationId=2,baseQty=1,reason="other"}}},201);
         item=(await f.Report())["items"]![0]!;Assert.Equal("4",S(item,"baseQty"));Assert.Equal(32,N(item,"idleDays"));
+        // Chưa có transfer API; dựng chứng từ thật cùng hai stock_moves trong transaction fixture.
+        await f.Data.SqlAsync($"""
+            BEGIN TRANSACTION;
+            DECLARE @transfer INT,@transferLine INT,@lot INT;
+            SELECT TOP(1) @lot=lot_id FROM inventory.stock WHERE product_id={f.Products["A"]} AND location_id=2 AND qty>0 ORDER BY lot_id;
+            INSERT inventory.transfers(from_location_id,to_location_id,created_by,note) VALUES(2,1,{f.Data.OwnerId},N'SM25 transfer fixture'); SET @transfer=SCOPE_IDENTITY();
+            INSERT inventory.transfer_lines(transfer_id,product_id,base_qty) VALUES(@transfer,{f.Products["A"]},1); SET @transferLine=SCOPE_IDENTITY();
+            INSERT inventory.stock_moves(product_id,lot_id,location_id,qty_change,unit_cost,doc_type,transfer_line_id,user_id)
+              SELECT {f.Products["A"]},@lot,2,-1,unit_cost,'transfer_out',@transferLine,{f.Data.OwnerId} FROM inventory.lots WHERE id=@lot;
+            INSERT inventory.stock_moves(product_id,lot_id,location_id,qty_change,unit_cost,doc_type,transfer_line_id,user_id)
+              SELECT {f.Products["A"]},@lot,1,1,unit_cost,'transfer_in',@transferLine,{f.Data.OwnerId} FROM inventory.lots WHERE id=@lot;
+            COMMIT;
+            """);
+        item=(await f.Report())["items"]![0]!;Assert.Equal("4",S(item,"baseQty"));Assert.Equal(32,N(item,"idleDays"));
         Assert.Empty((await f.Data.SendAsync("/api/stock/ledger-check"))!.AsArray());
     }
     [Fact] public async Task SM26_CancelRecentRealSale(){await f.Reset();await f.Product("A");await f.Stock("A",3);var sale=await f.Data.SendAsync("/api/sales",HttpMethod.Post,new{id=Guid.CreateVersion7(),paymentMethod="cash",lines=new[]{new{unitId=f.Units["A"],qty=1}}},201);await f.Data.SqlAsync($"UPDATE sales.sales SET paid_at='2026-12-03T03:00:00' WHERE id='{sale!["id"]}';");Counts(await f.Report(),0,0,0);await f.Data.SendAsync($"/api/sales/{sale["id"]}/cancel",HttpMethod.Post,new{reason="SM26 fixture"});var r=await f.Report();Counts(r,1,1,0);Assert.Equal("3",S(r["items"]![0]!,"baseQty"));}
@@ -70,5 +84,3 @@ public sealed class SlowMovingTests(SlowMovingFixture f) : IClassFixture<SlowMov
     [Theory][InlineData("2024-03-01T05:00:00Z","2024-02-28T17:00:00",1,"2024-03-01","2024-03-01")][InlineData("2027-01-01T05:00:00Z","2026-12-01T05:00:00",31,"2027-01-01","2026-12-03")]
     public async Task SM30_Calendar(string now,string last,int idle,string date,string window){await f.Reset();f.Clock.Now=DateTimeOffset.Parse(now,System.Globalization.CultureInfo.InvariantCulture);await f.Product("A");await f.Stock("A",1);await f.Sale("A",last);var r=await f.Report(idle==1?"?days=1":"");Assert.Equal(date,S(r,"date"));Assert.Equal(window,S(r,"windowFrom"));Assert.Equal(idle,N(r["items"]![0]!,"idleDays"));Assert.Equal(f.Clock.Now,DateTimeOffset.Parse(S(r,"updatedAt"),System.Globalization.CultureInfo.InvariantCulture));Assert.EndsWith("Z",S(r["items"]![0]!,"lastPaidAt"));}
 }
-
-

@@ -1,4 +1,4 @@
-﻿# Kế hoạch kiểm thử trước triển khai: hàng tồn lâu
+# Kế hoạch kiểm thử trước triển khai: hàng tồn lâu
 
 Ngày 03/12/2026. UC-10/SC-14; BR-01/02/03/08/09/12, quy ước ngày Việt Nam của Report.
 
@@ -165,4 +165,3 @@ H                7 chai      01/11/2026     32 · Có dòng tồn âm
 6. PR có trace yêu cầu→test→kết quả/giới hạn; người dùng tự merge. Cập nhật spec chỉ sau duyệt nghiệp vụ. Chưa hoàn tất mọi UI/E2E thì ghi rõ phần còn thiếu.
 
 **Bằng chứng hiện tại:** chỉ đọc schema/spec/code liên quan và kiểm tra tính nhất quán expected; chưa chạy 30case API hay20case UI, chưa có red/green. Không thực thi API/build hoặc tác động DB cho nhánh tài liệu này.
-

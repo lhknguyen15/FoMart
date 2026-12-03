@@ -45,7 +45,7 @@ export function BestSellersPage() {
   const apply = (range: RevenueRange) => { reset(range); setSearch({ ...range, metric: validMetric ? metric : 'quantity', limit: validLimit ? limitText : '10' }) }
   const data = report.data
   return <div className="flex min-w-0 flex-col gap-6">
-    <header className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold">Hàng bán chạy</h1><nav aria-label="Báo cáo" className="flex flex-wrap gap-4 font-semibold text-brand-700"><Link className="flex min-h-11 items-center" to="/bao-cao/doanh-thu">Xem doanh thu</Link><Link className="flex min-h-11 items-center" to="/bao-cao/lai-gop">Lãi gộp</Link></nav></header>
+    <header className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold">Hàng bán chạy</h1><nav aria-label="Báo cáo" className="flex flex-wrap gap-4 font-semibold text-brand-700"><Link className="flex min-h-11 items-center" to="/bao-cao/doanh-thu">Xem doanh thu</Link><Link className="flex min-h-11 items-center" to="/bao-cao/lai-gop">Lãi gộp</Link><Link className="flex min-h-11 items-center" to="/bao-cao/ton-lau">Tồn lâu</Link></nav></header>
     <form noValidate onSubmit={form.handleSubmit(apply)} className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">{(['from', 'to'] as const).map(name => <div key={name} className="flex min-w-0 flex-1 flex-col gap-1 sm:max-w-60">
         <label htmlFor={`bs-${name}`} className="text-sm font-semibold">{name === 'from' ? 'Từ ngày' : 'Đến ngày'}</label>
