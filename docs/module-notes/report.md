@@ -304,3 +304,47 @@ Nhánh `docs/report-slow-moving-test-plan`, chỉ tài liệu, chưa implementat
 Không thêm thư mục, không xóa file, không sửa spec thành nghiệp vụ đã chốt, không sửa code tính năng/test thực thi hoặc migration. Chỉ đọc schema, stock/report hiện có và spec; kiểm tra cutoff/số lượng/thứ tự fixture và liên kết tài liệu. Chưa chạy 50case, không có red/green cho tồn lâu; không chạy API/build/DB trong nhánh tài liệu. Sau duyệt mới khóa contract/expected, commit test trước implementation. Dashboard online chưa cập nhật vì không có ArtifactData. Người dùng tự merge PR; chưa phát hành main.
 
 [PR #28 – kế hoạch test Hàng tồn lâu](https://github.com/lhknguyen15/FoMart/pull/28) đã mở từ `docs/report-slow-moving-test-plan` vào develop, commit kế hoạch `244f69e`. Chờ người dùng duyệt SM-D1…D5/expected trước test thực thi và implementation; không tự merge. Kiểm tra fixture độc lập cho N30/31/1 lần lượt8/5/9SP và đúng thứ tự; đủ30case API/20case UI, diff --check qua. Không đồng nhất kiểm tra tài liệu với50case pass.
+
+### 03/12/2026 – Khóa test Hàng tồn lâu trước implementation
+
+Người dùng yêu cầu “Tiếp theo” sau PR #28: duyệt SM-D1…D5/expected/wireframe tại244f69e. Không suy là PR #28 đã merge. Nhánh feature/report-slow-moving. Test host WebApplicationFactory với TimeProvider cố định chỉ trong test; không thêm test-clock setting production. Thêm dependency test Microsoft.AspNetCore.Mvc.Testing10.0.14 cùng dải patch ASP.NET hiện có.
+
+File mới: docs/slow-moving-contract.md; backend/FoMart.Tests/SlowMovingFixture.cs; backend/FoMart.Tests/SlowMovingTests.cs; frontend/tests/slow-moving.component.test.tsx. Sửa backend/Directory.Packages.props, backend/FoMart.Tests/FoMart.Tests.csproj (test dependency), docs/slow-moving-test-plan.md (ghi duyệt), docs/module-notes/report.md. Không tạo thư mục mới. Chưa code feature.
+
+Red API hợp lệ:40discover,1pass anonymous/39fail404; TestResults/slow-moving-red.log và slow-moving/red/slow-moving-red.trx. Lượt trước lỗi compile harness rồi Docker chưa chạy, không tính là red tính năng; đã sửa harness/khởi động Docker rồi mới lấy bằng chứng. Component16mới fail thiếu module,32cũ pass; TestResults/slow-moving-component-red.log. Expected không đổi. SM25 đã mở rộng receipt/count/disposal API, chạy red riêng; chuyển kho chưa có API hiện hành, ghi thiếu variant thay vì tự triển khai module cũ. Các case CUA/accessibility/E2E vẫn Not run. Dashboard online chưa cập nhật vì không có ArtifactData.
+
+### 03/12/2026 – Triển khai Hàng tồn lâu sau test-first (UC-10/SC-14)
+
+Nhánh feature/report-slow-moving từ kế hoạch244f69e. Người dùng duyệt qua “Tiếp theo” sau PR#28; contract/test commit e44c67a trước code, status regression11a141e trước sửa. Không tự merge hoặc coi PR#28 đã merge khi chưa xác minh.
+
+| File | Thay đổi |
+| --- | --- |
+| backend/Directory.Packages.props, backend/FoMart.Tests/FoMart.Tests.csproj | Dependency test Microsoft.AspNetCore.Mvc.Testing10.0.14, quản lý version tập trung |
+| backend/FoMart.Tests/SlowMovingFixture.cs (mới ở commit test) | SQL container riêng qua fixture hiện có, WebApplicationFactory/JWT thật, fakeTimeProvider chỉ trong test, chứng từ/stock_moves và audit snapshot |
+| backend/FoMart.Tests/SlowMovingTests.cs (mới ở commit test) | 30case mở rộng40executions, F1/cutoff/ngày/quyền/âm/never/paging/BIGINT/read-only/barrier, API nhập/count/disposal/sale-cancel và transferfixture |
+| frontend/tests/slow-moving.component.test.tsx (mới ở commit test) | Ban đầu16red; cuối18executions với status/history, filter/cache/error/paging/BigInt/guard |
+| frontend/tests/report-navigation.component.test.tsx | Thêm Auth deep link ton-lau đầy đủ query |
+| backend/FoMart.Application/DTO/Report/ReportModels.cs | Request/summary/item/report và projection paged snapshot |
+| backend/FoMart.Application/DTO/Report/ReportResponseMessageDTO.cs | Thông báo tiếng Việt |
+| backend/FoMart.Application/Interfaces/Repositories/IReportRepository.cs | Contract SQL snapshot slow-moving |
+| backend/FoMart.Infrastructure/Repositories/ReportRepository.cs | Aggregate stock/lastsale độc lập, cùng CTEstatement counts/trang; sentinel giữ summary trangrỗng |
+| backend/FoMart.Application/Services/Report/ReportService.cs | TimeProvider, validate, chụpT/cutoffVN, mapUTCZ/chuỗiqty; không đổi clock report cũ |
+| backend/FoMart.Api/Controllers/Report/ReportController.cs, backend/FoMart.Api/Program.cs | Endpoint owner, đăng ký TimeProvider.System production |
+| frontend/src/api/report.ts, frontend/src/features/report/hooks/useReport.ts | DTO/client, querykeyN/page/size, AbortSignal/owner guard |
+| frontend/src/features/report/pages/SlowMovingPage.tsx (mới) | RHF/ZodN draft, URL/preset/history, summary, DataTable/card, states, phân trang và reset khi refreshco lại, BigInt |
+| frontend/src/app/AppNav.tsx, frontend/src/app/router.tsx | Lazyroute/menuowner;4tabmobile |
+| frontend/src/features/report/pages/OverviewPage.tsx, RevenuePage.tsx, GrossProfitPage.tsx, BestSellersPage.tsx | Link Tồn lâu theo route có sẵn |
+| docs/slow-moving-contract.md (mới ở commit test), docs/slow-moving-test-plan.md | Contract/ghi nhận duyệt, giữ expected244f69e |
+| docs/slow-moving-test-results.md (mới), docs/spec.md, docs/module-workflows.md, docs/module-notes/report.md, CLAUDE.md | Bằng chứng, SM-D đã duyệt, workflow và tiến độ |
+
+Không tạo thư mục mới, không xóa file, không migration/entity scaffold. API owner: GET /api/reports/slow-moving?days=30&page=1&pageSize=25. Chỉ tồn ròng dương mọi vị trí và không paid trongNngàyVN đếnT; chưa từng bán giữNULL/kể cảmới; inactive hiện, stockâm cộngròng; sortnever/ngàyVN/ID; qtychuỗiBigInt; summary không cộngkhácđơnvị. Không có tuổi lô/giávốn/Excel/filtervịtrí.
+
+Red API40discover1pass39fail404; red component16failmissingpage32oldpass. Lượt harnesscompile/Dockerdown không tínhred; xử lýhạ tầngtrước red hợp lệ. GreenAPI40/40; hồiquybackend113/113, component51/51, build/lint không cảnhbáobuild. APIclockT cốđịnh khôngbackdoor production. SM25 nhập/count/disposal quaAPI thật, transfer qua chứng từSQLfixture do chưa cóAPI chuyển kho; không tuyên bốđãtestAPItransfer. SM28audit chụp cảsale_lines, SM29barrier tồn+sale trước/saucommit. Metadatachuyểngiữahainhómcótên quaAPI chưa cócase riêng. Xem test-results cho log/TRX/mapping/giới hạn.
+
+Impeccable: khônglauncher/detector/scripts; PRODUCT/DESIGNđọc trực tiếp, Operate kếthừa wireframe. A/Bđộc lập source, A29/40tạm; sửa status tổng/hiểnthị(testredtrước), N draft/applied, aria-pressedpreset, tabular ngày. Bnêu thiếuAudit.sale_lines/transferfixture đã bổsung. Audit/polish source không thaytestUI. Questions skipped: review nội bộ phạmviđãduyệt.
+
+CUA: chọn cửa sổPRFoMart nhưngAXGitHub/screenshotcửasổkhác; dừngquan sát, khôngclick/nhập/tạotab/đổitrang; khôngnewautomaticapprovalrejection ởlượt này. Không khởiđộngpreview/manualhost; viewport/keyboard/screenreader/E2EAPI→browser Notrun. Không chạyPlaywrightqua shell/CI. GiữPRdraft, người dùngtựreview/merge, chưapháthành main/chưabackfillmodulecũ. Dashboardonline chưacậpnhật vì khôngcóArtifactData.
+
+### 03/12/2026 – Đã push PR nháp triển khai #29
+
+[PR #29](https://github.com/lhknguyen15/FoMart/pull/29), feature/report-slow-moving → develop. Test-first e44c67a, status regression11a141e, implementation4b72c80. PR kế hoạch#28 đã xác minh vẫn open/chưamerge tại lúc tạoPR29; người dùng nên review/merge kế hoạch trước. Localbackend113/113 +auditcuối1/1, component51/51, build/lintqua. Giữdraft vì browserviewport/accessibility/E2E chưanghiệmthu; xem mapping test-results. Khôngtựmerge, khôngpháthànhmain.

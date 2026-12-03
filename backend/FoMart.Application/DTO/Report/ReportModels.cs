@@ -2,6 +2,22 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FoMart.Application.DTO.Report;
 
+public sealed record SlowMovingSearchRequest
+{
+    [Range(1, 365)] public int Days { get; init; } = 30;
+    [Range(1, int.MaxValue)] public int Page { get; init; } = 1;
+    public int PageSize { get; init; } = 25;
+}
+public sealed record SlowMovingSummaryResponse(int ProductCount, int NeverSoldProductCount, int NegativeStockProductCount);
+public sealed record SlowMovingItemResponse(int ProductId, string Name, int? CategoryId, string? CategoryName,
+    string BaseUnitName, string BaseQty, DateTime? LastPaidAt, int? IdleDays, bool HasNegativeStock);
+public sealed record SlowMovingReportResponse(DateOnly Date, int Days, DateOnly WindowFrom, DateTime UpdatedAt,
+    int Page, int PageSize, int TotalCount, int TotalPages, SlowMovingSummaryResponse Summary, IReadOnlyList<SlowMovingItemResponse> Items);
+// LEFT JOIN summary với trang giữ counts ngay cả khi trang rỗng/vượt cuối.
+public sealed record SlowMovingRow(int ProductCount, int NeverSoldProductCount, int NegativeStockProductCount,
+    int? ProductId, string? Name, int? CategoryId, string? CategoryName, string? BaseUnitName,
+    long? BaseQty, DateTime? LastPaidAt, int? IdleDays, bool? HasNegativeStock);
+
 public sealed record BestSellersSearchRequest
 {
     public DateOnly? From { get; init; }

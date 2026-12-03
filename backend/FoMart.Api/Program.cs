@@ -113,6 +113,7 @@ try
     builder.Services.AddScoped<DisposalService>();
     builder.Services.AddScoped<StockCountService>();
     builder.Services.AddScoped<ReportService>();
+    builder.Services.AddSingleton(TimeProvider.System);
     builder.Services.AddScoped<StockService>();
     builder.Services.AddScoped<SaleService>();
 

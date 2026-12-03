@@ -326,6 +326,14 @@ Bán hàng luôn trừ ở kệ bán; tiệm chỉ có một vị trí thì kho 
 - Tiền và tổng số lượng cơ sở của API mới là chuỗi số nguyên thập phân, frontend format bằng BigInt để giữ số vượt MAX_SAFE_INTEGER. Không đổi contract các Report API đã có.
 - `/bao-cao/ban-chay` lưu bốn filter trong URL, có preset, date preview dd/mm/yyyy, bảng/thẻ theo breakpoint và làm mới. Đổi metric/limit giữ bản nháp ngày đến khi submit/preset; Back/Forward đồng bộ draft theo URL. Contract/expected và bằng chứng tương ứng ở `docs/best-sellers-contract.md`, `docs/best-sellers-test-plan.md`, `docs/best-sellers-test-results.md`. Chưa có hàng tồn lâu/Excel trong phần này.
 
+**Hàng tồn lâu (UC-10/SC-14, kế hoạch PR #28 được duyệt qua yêu cầu tiếp tục ngày 03/12/2026):**
+
+- Owner `GET /api/reports/slow-moving?days=30&page=1&pageSize=25`, days nguyên1…365; page>=1, pageSize25/50. Chụp một thời điểm T, ngày server Việt Nam, windowFrom=hôm nay−(N−1) đến T bao gồm T. Không cung cấp báo cáo tồn lịch sử qua from/to/asOf.
+- Sản phẩm có tổng tồn ròng mọi lô/vị trí >0 (gồm cả dòng âm) và không có dòng bán của hóa đơn hiện tại paid trong cửa sổ. LastPaidAt chỉ xét <=T, bỏ pending/cancelled; bán giá0 hoặc base_qtyNULL vẫn là lần bán nếu có product_id. Chuyển kho/nhập/kiểm kê/xuất hủy không tính bán.
+- Chưa từng bán vẫn xuất hiện khi tồn dương, kể cả mới nhập; lastPaidAt/idleDaysNULL, nhãn rõ hàng có thể mới. Đây là độ lâu không bán, không phải tuổi lô. IdleDays là chênh lệch ngày lịch VN. Giữ inactive, metadata hiện tại; flag có dòng stock âm.
+- Sort never trước theoID, sau đó ngày bán cuối VN ASC rồiID khi cùng ngày (không dùng giờ phụ). Summarycounts toàn tập và trang cùng SQL snapshot; không cộng qty khác đơn vị hoặc trả vốn/tiền. Qty là chuỗi số nguyên, frontend BigInt.
+- Route `/bao-cao/ton-lau`, URLdays/page/pageSize, preset7/30/60/90, draftN chỉ áp dụng khi submit/preset. ĐổiN/pageSize về trang1; deep link vượt cuối có nút về1, refresh co trang tự về1. Contract/expected/bằng chứng: `docs/slow-moving-contract.md`, `docs/slow-moving-test-plan.md`, `docs/slow-moving-test-results.md`. Chưa có Excel hoặc filter vị trí trong phần này.
+
 ### UC-11. Quản lý tài khoản và cấu hình
 
 **Tác nhân:** chủ tiệm.

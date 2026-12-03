@@ -7,6 +7,42 @@ namespace FoMart.Infrastructure.Repositories;
 
 public sealed class ReportRepository(FoMartDbContext dbContext) : RepositoryBase<Sale>(dbContext), IReportRepository
 {
+    // Aggregate độc lập trước join; counts và trang cùng statement dưới READ_COMMITTED_SNAPSHOT.
+    public async Task<IReadOnlyList<SlowMovingRow>> GetSlowMovingAsync(DateTime nowUtc, DateTime cutoffUtc, DateOnly today, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        var offset = ((long)page - 1) * pageSize;
+        return await DbContext.Database.SqlQuery<SlowMovingRow>($"""
+            WITH StockTotals AS (
+                SELECT product_id,SUM(CAST(qty AS BIGINT)) AS BaseQty,
+                    CAST(MAX(CASE WHEN qty<0 THEN 1 ELSE 0 END) AS BIT) AS HasNegativeStock
+                FROM inventory.stock GROUP BY product_id
+            ), LastSales AS (
+                SELECT l.product_id,MAX(s.paid_at) AS LastPaidAt
+                FROM sales.sales s JOIN sales.sale_lines l ON l.sale_id=s.id
+                WHERE s.status='paid' AND s.paid_at<={nowUtc} AND l.product_id IS NOT NULL
+                GROUP BY l.product_id
+            ), Eligible AS (
+                SELECT p.id AS ProductId,p.name AS Name,p.category_id AS CategoryId,c.name AS CategoryName,
+                    u.name AS BaseUnitName,st.BaseQty,ls.LastPaidAt,
+                    DATEDIFF(DAY,CAST(DATEADD(HOUR,7,ls.LastPaidAt) AS DATE),{today}) AS IdleDays,st.HasNegativeStock
+                FROM StockTotals st JOIN catalog.products p ON p.id=st.product_id
+                JOIN catalog.product_units u ON u.product_id=p.id AND u.is_base=1
+                LEFT JOIN catalog.categories c ON c.id=p.category_id LEFT JOIN LastSales ls ON ls.product_id=p.id
+                WHERE st.BaseQty>0 AND (ls.LastPaidAt IS NULL OR ls.LastPaidAt<{cutoffUtc})
+            ), Numbered AS (
+                SELECT *,ROW_NUMBER() OVER(ORDER BY CASE WHEN LastPaidAt IS NULL THEN 0 ELSE 1 END,
+                    CAST(DATEADD(HOUR,7,LastPaidAt) AS DATE),ProductId) AS RowNumber FROM Eligible
+            ), Summary AS (
+                SELECT COUNT(*) AS ProductCount,
+                    COALESCE(SUM(CASE WHEN LastPaidAt IS NULL THEN 1 ELSE 0 END),0) AS NeverSoldProductCount,
+                    COALESCE(SUM(CASE WHEN HasNegativeStock=1 THEN 1 ELSE 0 END),0) AS NegativeStockProductCount FROM Eligible
+            )
+            SELECT s.ProductCount,s.NeverSoldProductCount,s.NegativeStockProductCount,
+                n.ProductId,n.Name,n.CategoryId,n.CategoryName,n.BaseUnitName,n.BaseQty,n.LastPaidAt,n.IdleDays,n.HasNegativeStock
+            FROM Summary s LEFT JOIN Numbered n ON n.RowNumber>{offset} AND n.RowNumber<={offset + pageSize}
+            ORDER BY n.RowNumber
+            """).ToListAsync(cancellationToken);
+    }
     // Lấy cùng snapshot hóa đơn/sản phẩm, giữ số lượng lúc bán và tránh nhân dòng theo lô.
     public async Task<IReadOnlyList<BestSellerRow>> GetBestSellersAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken)
     {
