@@ -1,5 +1,7 @@
 # Bằng chứng kiểm thử hàng bán chạy
 
+**Cập nhật 03/12/2026:** người dùng đã merge [PR #27](https://github.com/lhknguyen15/FoMart/pull/27) vào develop `69e040d9d0a4631c9d9e743ff8a1f65e1428137b`, đã xác minh qua GitHub. Đây là xác nhận merge, không phải bằng chứng nghiệm thu thêm UI/E2E. Các trạng thái và sự cố ghi dưới đây giữ nguyên; chuyển sang kế hoạch module mới Hàng tồn lâu, chưa backfill các case cũ.
+
 02/12/2026. Expected khóa kế hoạch `f721cb1`, contract/test riêng `fb5137e` trước implementation. Người dùng yêu cầu tiếp tục sau khi trình PR #26; sau đó xác nhận merge, đã kiểm tra develop `f6e173d`. Không thay expected để khớp code. Hồi quy refresh viết/commit riêng `16461bd` sau khi phát hiện UX thiếu trạng thái cập nhật.
 
 ## Red và green
