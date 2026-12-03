@@ -80,7 +80,7 @@ it('SM-UI-10 empty differs from never-sold stock', async () => {
 it('SM-UI-12 page size resets page and out-of-range has recovery', async () => {
   api.getSlowMoving.mockResolvedValue({ ...response, page: 3, totalCount: 26, totalPages: 2, items: [] }); await mount('/bao-cao/ton-lau?days=30&page=3&pageSize=25')
   fireEvent.click(await screen.findByRole('button', { name: 'Về trang 1' })); await waitFor(() => expect(api.getSlowMoving).toHaveBeenLastCalledWith(30, 1, 25, expect.any(AbortSignal)))
-  fireEvent.change(screen.getByLabelText('Sản phẩm mỗi trang'), { target: { value: '50' } }); await waitFor(() => expect(api.getSlowMoving).toHaveBeenLastCalledWith(30, 1, 50, expect.any(AbortSignal)))
+  fireEvent.change(await screen.findByLabelText('Sản phẩm mỗi trang'), { target: { value: '50' } }); await waitFor(() => expect(api.getSlowMoving).toHaveBeenLastCalledWith(30, 1, 50, expect.any(AbortSignal)))
 })
 it('SM-UI-13 refresh shrinking last page resets to first', async () => {
   api.getSlowMoving.mockResolvedValueOnce({ ...response, page: 2, totalCount: 26, totalPages: 2, items: [item] }).mockImplementation((days: number, page: number, pageSize: number) => Promise.resolve({ ...response, days, page, pageSize, totalCount: 1, totalPages: 1, items: page === 1 ? [item] : [] }))
@@ -90,4 +90,12 @@ it('SM-UI-13 refresh shrinking last page resets to first', async () => {
 it('SM-UI-15/16 long names and precise BigInt quantity', async () => {
   api.getSlowMoving.mockResolvedValue({ ...response, items: [{ ...item, name: 'Tên dài '.repeat(20), baseQty: '4000000000' }] }); await mount(); await screen.findByTestId('sm-product-count')
   expect(screen.getAllByText(/4\.000\.000\.000 chai/).length).toBeGreaterThan(0); expect(screen.getAllByText(/#101/).length).toBeGreaterThan(0)
+})
+
+
+it('SM-UI-18 status distinguishes total from rows displayed', async () => {
+  api.getSlowMoving.mockResolvedValue({ ...response, totalCount: 26, totalPages: 2, items: Array.from({ length: 25 }, (_, index) => ({ ...item, productId: index + 1 })) })
+  await mount(); await screen.findByTestId('sm-product-count')
+  expect(screen.getByRole('status').textContent).toContain('Tìm thấy 26 sản phẩm')
+  expect(screen.getByRole('status').textContent).toContain('Đang hiển thị 25 sản phẩm')
 })
