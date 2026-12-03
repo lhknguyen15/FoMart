@@ -286,3 +286,21 @@ Giữ PR triển khai draft để review và thấy rõ phần nghiệm thu còn
 - Sửa `docs/best-sellers-test-results.md`, `docs/module-notes/report.md`, `CLAUDE.md`: cập nhật coverage và giới hạn thực tế. Không thêm/xóa file hoặc thư mục.
 - CUA đã kiểm tra staff login PIN → deep link bị chặn, desktop menu không có Bán chạy; owner login lại có menu và F1 đúng. UI input gặp indexed geometry lệch (mở nhầm tab Chrome Contact info, đã đóng không thay cài đặt); screenshot không khớp cửa sổ lặp lại. Automatic approval review chặn việc tiếp tục khi target không chắc chắn. Người dùng đã hỗ trợ đưa tab lên trước một lần, kiểm tra quyền hoàn tất; sau đó target lại không khớp nên dừng UI.
 - BS-UI-19 đã dựng sản phẩm đa đơn vị, hai phiếu nhập và sale UUIDv7 qua API riêng, expected26/264000; chưa đối chiếu sale mới/hủy-refresh trong browser, vẫn chưa pass E2E. Một lần fixture gửi UUIDv4 bị 400, đã sửa riêng cách sinh UUID. Đã dừng preview/API và dispose container; còn tab FoMart thử nghiệm vì không đóng khi target không an toàn. PR giữ draft. CI head trước đợt này `56942bc` push/PR đều success; head mới kiểm tra riêng sau push.
+
+### 03/12/2026 – Xác nhận merge Bán chạy, kế hoạch test Hàng tồn lâu
+
+Người dùng báo đã merge; đã xác minh GitHub PR #27 merged vào develop `69e040d9d0a4631c9d9e743ff8a1f65e1428137b`, đồng bộ local develop bằng fast-forward. Merge không thay phần UI/E2E chưa nghiệm thu thành pass; không tiếp tục vòng lặp điều khiển browser khi target còn không chắc chắn. Theo chỉ đạo làm hết module mới trước khi quay lại module cũ, bước tiếp là Hàng tồn lâu UC-10/SC-14.
+
+Nhánh `docs/report-slow-moving-test-plan`, chỉ tài liệu, chưa implementation. SM-D1…D5 chờ duyệt: ngày VN hiện tại/N1…365; chưa từng bán vẫn hiển thị nếu tồn dương (có thể hàng mới); net stock mọi lô/vị trí kể cả âm; metadata hiện tại, inactive và phân trang25/50; snapshot nhất quán/qtychuỗi. Điểm không tự chốt: tồn lâu ở đây là không có bán paid trong Nngày, không phải tuổi của lô.
+
+| File | Thay đổi |
+| --- | --- |
+| `docs/slow-moving-test-plan.md` (mới) | Phạm vi, SM-D1…D5, F1/Q/L/K/M/R và expected viết tay,30case API/20case UI-E2E, contract đề xuất, wireframe và cổng duyệt/red/green |
+| `docs/module-workflows.md` | Bán chạy đã merge, link kế hoạch tồn lâu chờ duyệt |
+| `docs/best-sellers-test-results.md` | Xác nhận merge, giữ nguyên giới hạn nghiệm thu |
+| `CLAUDE.md` | Tiến độ mới nhất, nhánh tài liệu/module tiếp theo |
+| `docs/module-notes/report.md` | Lịch sử và phạm vi thay đổi này |
+
+Không thêm thư mục, không xóa file, không sửa spec thành nghiệp vụ đã chốt, không sửa code tính năng/test thực thi hoặc migration. Chỉ đọc schema, stock/report hiện có và spec; kiểm tra cutoff/số lượng/thứ tự fixture và liên kết tài liệu. Chưa chạy 50case, không có red/green cho tồn lâu; không chạy API/build/DB trong nhánh tài liệu. Sau duyệt mới khóa contract/expected, commit test trước implementation. Dashboard online chưa cập nhật vì không có ArtifactData. Người dùng tự merge PR; chưa phát hành main.
+
+[PR #28 – kế hoạch test Hàng tồn lâu](https://github.com/lhknguyen15/FoMart/pull/28) đã mở từ `docs/report-slow-moving-test-plan` vào develop, commit kế hoạch `244f69e`. Chờ người dùng duyệt SM-D1…D5/expected trước test thực thi và implementation; không tự merge. Kiểm tra fixture độc lập cho N30/31/1 lần lượt8/5/9SP và đúng thứ tự; đủ30case API/20case UI, diff --check qua. Không đồng nhất kiểm tra tài liệu với50case pass.
