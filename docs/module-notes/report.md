@@ -302,3 +302,5 @@ Nhánh `docs/report-slow-moving-test-plan`, chỉ tài liệu, chưa implementat
 | `docs/module-notes/report.md` | Lịch sử và phạm vi thay đổi này |
 
 Không thêm thư mục, không xóa file, không sửa spec thành nghiệp vụ đã chốt, không sửa code tính năng/test thực thi hoặc migration. Chỉ đọc schema, stock/report hiện có và spec; kiểm tra cutoff/số lượng/thứ tự fixture và liên kết tài liệu. Chưa chạy 50case, không có red/green cho tồn lâu; không chạy API/build/DB trong nhánh tài liệu. Sau duyệt mới khóa contract/expected, commit test trước implementation. Dashboard online chưa cập nhật vì không có ArtifactData. Người dùng tự merge PR; chưa phát hành main.
+
+[PR #28 – kế hoạch test Hàng tồn lâu](https://github.com/lhknguyen15/FoMart/pull/28) đã mở từ `docs/report-slow-moving-test-plan` vào develop, commit kế hoạch `244f69e`. Chờ người dùng duyệt SM-D1…D5/expected trước test thực thi và implementation; không tự merge. Kiểm tra fixture độc lập cho N30/31/1 lần lượt8/5/9SP và đúng thứ tự; đủ30case API/20case UI, diff --check qua. Không đồng nhất kiểm tra tài liệu với50case pass.
