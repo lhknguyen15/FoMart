@@ -16,6 +16,8 @@ public sealed class RecordingRateFixture : IAsyncLifetime
     public async Task Reset()
     {
         await Data.SqlAsync("UPDATE inventory.stock_counts SET status='cancelled',approved_by=NULL,approved_at=NULL WHERE status IN ('counting','submitted');");
+        // Bù base unit của fixture thiếu dữ liệu ở case trước, để API count toàn vị trí vẫn hợp lệ.
+        await Data.SqlAsync("INSERT catalog.product_units(product_id,name,factor,sale_price,is_base,is_default_purchase) SELECT p.id,N'chai',1,0,1,1 FROM catalog.products p WHERE NOT EXISTS(SELECT 1 FROM catalog.product_units u WHERE u.product_id=p.id AND u.is_base=1);");
         await Seed.Reset();
     }
     public Task<JsonNode> Report(string query="?from=2026-12-01&to=2026-12-06",int status=200,string? token=null) => Seed.Seed.Seed.Report(query,status,token,"/api/reports/recording-rate");
@@ -25,7 +27,7 @@ public sealed class RecordingRateFixture : IAsyncLifetime
         await Data.SqlAsync($"UPDATE catalog.product_units SET sale_price={price} WHERE product_id={Products[key]};");
     }
     public Task<Guid> Sale(long amount,string at="2026-12-01T01:00:00",string? key=null,Guid? id=null,string status="paid",string method="cash") => Data.LineAsync(key is null?null:"SM"+key,amount,null,at,id,status,method);
-    public Task<int> Count(string key,int qty=1,string at="2026-12-01T01:00:00",string reason="unrecorded_sale") => Seed.Count(key,qty,reason:reason,at:at);
+    public Task<int> Count(string key,int qty=1,string at="2026-12-01T01:00:00",string reason="unrecorded_sale") => Seed.Count(key,qty,reason:reason,at:at,parts:qty==0?[]:null);
     public async Task F1(bool complete=false)
     {
         await Reset();await Product("A",2000);await Product("B",3000);
