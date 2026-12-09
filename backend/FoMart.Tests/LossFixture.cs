@@ -21,6 +21,8 @@ public sealed class LossFixture : IAsyncLifetime
         await Data.SqlAsync("UPDATE inventory.stock_counts SET approved_at='2020-01-01' WHERE status='approved'; UPDATE inventory.disposals SET decided_at='2020-01-01' WHERE status='approved';");
     }
     public Task Product(string key) => Seed.Product(key);
+    // API chứng từ dùng giờ hệ thống; pin dữ liệu fixture trước T của report test, không đổi OS/production.
+    public Task PinDisposalApproval(string key) => Data.SqlAsync($"UPDATE d SET decided_at='2026-12-09T01:00:00' FROM inventory.disposals d WHERE d.status='approved' AND EXISTS(SELECT 1 FROM inventory.disposal_lines l WHERE l.disposal_id=d.id AND l.product_id={Products[key]});");
     public Task Stock(string key,int qty,decimal? cost=1,int location=1) => Data.SqlAsync(Seed.StockSql(key,qty,cost,location).Replace("SYSUTCDATETIME()","CAST('2020-01-01' AS DATETIME2)",StringComparison.Ordinal));
     public async Task<long> Scalar(string sql)
     {
@@ -71,7 +73,7 @@ public sealed class LossFixture : IAsyncLifetime
     public async Task<string> Audit()
     {
         await using var c=new SqlConnection(Data.ConnectionString);await c.OpenAsync();
-        await using var q=new SqlCommand("SELECT (SELECT (SELECT * FROM inventory.stock_moves ORDER BY id FOR JSON PATH) moves,(SELECT * FROM inventory.stock ORDER BY lot_id,location_id FOR JSON PATH) stock,(SELECT * FROM inventory.lots ORDER BY id FOR JSON PATH) lots,(SELECT * FROM inventory.count_lines ORDER BY id FOR JSON PATH) lines FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)",c);
+        await using var q=new SqlCommand("SELECT (SELECT (SELECT * FROM inventory.stock_moves ORDER BY id FOR JSON PATH) moves,(SELECT * FROM inventory.stock ORDER BY lot_id,location_id FOR JSON PATH) stock,(SELECT * FROM inventory.lots ORDER BY id FOR JSON PATH) lots,(SELECT * FROM inventory.count_lines ORDER BY id FOR JSON PATH) lines,(SELECT * FROM inventory.count_loss_snapshots ORDER BY count_line_id FOR JSON PATH) snapshots,(SELECT * FROM sales.sales ORDER BY seq FOR JSON PATH) sales FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)",c);
         return (string)(await q.ExecuteScalarAsync())!;
     }
     public async Task<int> ApiCount(string key,int counted,string reason="loss")
