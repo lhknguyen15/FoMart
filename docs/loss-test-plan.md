@@ -1,6 +1,6 @@
 # Kế hoạch kiểm thử trước triển khai: Báo cáo Tổn thất
 
-09/12/2026. UC-10/SC-14; liên quan UC-08/09, BR-02/06/08/11/13/15/19/21 và ADR-0005. **Đề xuất, chờ duyệt LS-D1…D5, expected, contract và wireframe. Chưa test thực thi, implementation hoặc migration.** Yêu cầu “Hãy thực hiện” ở bước này áp dụng việc lập kế hoạch kế tiếp đã nêu, không suy là đã duyệt các quyết định mới dưới đây.
+09/12/2026. UC-10/SC-14; liên quan UC-08/09, BR-02/06/08/11/13/15/19/21 và ADR-0005. **Đã duyệt để triển khai:** sau khi trao đổi về merge kế hoạch, người dùng xác nhận “Tiếp tục thực hiện”; khóa LS-D1…D5, expected, contract và wireframe tại `078bba6`/PR #32. Không suy là PR đã merge. Các từ “đề xuất/chờ duyệt/Not run” bên dưới giữ lịch sử trước code; bằng chứng thực thi ghi riêng. Lần “Hãy thực hiện” trước đó chỉ lập kế hoạch; lượt xác nhận này mới cho phép test thực thi/implementation/migration đã mô tả.
 
 PR #30/#31 đã merge vào develop `ac86051`/`7fede87`; CI push/PR head `7a86f28` success. Giữ nguyên kết quả156backend/76frontend và các giới hạn UI của module Giá trị tồn kho. Không bổ sung test toàn bộ module cũ.
 
