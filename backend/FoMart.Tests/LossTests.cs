@@ -98,4 +98,71 @@ public sealed class LossTests(LossFixture f) : IClassFixture<LossFixture>
         await f.Data.SqlAsync($"UPDATE inventory.count_lines SET location_id=2 WHERE id={line};");
         var r=await f.Report();Value(r["summary"]!,"0",null);Assert.Equal(1,N(r["summary"]!,"unattributedLineCount"));
     }
+    [Fact] public async Task LS30_CountApprovalAtomicSnapshotAndNormalization()
+    {
+        await f.Reset();await f.Product("A");await f.Stock("A",10,100);await f.Stock("A",-3,null);
+        var count=await f.Data.SendAsync("/api/stock-counts",HttpMethod.Post,new{scopeType="location",locationId=1},201);var id=N(count!,"id");
+        await f.Data.SendAsync($"/api/stock-counts/{id}/lines",HttpMethod.Put,new{productId=f.Products["A"],locationId=1,countedQty=6});
+        var submitted=await f.Data.SendAsync($"/api/stock-counts/{id}/submit",HttpMethod.Post,new{skipUncounted=true});
+        var line=N(submitted!["lines"]!.AsArray().Single(l=>N(l!,"productId")==f.Products["A"])!,"id");
+        await using var gate=new SqlConnection(f.Data.ConnectionString);await gate.OpenAsync();
+        await using(var acquire=new SqlCommand("EXEC sys.sp_getapplock @Resource='loss_primary_gate',@LockMode='Exclusive',@LockOwner='Session',@LockTimeout=0;",gate))await acquire.ExecuteNonQueryAsync();
+        // Chặn approval thật ngay sau INSERT snapshot, khi primary moves chưa commit và normalize chưa chạy.
+        await f.Data.SqlAsync("CREATE TRIGGER inventory.TR_loss_test_gate ON inventory.count_loss_snapshots AFTER INSERT AS BEGIN DECLARE @result INT; EXEC @result=sys.sp_getapplock @Resource='loss_primary_gate',@LockMode='Shared',@LockOwner='Transaction',@LockTimeout=15000; IF @result<0 THROW 51000,'Loss test gate timeout',1; END;");
+        Task<JsonNode?>? approval=null;
+        try
+        {
+            approval=f.Data.SendAsync($"/api/stock-counts/{id}/approve",HttpMethod.Post,new{lines=new[]{new{lineId=line,reason="loss"}}});
+            var waiting=false;
+            for(var attempt=0;attempt<100;attempt++)
+            {
+                if(await f.Scalar("SELECT COUNT(*) FROM sys.dm_tran_locks WHERE resource_database_id=DB_ID() AND resource_type='APPLICATION' AND request_status='WAIT' AND resource_description LIKE '%loss_primary_gate%'")>0){waiting=true;break;}
+                await Task.Delay(50);
+            }
+            Assert.True(waiting,"Approval chưa tới barrier snapshot; không coi timeout là pass.");
+            f.Seed.Seed.Clock.Now=DateTimeOffset.UtcNow.AddMinutes(1);
+            foreach(var view in new[]{"reason","product","location"})
+            {
+                var before=await f.Report(Range+"&groupBy="+view);Value(before["summary"]!,"0","0");Assert.Empty(Items(before));
+                Assert.Equal("0",S(before,"knownLossAdjustment"));Assert.All(before["sourceBreakdown"]!.AsArray(),s=>Value(s!["totals"]!,"0","0"));
+            }
+            Assert.Equal(0,await f.Scalar($"SELECT COUNT(*) FROM inventory.count_loss_snapshots WHERE count_line_id={line}"));
+        }
+        finally
+        {
+            await using(var release=new SqlCommand("EXEC sys.sp_releaseapplock @Resource='loss_primary_gate',@LockOwner='Session';",gate))await release.ExecuteNonQueryAsync();
+            try { if(approval is not null)await approval; }
+            finally { await f.Data.SqlAsync("DROP TRIGGER inventory.TR_loss_test_gate;"); }
+        }
+        foreach(var view in new[]{"reason","product","location"})
+        {
+            var after=await f.Report(Range+"&groupBy="+view);Value(after["summary"]!,"100","100");Assert.Equal(1,N(after["summary"]!,"lineCount"));Assert.Single(Items(after));
+            Value(Items(after)[0]!["totals"]!,"100","100");Assert.Equal("0",S(after,"knownLossAdjustment"));
+            Value(after["sourceBreakdown"]![0]!["totals"]!,"0","0");Value(after["sourceBreakdown"]![1]!["totals"]!,"100","100");
+        }
+        Assert.Equal(1,await f.Scalar($"SELECT COUNT(*) FROM inventory.count_loss_snapshots WHERE count_line_id={line} AND base_qty=1 AND known_cost=100"));
+        Assert.Equal(3,await f.Scalar($"SELECT COUNT(*) FROM inventory.stock_moves WHERE count_line_id={line}"));
+        Assert.Empty((await f.Data.SendAsync("/api/stock/ledger-check"))!.AsArray());
+    }
+    [Theory][InlineData("pending")][InlineData("rejected")]
+    public async Task LS10_DisposalStatesExcluded(string status)
+    {
+        await f.Reset();await f.Product("A");var doc=await f.Disposal("A",1,100);
+        await f.Data.SqlAsync($"UPDATE inventory.disposals SET status='{status}' WHERE id={doc};");Assert.Empty(Items(await f.Report()));
+    }
+    [Theory][InlineData("counting")][InlineData("submitted")][InlineData("cancelled")]
+    public async Task LS10_CountStatesExcluded(string status)
+    {
+        await f.Reset();await f.Product("A");var line=await f.Count("A",1,100);
+        await f.Data.SqlAsync($"UPDATE inventory.stock_counts SET status='{status}' WHERE id=(SELECT count_id FROM inventory.count_lines WHERE id={line});");Assert.Empty(Items(await f.Report()));
+    }
+    [Fact] public async Task LS17_YearLeapAndInclusiveEnd()
+    {
+        await f.Reset();await f.Product("A");await f.Disposal("A",1,100,at:"2025-12-31T17:00:00");
+        Value((await f.Report("?from=2026-01-01&to=2026-01-01"))["summary"]!,"100","100");
+        Assert.Empty(Items(await f.Report("?from=2025-12-31&to=2025-12-31")));
+        await f.Report("?from=2024-02-29&to=2025-02-28");
+        await f.Report("?from=2024-02-29&to=2025-03-01",status:400);
+        await f.Report("?from=2025-02-29&to=2025-03-01",status:400);
+    }
 }
