@@ -2,6 +2,8 @@
 
 03/12/2026. Kế hoạch244f69e/PR#28 được người dùng duyệt qua yêu cầu “Tiếp theo”. Không suy là PR#28 đã merge. Contract và test riêng `e44c67a` trước implementation; status regression `11a141e` trước sửa thông báo. Expected SM-D1…D5/F1/Q/L/K/M/R giữ nguyên.
 
+**Xác nhận ngày 09/12/2026:** PR kế hoạch #28 đã merge `f47a0681050f36a5ad842c60cdd954fe498c6641`, PR triển khai #29 đã merge vào develop `d4873182eb2a27cf95fda9fee0bbea8e3845dc3a`. CI push/PR của head `424e26e` đều success. Đây không phải bằng chứng nghiệm thu thêm UI/E2E; các case Not run và giới hạn dưới đây giữ nguyên. Module mới tiếp theo: kế hoạch Giá trị tồn kho, không backfill các case cũ ở bước này.
+
 ## Red → green và hồi quy
 
 - API red hợp lệ:40discover,1pass anonymous fallback/39fail endpoint404. `TestResults/slow-moving-red.log`, `TestResults/slow-moving/red/slow-moving-red.trx`. Trước đó có lỗi compile harness (TimeProvider.System che namespace System) và Docker chưa chạy; không tính các lượt này là red tính năng. Đã sửa compile/khởi động Docker rồi mới lấy red hợp lệ. SM25 mở rộng thao tác kho có red riêng `TestResults/slow-moving-sm25-red.log` và TRX cùng thư mục.
