@@ -292,6 +292,16 @@ Bán hàng luôn trừ ở kệ bán; tiệm chỉ có một vị trí thì kho 
 | Tỷ lệ ghi nhận | Doanh thu đã ghi so với doanh thu bán không ghi nhận phát hiện qua kiểm kê |
 | Thẻ kho | Lịch sử biến động của một sản phẩm: ngày, chứng từ, tăng, giảm, tồn sau |
 
+**Tổn thất (UC-10/SC-14, LS-D1…D5 được duyệt 09/12/2026):**
+
+- `GET /api/reports/loss` và `/bao-cao/ton-that` chỉ chủ tiệm, kể cả nhân viên được xem giá vốn. Khoảng ngày duyệt Việt Nam bắt buộc, bao gồm hai đầu, tối đa366 ngày, không vượt hôm nay; thời điểm duyệt không vượt T chụp một lần. UI mặc định đầu tháng đến hôm nay.
+- Gồm xuất hủy đã duyệt với expired/broken/damaged/other và kiểm kê đã duyệt diff âm với loss/unknown/other. Loại bán không ghi nhận, diff0/dương, phiếu chưa duyệt/hủy và các loại move khác. Hàng hết hạn còn tồn chưa tự thành tổn thất.
+- Mọi diff âm, kể cả bán không ghi nhận, lưu snapshot lượng/vốn primary allocation trước cân bằng lô trong transaction duyệt; diff0/dương không lưu. Cặp cân bằng tổng lượng0 không phải mất thực. [ADR-0006](adr/0006-count-primary-loss-snapshots.md), migration V005.
+- Snapshot thiếu: chỉ chấp nhận lịch sử moves âm sạch đúng lượng/sản phẩm/vị trí và vốn snapshot trên move. Mixed/missing/mismatch hoặc snapshot sai: toàn dòng thiếu căn cứ, known0/fullNULL và unknownqty bằng lượng mất. Không đoán theo ID, dùng vốn hiện tại hay backfill.
+- Tách phần vốn biết với tổn thất đầy đủ nullable; vốn0 là biết. Round decimal sau cộng từng scope, adjustment bằng round tổng trừ tổng round mọi nhóm trước paging. Tiền/qty dạng chuỗi, frontend BigInt, kể cả vượt Int64. Chỉ nhóm sản phẩm có lượng theo đơn vị cơ sở.
+- Xem lý do (tách nguồn, thứ tự cố định), sản phẩm hoặc vị trí; page≥1, size25/50. Tổng/phân nguồn/mọi nhóm từ một statement snapshot; chứng từ distinct theo nguồn+ID, sản phẩm distinct theo scope, không cộng counts nhóm thành tổng. unknownLineCount là hợp không trùng của thiếu vốn/thiếu căn cứ. Giữ metadata hiện tại kể cả inactive, giữ vốn lịch sử.
+- [Kế hoạch khóa và expected độc lập](loss-test-plan.md), [kết quả và giới hạn](loss-test-results.md).
+
 **Quy ước Tổng quan (SC-05, triển khai 30/11/2026):**
 
 - Chỉ chủ tiệm xem `GET /api/reports/overview`. Ngày do server xác định theo `Asia/Ho_Chi_Minh`; lọc thời điểm nhận tiền `paid_at` trong khoảng [00:00, 00:00 hôm sau), quy đổi UTC. Hóa đơn tạo ngày trước nhưng nhận tiền hôm nay thuộc doanh thu hôm nay.

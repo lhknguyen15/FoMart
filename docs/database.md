@@ -358,6 +358,10 @@ Quy tắc:
 
 ## 7. Quy ước
 
+V005 thêm `inventory.count_loss_snapshots` theo [ADR-0006](adr/0006-count-primary-loss-snapshots.md): PK/FK `count_line_id`, version1, lượng BIGINT, giá vốn DECIMAL(28,4), thời điểm UTC. CHECK bảo đảm lượng mất dương, lượng biết/chưa biết không âm và cộng bằng lượng mất; vốn không âm, lượng biết bằng0 thì vốn biết bằng0. Role `fomart_app` được SELECT/INSERT, bị DENY UPDATE/DELETE.
+
+Duyệt mọi dòng diff âm chụp primary allocation trước cân bằng lô, cùng transaction với moves và approval; diff0/dương không tạo snapshot. Không backfill, không sửa scaffold; repository dùng SQL trực tiếp. Database hiện hữu phải chạy migration V005 trước API mới. Đã kiểm thử trên Testcontainers riêng, chưa áp dụng vào database người dùng. Lịch sử không có snapshot chỉ dùng moves âm sạch tổng đúng diff, đúng sản phẩm/vị trí; mixed/missing/mismatch hoặc snapshot sai được báo thiếu căn cứ toàn dòng.
+
 - Tên bảng/cột `snake_case` tiếng Anh. EF scaffold tự đổi sang PascalCase.
 - Trạng thái là `VARCHAR` + `CHECK`. Domain giữ hằng số trùng khớp (ví dụ `SaleStatus.Paid = "paid"`).
 - Thời điểm là `DATETIME2(3)` UTC; chỉ đổi sang giờ Việt Nam khi hiển thị và khi gom báo cáo theo ngày. Hạn dùng là `DATE`.

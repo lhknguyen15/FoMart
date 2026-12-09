@@ -8,6 +8,8 @@ Schema của FoMart theo hướng database-first. Thiết kế nằm ở [docs/d
 | `migrations/V001__initial_schema.sql` | Schema, sequence, index, trigger, view, role `fomart_app` |
 | `migrations/V002__required_data.sql` | Cấu hình cửa hàng và vị trí "Kệ bán" mặc định |
 | `migrations/V003__fix_filtered_unique_indexes.sql` | Sửa 3 filtered unique index để EF scaffold đúng quan hệ một-nhiều (`Product.ProductUnits`, `Product.Lots`) |
+| `migrations/V004__sequence_no_cache.sql` | Sequence mã chứng từ không cache |
+| `migrations/V005__count_primary_loss_snapshots.sql` | Snapshot phần kiểm kê mất thực trước cân bằng lô; CHECK/PK/FK và quyền SELECT/INSERT, DENY UPDATE/DELETE; không backfill |
 | `seed/dev_sample_data.sql` | Dữ liệu mẫu dev: 2 tài khoản, 5 sản phẩm, 1 phiếu nhập đã hoàn tất |
 | `migrate.ps1` | Chạy các migration chưa áp dụng theo thứ tự, kiểm checksum |
 

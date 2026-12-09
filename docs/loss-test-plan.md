@@ -4,6 +4,8 @@
 
 PR #30/#31 đã merge vào develop `ac86051`/`7fede87`; CI push/PR head `7a86f28` success. Giữ nguyên kết quả156backend/76frontend và các giới hạn UI của module Giá trị tồn kho. Không bổ sung test toàn bộ module cũ.
 
+Xác minh sau duyệt ngày09/12/2026: PR kế hoạch #32 đã merge `0509328b7abe6f35b877bfeeaf93335ff9f7845b`. Implementation và bằng chứng red/green/CUA cùng những case chưa chạy nằm ở [loss-test-results.md](loss-test-results.md); không đổi expected lịch sử bên dưới thành kết quả chạy.
+
 ## 1. Dữ liệu và rủi ro đã đọc
 
 - Spec: tổn thất gồm hàng hủy và thất thoát theo lý do, tính giá vốn; kiểm kê reasonunknown được xếp vào thất thoát, unrecorded_sale thuộc doanh thu ước tính/tỷ lệ ghi nhận.
