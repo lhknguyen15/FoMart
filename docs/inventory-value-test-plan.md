@@ -2,7 +2,7 @@
 
 Ngày 09/12/2026. UC-10/SC-14; BR-01/02/06/07/08/11, tồn theo lô/vị trí và quy ước ngày Việt Nam.
 
-**Trạng thái: đề xuất, chờ người dùng duyệt IV-D1…D5, fixture/expected, contract và wireframe trước code.** PR #28 và #29 đã merge vào develop, lần lượt `f47a068` và `d487318`; CI push/PR của head Hàng tồn lâu `424e26e` đều success. Merge không thay các case browser chưa chạy thành pass; giữ nguyên `slow-moving-test-results.md`.
+**Đã duyệt để thực hiện:** người dùng xác nhận “Hãy thực hiện” ngày 09/12/2026, áp dụng IV-D1…D5, fixture/expected, contract và wireframe tại phiên bản `72810e3`. Khóa contract mục 4; schema hiện tại đủ, không migration. Các mục “đề xuất/chưa duyệt/Not run” bên dưới giữ làm lịch sử kế hoạch trước code; kết quả thực thi ghi riêng trong `inventory-value-test-results.md`. PR #28 và #29 đã merge vào develop, lần lượt `f47a068` và `d487318`; CI push/PR của head Hàng tồn lâu `424e26e` đều success. Merge không thay các case browser chưa chạy thành pass; giữ nguyên `slow-moving-test-results.md`.
 
 ## 1. Phạm vi và dữ liệu
 

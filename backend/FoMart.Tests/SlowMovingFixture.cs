@@ -40,9 +40,9 @@ public sealed class SlowMovingFixture : IAsyncLifetime
         client = app.CreateClient();
     }
     // Endpoint đọc theo clock cố định, quyền bằng token API thật.
-    public async Task<JsonNode> Report(string query = "", int status = 200, string? token = null)
+    public async Task<JsonNode> Report(string query = "", int status = 200, string? token = null, string endpoint = "/api/reports/slow-moving")
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/reports/slow-moving" + query);
+        using var request = new HttpRequestMessage(HttpMethod.Get, endpoint + query);
         if ((token ?? Data.OwnerToken).Length > 0) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token ?? Data.OwnerToken);
         using var response = await client.SendAsync(request);
         var body = await response.Content.ReadAsStringAsync();
