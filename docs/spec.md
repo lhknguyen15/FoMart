@@ -334,6 +334,16 @@ Bán hàng luôn trừ ở kệ bán; tiệm chỉ có một vị trí thì kho 
 - Sort never trước theoID, sau đó ngày bán cuối VN ASC rồiID khi cùng ngày (không dùng giờ phụ). Summarycounts toàn tập và trang cùng SQL snapshot; không cộng qty khác đơn vị hoặc trả vốn/tiền. Qty là chuỗi số nguyên, frontend BigInt.
 - Route `/bao-cao/ton-lau`, URLdays/page/pageSize, preset7/30/60/90, draftN chỉ áp dụng khi submit/preset. ĐổiN/pageSize về trang1; deep link vượt cuối có nút về1, refresh co trang tự về1. Contract/expected/bằng chứng: `docs/slow-moving-contract.md`, `docs/slow-moving-test-plan.md`, `docs/slow-moving-test-results.md`. Chưa có Excel hoặc filter vị trí trong phần này.
 
+**Giá trị tồn kho (UC-10/SC-14, IV-D1…D5 được duyệt 09/12/2026):**
+
+- `GET /api/reports/inventory-value?groupBy=product|location|category&page=1&pageSize=25|50`, chỉ owner kể cả khi nhân viên được xem giá nhập. Chỉ tồn hiện tại; không tồn lịch sử, filter ngày, tìm kiếm, Excel hoặc drill-down mới ở v1.
+- Định giá từng dòng stock khác0 bằng qty có dấu × lot.unit_cost rồi cộng chính xác decimal. Giữ mọi vị trí/lô, sản phẩm inactive, lô hết hạn và sản phẩm netqty0 nhưng còn dòng khác0; không giảm giá tự động hoặc lấy giá bán/giá nhập mới thay vốn lô.
+- Mỗi scope có vốnNULL thì valueNULL/isComplete=false; knownValue chỉ cộng dòng biết vốn. Vốn0 là đã biết. Unknown bù qty về0 vẫn chưa đủ vốn; không suy knownValue là cận trên/dưới.
+- Round sau cộng một lần mỗi scope, nửa đồng ra xa0; tiền/qty là chuỗi số nguyên, frontend BigInt, kể cả tiền vượt Int64. Adjustment = round(tổng exact) − tổng round(mọi nhóm), không chỉ trang; có thể đổi theo cách nhóm, không đổi theo trang. Không tổng qty khác đơn vị.
+- Nhóm product/location theo ID tăng; category chưa phân nhóm trước rồi ID tăng. Metadata hiện tại; product có net baseQty và baseUnitName, nhóm khácNULL. Counts distinct theo scope, không cộng count vị trí thành toàn tiệm. Dòng qty0 không tạo item/count/value.
+- Stock/cost/metadata/tổng/nhóm cùng một statement snapshot; chụp T một lần (UTCZ), ngày theo VN. Trang vượt cuối vẫn giữ summary/adjustment; tập rỗng fullvalue0, complete=true.
+- Route `/bao-cao/gia-tri-ton`, URLgroupBy/page/pageSize. Đổi view/size về1; refresh co trang về1. Giá trị đầy đủ/đã biết và số dòng chưa biết/tồn âm tách rõ. Contract và expected khóa: `docs/inventory-value-test-plan.md`; bằng chứng: `docs/inventory-value-test-results.md`.
+
 ### UC-11. Quản lý tài khoản và cấu hình
 
 **Tác nhân:** chủ tiệm.

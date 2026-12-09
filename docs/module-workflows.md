@@ -1,6 +1,6 @@
 # Sơ đồ workflow theo module
 
-Từ 01/12/2026, module mới phải được duyệt test case/fixture/expected trước implementation theo [quy trình phát triển](dev-workflow.md). Lãi gộp PR #25, Bán chạy PR #27 và Hàng tồn lâu PR #29 đã merge; xác minh ngày 09/12/2026 develop tại `d487318`. [Kết quả Hàng tồn lâu](slow-moving-test-results.md) giữ nguyên các case UI/E2E chưa chạy, không chuyển thành pass vì merge/CI. Module mới kế tiếp là **Giá trị tồn kho**: [kế hoạch test và IV-D1…D5 chờ duyệt](inventory-value-test-plan.md), chưa implementation. Hoàn tất module mới trước khi bổ sung test toàn bộ module cũ; chỉ chạy hồi quy trực tiếp liên quan.
+Từ 01/12/2026, module mới phải được duyệt test case/fixture/expected trước implementation theo [quy trình phát triển](dev-workflow.md). Lãi gộp PR #25, Bán chạy PR #27 và Hàng tồn lâu PR #29 đã merge; develop xác minh tại `d487318`. Giá trị tồn kho được duyệt bằng yêu cầu “Hãy thực hiện” ngày 09/12/2026, khóa [IV-D1…D5/expected/wireframe](inventory-value-test-plan.md) tại `72810e3`; triển khai trên `feature/report-inventory-value`. Xem [bằng chứng API/component/CUA/E2E và giới hạn](inventory-value-test-results.md). PR kế hoạch #30 vẫn mở tại lần kiểm tra này; không suy chat duyệt là merge. Hoàn tất module mới trước khi bổ sung test toàn bộ module cũ; chỉ hồi quy trực tiếp liên quan. Module mới sau Giá trị tồn kho là Tổn thất, phải lập bộ test để duyệt trước code.
 
 Bản có hình vẽ: https://claude.ai/artifact/DszUWnwqBqLE91zYA5Nd2v (mục 13). Bản dưới đây dùng Mermaid để đọc được trong repo. Bước có ghi chú "(đổi tồn)" là bước làm thay đổi tồn kho.
 
@@ -145,3 +145,22 @@ flowchart TD
 ```
 
 Báo cáo chỉ đọc, không đổi tồn. Hai đầu khoảng ngày đều bao gồm; hóa đơn chờ/đã hủy không cộng. Hủy sau thanh toán điều chỉnh doanh thu ngày nhận tiền gốc, không tạo doanh thu âm ở ngày hủy. Nhân viên là người lập hóa đơn, không phải người xác nhận chuyển khoản. Quy ước chi tiết ở UC-10 trong [spec](spec.md).
+
+## 13.8. Giá trị tồn kho hiện tại (UC-10, SC-14)
+
+```mermaid
+flowchart TD
+  A[Chủ tiệm mở Giá trị tồn kho] --> B[Chọn sản phẩm, vị trí hoặc nhóm hàng]
+  B --> C[Đọc stock khác0, cost lô và metadata trong một snapshot]
+  C --> D[Cộng qty có dấu nhân cost biết được theo mỗi scope]
+  D --> E{Scope có dòng costNULL?}
+  E -->|có| F[Giá trị đầy đủ chưa xác định, giữ phần đã biết vốn]
+  E -->|không| G[Giá trị đầy đủ bằng phần đã biết vốn]
+  F --> H[Round mỗi scope và tính bù trên mọi nhóm trước phân trang]
+  G --> H
+  H --> I[Hiện tổng toàn tiệm, nhóm và cảnh báo âm/thiếu vốn]
+  I --> J[Làm mới sau nhập, bán, hủy hoặc kiểm kê]
+  J --> C
+```
+
+Không định giá lại lô hết hạn, không bỏ inactive/tồn âm/netqty0 và không bù costNULL từ lô khác. Counts sản phẩm của các vị trí có thể trùng nhau; không cộng thành tổng tiệm. [Kế hoạch khóa](inventory-value-test-plan.md), [kết quả thực thi](inventory-value-test-results.md).

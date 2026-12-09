@@ -368,3 +368,39 @@ Nhánh `docs/report-inventory-value-test-plan`, chỉ tài liệu cho module Gi�
 Không tạo thư mục mới, không xóa file, không sửa spec thành nghiệp vụ đã chốt, không code/test thực thi/migration hoặc tác động DB. Đọc schema/stock/MoneyRules và quy ước Report để xác định khả thi; kiểm tra phép tính F1/rounding/số lớn và cấu trúc 30/20 case. Đây không phải 50 test pass; tất cả case mới vẫn Not run. Sau khi người dùng duyệt mới khóa contract, commit test rồi chạy red trước code. Dashboard online chưa cập nhật vì không có ArtifactData. Người dùng tự review/merge; chưa phát hành main.
 
 [PR #30 – kế hoạch Giá trị tồn kho](https://github.com/lhknguyen15/FoMart/pull/30) đã mở từ `docs/report-inventory-value-test-plan` vào develop, commit kế hoạch `1daf01e`. Chờ người dùng duyệt IV-D1…D5/expected/wireframe trước test thực thi và implementation. Đã kiểm tra F1/chuỗi số lớn và cấu trúc30/20case; không báo50test pass. Không tự merge.
+
+## 09/12/2026 – Triển khai Giá trị tồn kho sau duyệt
+
+Người dùng duyệt “Hãy thực hiện”, khóa IV-D1…D5/fixture/expected/wireframe tại `72810e3`. Test riêng `d78f26d`, nav `7dc84d2`, bổ sung `d8065d4`/`8142ac8`; implementation `3efee9f`. Nhánh `feature/report-inventory-value`, PR vào develop để người dùng merge; PR kế hoạch #30 còn mở tại lần xác minh. Không tự merge.
+
+| File mới/sửa | Vai trò |
+| --- | --- |
+| `backend/FoMart.Application/DTO/Report/ReportModels.cs` | Request/totals/item/report và aggregate row InventoryValue |
+| `backend/FoMart.Application/Interfaces/Repositories/IReportRepository.cs` | Contract query snapshot |
+| `backend/FoMart.Infrastructure/Repositories/ReportRepository.cs` | Một statement aggregate nhóm và toàn tiệm; distinct theo scope; giữ empty |
+| `backend/FoMart.Application/Services/Report/ReportService.cs` | Validate, chụpT1lần, rounding/adjustment toàn bộ nhóm trước paging, tiền chuỗi |
+| `backend/FoMart.Api/Controllers/Report/ReportController.cs` | Endpoint inventory-value chỉ owner |
+| `backend/FoMart.Domain/Rules/MoneyRules.cs` | RoundDong trả decimal; ToDong cũ dùng cùng helper, giữ contract |
+| `backend/FoMart.Tests/InventoryValueFixture.cs` (mới) | Container riêng, F1/moves/countdocs/lotcost/null fixture |
+| `backend/FoMart.Tests/InventoryValueTests.cs` (mới) | 30case thành43executions, expected độc lập |
+| `backend/FoMart.Tests/InventoryValueReviewHost.cs` (mới) | Manual CUA host với stopfile/timeout/dispose, không browser automation |
+| `backend/FoMart.Tests/SlowMovingFixture.cs` | Reuse HTTP harness với endpoint mặc định giữ cũ; count clock; khai báo collection host |
+| `backend/FoMart.Tests/SlowMovingTests.cs` | Collection chạy host tuần tự để tránh Serilog static conflict, không đổi expected |
+| `frontend/src/api/report.ts` | Contract/client tiền/qty chuỗi |
+| `frontend/src/features/report/hooks/useReport.ts` | Owner guard/querykey theo3tham số/AbortSignal |
+| `frontend/src/features/report/pages/InventoryValuePage.tsx` (mới) | Tổng/NULL/known/âm,3view, URL/paging/refresh/error/cache, bảng/thẻ/BigInt |
+| `frontend/src/app/router.tsx`, `frontend/src/app/AppNav.tsx` | Lazy route, owner sidebar, giữ4tabmobile |
+| `frontend/src/features/report/pages/OverviewPage.tsx`, `RevenuePage.tsx`, `GrossProfitPage.tsx`, `BestSellersPage.tsx`, `SlowMovingPage.tsx` | Đường vào Giá trị tồn trên các trang báo cáo |
+| `frontend/tests/inventory-value.component.test.tsx` (mới), `inventory-value-navigation.component.test.tsx` (mới) | 21component +3menu/tab executions |
+| `frontend/tests/report-navigation.component.test.tsx` | Auth return giữ query valuation |
+| `docs/inventory-value-test-plan.md` | Ghi duyệt/khóa, giữ lịch sử expected trước code |
+| `docs/inventory-value-test-results.md` (mới) | Red/green,156backend/76frontend, CUA/E2E, reviewA/B và Notrun |
+| `docs/spec.md`, `docs/module-workflows.md`, `CLAUDE.md`, `docs/module-notes/report.md` | Quy tắc đã duyệt, workflow, tiến độ và lịch sử file |
+
+API lấy dòng stock khác0 và cost lô có dấu, không join chứng từ; vốnNULL làm fullvalueNULL kể cả unknownqty bù0, cost0 là biết. Giữ inactive/expiry/net0. Query trả các scope đã aggregate cùng summary trong1statement RCSI; không tải lịch sử. Service round bằng MoneyRules trên tất cả nhóm rồi paging; adjustment đổi theo view nhưng không theo trang. Phù hợp quy mô300–1.000mã, cần đo lại nếu tăng quy mô nhóm lớn. Không ép tiền qua long/double; productqty SUMBIGINT, nhóm khác không cộng qty khác đơn vị. Không schema/migration/scaffold mới, không thư mục mới/xóa file.
+
+Đã sửa lỗi empty500, select mất khi tải, semantic group và CSS nowrap thắng normal; override chỉ trang mới bằng whitespace-normal!, giữ DataTable chung. Host test song song xung đột bootstrap Serilog static, đưa hai lớp HTTP host vào cùng collection; không sửa logger production. Expected giữ nguyên.
+
+Kết quả cuối156/156backend,76/76frontend, build/lint qua không warning. CUA native xác nhận F1 cả3view, responsive320/390/768/1024/1440×844, zoom200%, keyboardTab/Space. E2E cùng database riêng:6902→receipt3×100→7202→sale1→7102→cancel→7202, qty3→2→3, ledger0violation. Chưa screenreader/điện thoại thật hoặc mọi tổ hợp fixture/viewport/browser lỗi/paging26SP. Xem test-results để không suy các case chưa chạy thành pass. Manualhost1pass chỉ xác nhận phục vụ/dọn, không cộng vào156.
+
+Áp dụng Impeccable và computer-use theo giới hạn repo: context/detector không chạy do cấm launcher/binary/scripts; đọc PRODUCT/DESIGN trực tiếp, reviewA/B cô lập, sửa findings rồi kiểm tra bằng CUA. Lần đầu auto-review từ chối ClickUp; không bypass, sau người dùng cho chạy lại localhost mới kiểm tra. Console có thông báo listener không có stack app, chưa kết luận nguồn. Tabtest/zoom/server/container riêng đã dọn, không sửa dữ liệu người dùng. Dashboardonline chưa cập nhật vì thiếu ArtifactData. Modulemới kếtiếp Tổn thất cần testplan duyệt, không backfill modulecũ.
