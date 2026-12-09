@@ -371,6 +371,8 @@ Không tạo thư mục mới, không xóa file, không sửa spec thành nghi�
 
 ## 09/12/2026 – Triển khai Giá trị tồn kho sau duyệt
 
+Đã push và mở [draft PR #31](https://github.com/lhknguyen15/FoMart/pull/31) vào develop; người dùng tự review/merge. PR kế hoạch #30 vẫn mở tại lần xác minh. Giữ diff metadata dev/devOptional ở frontend/package-lock.json ngoài commit module, không đổi/xóa thay đổi đó.
+
 Người dùng duyệt “Hãy thực hiện”, khóa IV-D1…D5/fixture/expected/wireframe tại `72810e3`. Test riêng `d78f26d`, nav `7dc84d2`, bổ sung `d8065d4`/`8142ac8`; implementation `3efee9f`. Nhánh `feature/report-inventory-value`, PR vào develop để người dùng merge; PR kế hoạch #30 còn mở tại lần xác minh. Không tự merge.
 
 | File mới/sửa | Vai trò |

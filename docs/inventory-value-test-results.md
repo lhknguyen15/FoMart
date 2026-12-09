@@ -2,6 +2,8 @@
 
 09/12/2026. Người dùng duyệt “Hãy thực hiện”, khóa IV-D1…D5/fixture/expected/contract/wireframe ở `72810e3`. PR kế hoạch #30 vẫn open/merged=false khi xác minh trong phiên này. Không tự merge. Nhánh `feature/report-inventory-value`, implementation `3efee9f`; không migration hoặc đổi schema/scaffold, không backfill module cũ.
 
+Đã mở [draft PR #31](https://github.com/lhknguyen15/FoMart/pull/31) vào develop. Giữ draft để review giới hạn browser còn lại; người dùng tự merge. `frontend/package-lock.json` xuất hiện diff metadata dev/devOptional trong lúc làm việc, không đổi phiên bản package; không đưa diff ngoài phạm vi này vào PR, giữ ở working tree.
+
 ## Test trước code và kết quả
 
 - `d78f26d`: contract đã duyệt và test API/component riêng trước implementation. `7dc84d2`: test menu/auth; `d8065d4`: rounding ba cách nhóm, clock một lần, UI semantic group; `8142ac8`: metadata hiện tại và tên fixture không cảnh báo. Bổ sung coverage sau lượt đầu được ghi đúng lịch sử, không coi tất cả assertion đều đã chạy red trước code.
