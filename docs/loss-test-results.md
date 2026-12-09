@@ -12,6 +12,7 @@ Ngày 09/12/2026, Windows/Chrome, nhánh `feature/report-loss`. UC-10/SC-14, UC-
 - `4f376d1`, `350cefc`: hồi quy bổ sung từ review cho write path giá vốn 0/NULL, metadata mismatch, auth return, trạng thái và biên lịch, barrier approval thật. Các test bổ sung này chạy trên implementation đang có; không gọi chúng là red trước code.
 - Lần đầu Docker chưa chạy (`loss-infrastructure.log`), lần thử build trong khi manual host giữ DLL (`loss-final.log`, `loss-count-barrier.log`) là lỗi hạ tầng/thứ tự chạy, không tính là red nghiệp vụ. Đã dừng host và chạy lại tuần tự.
 - Lần bổ sung216case có212pass/4fail tại setup SQL vì fixture đổi status mà còn approval metadata, vi phạm CHECK hiện hữu (`loss-acceptance-final.log/.trx`). `196ee78` sửa metadata và `0be8d16` thêm finally dọn phiếu mở để tránh nhiễu case khác; giữ expected, không sửa code/schema production. Một lượt chạy trung gian được dừng để thêm cleanup, không tính nghiệm thu. Kết quả xác minh cuối dùng log `loss-verified-final`.
+- Barrier approval thật dùng khoảng ngày theo ngày chạy CI và clock test trước5phút, gồm cả ngày trước để ổn định khi qua nửa đêm Việt Nam. F1/expected100 và production không đổi; không buộc approval thật phải thuộc ngày09/12/2026 mãi mãi. Xác minh riêng harness này ở `loss-barrier-calendar.log/.trx`.
 
 ## Môi trường và kiểm tra tự động
 

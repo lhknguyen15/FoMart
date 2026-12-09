@@ -101,6 +101,10 @@ public sealed class LossTests(LossFixture f) : IClassFixture<LossFixture>
     [Fact] public async Task LS30_CountApprovalAtomicSnapshotAndNormalization()
     {
         await f.Reset();await f.Product("A");await f.Stock("A",10,100);await f.Stock("A",-3,null);
+        // Approval thật dùng giờ hệ thống: khoảng chỉ của barrier đi theo ngày chạy CI, kể cả qua nửa đêm VN.
+        f.Seed.Seed.Clock.Now=DateTimeOffset.UtcNow.AddMinutes(5);
+        var approvalDay=DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(f.Seed.Seed.Clock.Now.UtcDateTime,TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh")));
+        var approvalRange=$"?from={approvalDay.AddDays(-1):yyyy-MM-dd}&to={approvalDay:yyyy-MM-dd}";
         var count=await f.Data.SendAsync("/api/stock-counts",HttpMethod.Post,new{scopeType="location",locationId=1},201);var id=N(count!,"id");
         await f.Data.SendAsync($"/api/stock-counts/{id}/lines",HttpMethod.Put,new{productId=f.Products["A"],locationId=1,countedQty=6});
         var submitted=await f.Data.SendAsync($"/api/stock-counts/{id}/submit",HttpMethod.Post,new{skipUncounted=true});
@@ -120,10 +124,9 @@ public sealed class LossTests(LossFixture f) : IClassFixture<LossFixture>
                 await Task.Delay(50);
             }
             Assert.True(waiting,"Approval chưa tới barrier snapshot; không coi timeout là pass.");
-            f.Seed.Seed.Clock.Now=DateTimeOffset.UtcNow.AddMinutes(1);
             foreach(var view in new[]{"reason","product","location"})
             {
-                var before=await f.Report(Range+"&groupBy="+view);Value(before["summary"]!,"0","0");Assert.Empty(Items(before));
+                var before=await f.Report(approvalRange+"&groupBy="+view);Value(before["summary"]!,"0","0");Assert.Empty(Items(before));
                 Assert.Equal("0",S(before,"knownLossAdjustment"));Assert.All(before["sourceBreakdown"]!.AsArray(),s=>Value(s!["totals"]!,"0","0"));
             }
             Assert.Equal(0,await f.Scalar($"SELECT COUNT(*) FROM inventory.count_loss_snapshots WHERE count_line_id={line}"));
@@ -136,7 +139,7 @@ public sealed class LossTests(LossFixture f) : IClassFixture<LossFixture>
         }
         foreach(var view in new[]{"reason","product","location"})
         {
-            var after=await f.Report(Range+"&groupBy="+view);Value(after["summary"]!,"100","100");Assert.Equal(1,N(after["summary"]!,"lineCount"));Assert.Single(Items(after));
+            var after=await f.Report(approvalRange+"&groupBy="+view);Value(after["summary"]!,"100","100");Assert.Equal(1,N(after["summary"]!,"lineCount"));Assert.Single(Items(after));
             Value(Items(after)[0]!["totals"]!,"100","100");Assert.Equal("0",S(after,"knownLossAdjustment"));
             Value(after["sourceBreakdown"]![0]!["totals"]!,"0","0");Value(after["sourceBreakdown"]![1]!["totals"]!,"100","100");
         }
