@@ -8,6 +8,31 @@ namespace FoMart.Application.Services.Report;
 // UC-10, SC-05: chỉ đọc; quyền chủ tiệm kiểm tra tại controller.
 public sealed class ReportService(IUnitOfWork unitOfWork, TimeProvider timeProvider)
 {
+    // IV-D1…D5: làm tròn mỗi scope sau cộng; tính adjustment trước phân trang trên các nhóm aggregate.
+    public async Task<HTTPResponseData<InventoryValueReportResponse?>> GetInventoryValueAsync(InventoryValueSearchRequest request, CancellationToken cancellationToken)
+    {
+        if (request.GroupBy is not ("product" or "location" or "category") || request.Page < 1 || request.PageSize is not (25 or 50))
+            return HTTPResponse.Fail<InventoryValueReportResponse>(400, "Cách nhóm hoặc phân trang chưa hợp lệ.");
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var rows = await unitOfWork.ReportRepository.GetInventoryValueAsync(request.GroupBy, cancellationToken);
+        var summary = rows.Single(r => r.IsSummary);
+        var groups = rows.Where(r => !r.IsSummary).OrderBy(r => r.Id).ToArray();
+        var offset = ((long)request.Page - 1) * request.PageSize;
+        var items = groups.Where((_, index) => index >= offset && index < offset + request.PageSize)
+            .Select(r => new InventoryValueItemResponse(r.Id is null ? "uncategorized" : request.GroupBy, r.Id,
+                r.Name ?? "Chưa phân nhóm", r.BaseQty is { } qty ? IntegerString(qty) : null, r.BaseUnitName, InventoryValueTotals(r))).ToArray();
+        var adjustment = MoneyRules.RoundDong(summary.ExactKnownValue) - groups.Sum(r => MoneyRules.RoundDong(r.ExactKnownValue));
+        return HTTPResponse.Success(new InventoryValueReportResponse(DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, VietnamTimeZone)),
+            now, request.GroupBy, request.Page, request.PageSize, groups.Length, (int)Math.Ceiling(groups.Length / (double)request.PageSize),
+            InventoryValueTotals(summary), DongString(adjustment), items), "Đã tải giá trị tồn kho.");
+    }
+    private static string DongString(decimal value) => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+    private static InventoryValueTotalsResponse InventoryValueTotals(InventoryValueRow row)
+    {
+        var known = DongString(MoneyRules.RoundDong(row.ExactKnownValue));
+        return new(row.StockRowCount, row.ProductCount, row.UnknownStockRowCount, row.UnknownProductCount,
+            row.NegativeStockRowCount, row.UnknownStockRowCount == 0, known, row.UnknownStockRowCount == 0 ? known : null);
+    }
     // SM-D1…D5: ngày VN tại một thời điểm, tồn hiện tại và lịch sử paid còn hiệu lực.
     public async Task<HTTPResponseData<SlowMovingReportResponse?>> GetSlowMovingAsync(SlowMovingSearchRequest request, CancellationToken cancellationToken)
     {

@@ -5,6 +5,7 @@ using Xunit;
 namespace FoMart.Tests;
 
 // Expected khóa 244f69e; không gọi code feature để tính oracle.
+[Collection("ReportWebHosts")]
 public sealed class SlowMovingTests(SlowMovingFixture f) : IClassFixture<SlowMovingFixture>
 {
     private static int N(JsonNode x,string key)=>x[key]!.GetValue<int>();

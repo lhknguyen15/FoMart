@@ -14,6 +14,15 @@ namespace FoMart.Api.Controllers;
 [ProducesResponseType(typeof(HTTPResponseData<object>), 403)]
 public sealed class ReportController(ReportService reportService) : ControllerBase
 {
+    // UC-10/SC-14: giá vốn tồn hiện tại, đầy đủ hoặc phần biết vốn, chỉ owner.
+    [HttpGet("inventory-value")]
+    [ProducesResponseType(typeof(HTTPResponseData<InventoryValueReportResponse>), 200)]
+    [ProducesResponseType(typeof(HTTPResponseData<object>), 400)]
+    public async Task<IActionResult> GetInventoryValue([FromQuery] InventoryValueSearchRequest request, CancellationToken cancellationToken)
+    {
+        var response = await reportService.GetInventoryValueAsync(request, cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
     // UC-10/SC-14: sản phẩm còn tồn ròng dương, không bán trong N ngày Việt Nam.
     [HttpGet("slow-moving")]
     [ProducesResponseType(typeof(HTTPResponseData<SlowMovingReportResponse>), 200)]

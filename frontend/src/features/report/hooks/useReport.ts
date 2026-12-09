@@ -1,14 +1,22 @@
 import { useQuery } from '@tanstack/react-query'
-import { getOverview, getRevenue, getGrossProfit, getBestSellers, getSlowMoving } from '../../../api/report'
+import { getOverview, getRevenue, getGrossProfit, getBestSellers, getSlowMoving, getInventoryValue, type InventoryValueGroup } from '../../../api/report'
 import { useAuthStore } from '../../../stores/useAuthStore'
 
 export const reportKeys = {
+  inventoryValue: (groupBy: string, page: number, pageSize: number) => ['reports', 'inventory-value', groupBy, page, pageSize] as const,
   slowMoving: (days: number, page: number, pageSize: number) => ['reports', 'slow-moving', days, page, pageSize] as const,
   bestSellers: (from: string, to: string, metric: string, limit: number) => ['reports', 'best-sellers', from, to, metric, limit] as const,
   all: ['reports'] as const,
   overview: ['reports', 'overview'] as const,
   revenue: (from: string, to: string) => ['reports', 'revenue', from, to] as const,
   grossProfit: (from: string, to: string) => ['reports', 'gross-profit', from, to] as const,
+}
+
+// Không gắn nhóm/trang cũ vào chế độ xem mới; queryKey bao gồm toàn bộ filter.
+export function useInventoryValue(filter?: { groupBy: InventoryValueGroup; page: number; pageSize: number }) {
+  const owner = useAuthStore(s => s.session?.user.role === 'owner')
+  return useQuery({ queryKey: reportKeys.inventoryValue(filter?.groupBy ?? '', filter?.page ?? 1, filter?.pageSize ?? 25),
+    queryFn: ({ signal }) => getInventoryValue(filter!.groupBy, filter!.page, filter!.pageSize, signal), enabled: owner && !!filter, staleTime: 30_000 })
 }
 
 // Chỉ owner; không giữ số liệu N/trang cũ dưới bộ lọc mới.

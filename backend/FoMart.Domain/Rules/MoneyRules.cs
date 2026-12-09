@@ -6,7 +6,10 @@ public static class MoneyRules
 {
     // Làm tròn một số tiền lẻ về đồng, nửa đồng làm tròn ra xa số 0 (7.916,5 → 7.917; -0,5 → -1).
     public static long ToDong(decimal amount) =>
-        (long)Math.Round(amount, 0, MidpointRounding.AwayFromZero);
+        (long)RoundDong(amount);
+
+    // Giữ decimal cho báo cáo có tổng vượt Int64; dùng cùng quy tắc với hóa đơn cũ.
+    public static decimal RoundDong(decimal amount) => Math.Round(amount, 0, MidpointRounding.AwayFromZero);
 
     // Lãi gộp = doanh thu − giá vốn đã làm tròn, để giá vốn + lãi luôn cộng đúng bằng doanh thu.
     public static long GrossProfit(long revenue, decimal exactCost) => revenue - ToDong(exactCost);

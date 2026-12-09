@@ -28,7 +28,7 @@ export function OverviewPage() {
         <div><h1 className="text-2xl font-bold">Tổng quan</h1>
           {data && <p className="mt-1 text-sm text-ink-muted tabular-nums">Ngày {formatDate(data.date)} · Cập nhật {formatTime(data.updatedAt)} (giờ Việt Nam)</p>}
         </div>
-        <span className="flex flex-wrap gap-4"><Link to="/bao-cao/doanh-thu" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Báo cáo doanh thu</Link>
+        <span className="flex flex-wrap gap-4"><Link to="/bao-cao/gia-tri-ton" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Giá trị tồn</Link><Link to="/bao-cao/doanh-thu" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Báo cáo doanh thu</Link>
           <Link to="/bao-cao/lai-gop" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Lãi gộp</Link>
           <Link to="/bao-cao/ban-chay" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Bán chạy</Link>
           <Link to="/bao-cao/ton-lau" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Tồn lâu</Link></span>
