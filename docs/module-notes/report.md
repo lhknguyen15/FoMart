@@ -488,6 +488,7 @@ UC-10/SC-14, spec6.5, UC-05/06/09; RR-D1…D5 đã được người dùng “Du
 
 | File mới | Vai trò |
 | --- | --- |
+| `backend/FoMart.Domain/Rules/RecordingRateRules.cs` | Quy tắc tỷ lệ basis points bằng số nguyên lớn, half-up một lần |
 | `backend/FoMart.Tests/RecordingRateFixture.cs` | SQL container riêng, fixture F1/F1M thiếu base/giá hiện hành, API chứng từ thật |
 | `backend/FoMart.Tests/RecordingRateTests.cs` | HTTP oracle khóa trước code;48 lần chạy sau bổ sung review, money/date/reason/cutoff/snapshot và ledger |
 | `backend/FoMart.Tests/RecordingRateReviewHost.cs` | Host manual CUA và các lệnh dựng trạng thái test, không browser automation |
@@ -515,4 +516,4 @@ Test riêng `37b1008`/`8e0768e` trước code. Red đầu có lỗi fixture, đ�
 
 Native Chrome CUA login→deep link và real API F1: R46000/knownU15000/full/rateNULL,6dòng/5phiếu/4SP/1thiếu; daily8108/8824/NULL/NULL/0/NULL. Kiểm các vùng được mô tả trong results ở320/390/768/1024/1440×844, không suy toàn matrix. F1M host API U20000/bp6970/ledger0, browser refresh chưa thành công nên không gọi E2E. Tool từng trả ảnh VSCode hoặc báo thao tác người dùng; chỉ tương tác khi ảnh/AX khớp, dừng input khi không xác lập được. Chưa zoom200%, keyboard/SR đầy đủ, thiết bị thật hoặc API→browser chain; giữ Draft PR và reviewer disposition recapture cho render. Ảnh/log/TRX trong TestResults cục bộ, không commit token hoặc nội dung riêng tư. Dashboard online chưa cập nhật vì thiếu ArtifactData. Sau bàn giao tiếp gợi ý/phiếu đặt hàng trước module cũ.
 
-Cách thử API: owner JWT, `GET /api/reports/recording-rate?from=2026-12-01&to=2026-12-06`; UI `/bao-cao/ty-le-ghi-nhan` chọn kỳ. Giữ database người dùng nguyên trạng và package-lock.json ngoài commit. Người dùng review/merge; không phát hành main trong bước này.
+Cách thử API: owner JWT, `GET /api/reports/recording-rate?from=2026-12-01&to=2026-12-06`; UI `/bao-cao/ty-le-ghi-nhan` chọn kỳ. Giữ database người dùng nguyên trạng và package-lock.json ngoài commit. Đã push implementation `6ae4325`, [Draft PR #35](https://github.com/lhknguyen15/FoMart/pull/35) vào develop; PR kế hoạch #34 chưa merge tại lần xác minh, nhánh tính năng có cả kế hoạch đã duyệt. Reviewer xác nhận sửa F1M fixture ở scope riêng, không ship toàn màn hình. Đã stop/dispose host và Vite5188 riêng, không dừng container/dev của người dùng. Người dùng review/merge; không phát hành main trong bước này.

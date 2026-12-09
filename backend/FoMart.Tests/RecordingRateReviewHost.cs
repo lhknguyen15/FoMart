@@ -16,6 +16,7 @@ public sealed class RecordingRateReviewHost
             await f.InitializeAsync();await f.F1();
             var folder=Path.Combine(f.Data.Root,"TestResults");Directory.CreateDirectory(folder);
             var action=Path.Combine(folder,"recording-rate-review-action.txt");
+            await File.WriteAllTextAsync(action,"");
             var stop=Path.Combine(folder,"stop-recording-rate-review-"+Guid.NewGuid().ToString("N"));
             await File.WriteAllTextAsync(Path.Combine(folder,"recording-rate-review-host.json"),JsonSerializer.Serialize(new{f.Data.ApiUrl,StopFile=stop,ActionFile=action}));
             var deadline=DateTime.UtcNow.AddMinutes(30);Guid sale=Guid.Empty;string? previous=null;

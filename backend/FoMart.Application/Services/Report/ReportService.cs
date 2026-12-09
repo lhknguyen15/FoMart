@@ -30,7 +30,7 @@ public sealed class ReportService(IUnitOfWork unitOfWork, TimeProvider timeProvi
         var recorded=System.Numerics.BigInteger.Parse(row.RecordedRevenue,culture);
         var known=System.Numerics.BigInteger.Parse(row.KnownUnrecordedRevenue,culture);
         var total=recorded+known;var complete=row.UnpricedLineCount==0;
-        int? rate=complete && total>0 ? (int)((recorded*20000+total)/(2*total)) : null;
+        var rate=complete ? RecordingRateRules.BasisPoints(recorded,known) : null;
         return new(row.RecordedRevenue,row.KnownUnrecordedRevenue,complete?row.KnownUnrecordedRevenue:null,
             complete?total.ToString(culture):null,rate,!complete?"missing_price":total.IsZero?"no_revenue":"available",complete,
             row.PaidCount,row.UnrecordedLineCount,row.CountDocumentCount,row.UnrecordedProductCount,row.UnpricedLineCount,row.UnpricedProductCount);
