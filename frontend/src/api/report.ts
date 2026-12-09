@@ -1,5 +1,25 @@
 import { request } from './client'
 
+export type LossGroup = 'reason' | 'product' | 'location'
+export interface LossTotalsResponse {
+  lineCount: number; documentCount: number; productCount: number; unknownLineCount: number
+  unknownCostLineCount: number; unattributedLineCount: number; isComplete: boolean; knownLoss: string; loss: string | null
+}
+export interface LossItemResponse {
+  key: string; kind: LossGroup; id: number | null; name: string; source: string | null; reason: string | null
+  baseQty: string | null; unknownBaseQty: string | null; baseUnitName: string | null; totals: LossTotalsResponse
+}
+export interface LossReportResponse {
+  from: string; to: string; updatedAt: string; groupBy: LossGroup; page: number; pageSize: number
+  totalCount: number; totalPages: number; summary: LossTotalsResponse
+  sourceBreakdown: { source: 'disposal' | 'count'; totals: LossTotalsResponse }[]; knownLossAdjustment: string; items: LossItemResponse[]
+}
+// LS-D4: tiền và lượng mất giữ nguyên chuỗi, bao gồm tiền vượt Int64.
+export async function getLoss(from: string, to: string, groupBy: LossGroup, page: number, pageSize: number, signal?: AbortSignal): Promise<LossReportResponse> {
+  const query = new URLSearchParams({ from, to, groupBy, page: String(page), pageSize: String(pageSize) })
+  return (await request<LossReportResponse>(`/api/reports/loss?${query}`, { signal })).dataResponse
+}
+
 export type InventoryValueGroup = 'product' | 'location' | 'category'
 export interface InventoryValueTotalsResponse {
   stockRowCount: number; productCount: number; unknownStockRowCount: number; unknownProductCount: number

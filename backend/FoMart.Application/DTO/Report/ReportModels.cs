@@ -2,6 +2,27 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FoMart.Application.DTO.Report;
 
+public sealed record LossSearchRequest
+{
+    [Required] public DateOnly? From { get; init; }
+    [Required] public DateOnly? To { get; init; }
+    [Required] public string GroupBy { get; init; } = "reason";
+    [Range(1,int.MaxValue)] public int Page { get; init; } = 1;
+    public int PageSize { get; init; } = 25;
+}
+public sealed record LossTotalsResponse(int LineCount,int DocumentCount,int ProductCount,int UnknownLineCount,
+    int UnknownCostLineCount,int UnattributedLineCount,bool IsComplete,string KnownLoss,string? Loss);
+public sealed record LossSourceResponse(string Source,LossTotalsResponse Totals);
+public sealed record LossItemResponse(string Key,string Kind,int? Id,string Name,string? Source,string? Reason,
+    string? BaseQty,string? UnknownBaseQty,string? BaseUnitName,LossTotalsResponse Totals);
+public sealed record LossReportResponse(DateOnly From,DateOnly To,DateTime UpdatedAt,string GroupBy,int Page,int PageSize,
+    int TotalCount,int TotalPages,LossTotalsResponse Summary,IReadOnlyList<LossSourceResponse> SourceBreakdown,
+    string KnownLossAdjustment,IReadOnlyList<LossItemResponse> Items);
+// Aggregate theo chứng từ/product/location/reason trong một statement, không tải từng move.
+public sealed record LossRow(string Source,int DocumentId,int ProductId,string Name,string BaseUnitName,
+    int LocationId,string LocationName,string Reason,long BaseQty,long UnknownBaseQty,int LineCount,
+    int UnknownCostLineCount,int UnattributedLineCount,decimal ExactKnownLoss);
+
 public sealed record InventoryValueSearchRequest
 {
     [Required(AllowEmptyStrings = false)] public string GroupBy { get; init; } = "product";

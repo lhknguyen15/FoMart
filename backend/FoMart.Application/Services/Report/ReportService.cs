@@ -8,6 +8,48 @@ namespace FoMart.Application.Services.Report;
 // UC-10, SC-05: chỉ đọc; quyền chủ tiệm kiểm tra tại controller.
 public sealed class ReportService(IUnitOfWork unitOfWork, TimeProvider timeProvider)
 {
+    private static readonly string[] LossReasons = ["disposal:expired","disposal:broken","disposal:damaged","disposal:other","count:loss","count:unknown","count:other"];
+    // LS-D1…D5: chỉ phần thiếu thực, không suy vốn lịch sử cân bằng lô, round sau tổng mỗi scope.
+    public async Task<HTTPResponseData<LossReportResponse?>> GetLossAsync(LossSearchRequest request, CancellationToken cancellationToken)
+    {
+        var now=timeProvider.GetUtcNow().UtcDateTime;
+        var today=DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now,VietnamTimeZone));
+        if(request.From is not {} from || request.To is not {} to || from>to || to>today || to.DayNumber-from.DayNumber>=366)
+            return HTTPResponse.Fail<LossReportResponse>(400,ReportResponseMessageDTO.InvalidRevenueRange);
+        if(request.GroupBy is not ("reason" or "product" or "location") || request.Page<1 || request.PageSize is not (25 or 50))
+            return HTTPResponse.Fail<LossReportResponse>(400,ReportResponseMessageDTO.InvalidLossOptions);
+        var start=TimeZoneInfo.ConvertTimeToUtc(from.ToDateTime(TimeOnly.MinValue),VietnamTimeZone);
+        var end=TimeZoneInfo.ConvertTimeToUtc(to.AddDays(1).ToDateTime(TimeOnly.MinValue),VietnamTimeZone);
+        var rows=await unitOfWork.ReportRepository.GetLossAsync(start,end,now,cancellationToken);
+        var summary=LossTotals(rows);
+        var groups=rows.GroupBy(r=>request.GroupBy=="reason"?$"{r.Source}:{r.Reason}":request.GroupBy=="product"?$"product:{r.ProductId}":$"location:{r.LocationId}")
+            .Select(g=>new { Key=g.Key, Rows=g.ToArray(), First=g.First() })
+            .OrderBy(g=>request.GroupBy=="reason"?Array.IndexOf(LossReasons,g.Key):request.GroupBy=="product"?g.First.ProductId:g.First.LocationId).ToArray();
+        var offset=((long)request.Page-1)*request.PageSize;
+        var items=groups.Where((_,i)=>i>=offset && i<offset+request.PageSize).Select(g=>new LossItemResponse(g.Key,request.GroupBy,
+            request.GroupBy=="reason"?null:request.GroupBy=="product"?g.First.ProductId:g.First.LocationId,
+            request.GroupBy=="reason"?LossReasonName(g.Key):request.GroupBy=="product"?g.First.Name:g.First.LocationName,
+            request.GroupBy=="reason"?g.First.Source:null,request.GroupBy=="reason"?g.First.Reason:null,
+            request.GroupBy=="product"?IntegerString(g.Rows.Sum(r=>r.BaseQty)):null,
+            request.GroupBy=="product"?IntegerString(g.Rows.Sum(r=>r.UnknownBaseQty)):null,
+            request.GroupBy=="product"?g.First.BaseUnitName:null,LossTotals(g.Rows))).ToArray();
+        var adjustment=MoneyRules.RoundDong(rows.Sum(r=>r.ExactKnownLoss))-groups.Sum(g=>MoneyRules.RoundDong(g.Rows.Sum(r=>r.ExactKnownLoss)));
+        return HTTPResponse.Success(new LossReportResponse(from,to,now,request.GroupBy,request.Page,request.PageSize,groups.Length,
+            (groups.Length+request.PageSize-1)/request.PageSize,summary,
+            [new("disposal",LossTotals(rows.Where(r=>r.Source=="disposal"))),new("count",LossTotals(rows.Where(r=>r.Source=="count")))],
+            DongString(adjustment),items),ReportResponseMessageDTO.LossLoaded);
+    }
+    private static LossTotalsResponse LossTotals(IEnumerable<LossRow> source)
+    {
+        var rows=source.ToArray();var unknown=rows.Sum(r=>r.UnknownCostLineCount);var unattributed=rows.Sum(r=>r.UnattributedLineCount);
+        var known=DongString(MoneyRules.RoundDong(rows.Sum(r=>r.ExactKnownLoss)));
+        return new(rows.Sum(r=>r.LineCount),rows.Select(r=>(r.Source,r.DocumentId)).Distinct().Count(),rows.Select(r=>r.ProductId).Distinct().Count(),
+            unknown+unattributed,unknown,unattributed,unknown+unattributed==0,known,unknown+unattributed==0?known:null);
+    }
+    private static string LossReasonName(string key)=>key switch {
+        "disposal:expired"=>"Xuất hủy – Hết hạn","disposal:broken"=>"Xuất hủy – Bể vỡ","disposal:damaged"=>"Xuất hủy – Hư hỏng",
+        "disposal:other"=>"Xuất hủy – Khác","count:loss"=>"Kiểm kê – Thất thoát","count:unknown"=>"Kiểm kê – Không rõ",
+        "count:other"=>"Kiểm kê – Điều chỉnh giảm khác",_=>key };
     // IV-D1…D5: làm tròn mỗi scope sau cộng; tính adjustment trước phân trang trên các nhóm aggregate.
     public async Task<HTTPResponseData<InventoryValueReportResponse?>> GetInventoryValueAsync(InventoryValueSearchRequest request, CancellationToken cancellationToken)
     {

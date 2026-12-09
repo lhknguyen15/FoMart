@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { getOverview, getRevenue, getGrossProfit, getBestSellers, getSlowMoving, getInventoryValue, type InventoryValueGroup } from '../../../api/report'
+import { getOverview, getRevenue, getGrossProfit, getBestSellers, getSlowMoving, getInventoryValue, getLoss, type InventoryValueGroup, type LossGroup } from '../../../api/report'
 import { useAuthStore } from '../../../stores/useAuthStore'
 
 export const reportKeys = {
+  loss: (from: string, to: string, groupBy: string, page: number, pageSize: number) => ['reports', 'loss', from, to, groupBy, page, pageSize] as const,
   inventoryValue: (groupBy: string, page: number, pageSize: number) => ['reports', 'inventory-value', groupBy, page, pageSize] as const,
   slowMoving: (days: number, page: number, pageSize: number) => ['reports', 'slow-moving', days, page, pageSize] as const,
   bestSellers: (from: string, to: string, metric: string, limit: number) => ['reports', 'best-sellers', from, to, metric, limit] as const,
@@ -10,6 +11,13 @@ export const reportKeys = {
   overview: ['reports', 'overview'] as const,
   revenue: (from: string, to: string) => ['reports', 'revenue', from, to] as const,
   grossProfit: (from: string, to: string) => ['reports', 'gross-profit', from, to] as const,
+}
+
+// Mỗi kỳ/cách nhóm/trang có cache riêng; không giữ dữ liệu view cũ dưới nhãn mới.
+export function useLoss(filter?: { from: string; to: string; groupBy: LossGroup; page: number; pageSize: number }) {
+  const owner = useAuthStore(s => s.session?.user.role === 'owner')
+  return useQuery({ queryKey: reportKeys.loss(filter?.from ?? '', filter?.to ?? '', filter?.groupBy ?? '', filter?.page ?? 1, filter?.pageSize ?? 25),
+    queryFn: ({ signal }) => getLoss(filter!.from, filter!.to, filter!.groupBy, filter!.page, filter!.pageSize, signal), enabled: owner && !!filter, staleTime: 30_000 })
 }
 
 // Không gắn nhóm/trang cũ vào chế độ xem mới; queryKey bao gồm toàn bộ filter.

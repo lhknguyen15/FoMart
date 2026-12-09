@@ -7,6 +7,65 @@ namespace FoMart.Infrastructure.Repositories;
 
 public sealed class ReportRepository(FoMartDbContext dbContext) : RepositoryBase<Sale>(dbContext), IReportRepository
 {
+    // Chỉ aggregate moves của dòng đủ điều kiện trước join, tránh nhân counts và chi phí normalize.
+    public async Task<IReadOnlyList<LossRow>> GetLossAsync(DateTime fromUtc, DateTime endUtc, DateTime nowUtc, CancellationToken cancellationToken)
+    {
+        return await DbContext.Database.SqlQuery<LossRow>($"""
+            WITH Counts AS (
+              SELECT l.*,c.id AS DocumentId FROM inventory.count_lines l JOIN inventory.stock_counts c ON c.id=l.count_id
+              WHERE c.status='approved' AND c.approved_at>={fromUtc} AND c.approved_at<{endUtc} AND c.approved_at<={nowUtc}
+                AND l.diff<0 AND l.reason IN ('loss','unknown','other')
+            ), Disposals AS (
+              SELECT l.*,d.id AS DocumentId FROM inventory.disposal_lines l JOIN inventory.disposals d ON d.id=l.disposal_id
+              WHERE d.status='approved' AND d.decided_at>={fromUtc} AND d.decided_at<{endUtc} AND d.decided_at<={nowUtc}
+            ), CountMoves AS (
+              SELECT m.count_line_id AS LineId,COUNT(*) AS MoveCount,SUM(CAST(m.qty_change AS BIGINT)) AS Qty,
+                SUM(CASE WHEN m.qty_change>0 OR m.unit_cost<0 OR m.product_id<>l.product_id OR m.location_id<>l.location_id THEN 1 ELSE 0 END) AS InvalidCount,
+                SUM(CASE WHEN m.unit_cost IS NULL THEN -CAST(m.qty_change AS BIGINT) ELSE 0 END) AS UnknownQty,
+                COALESCE(SUM(-CAST(m.qty_change AS BIGINT)*m.unit_cost),0) AS KnownCost
+              FROM inventory.stock_moves m JOIN Counts l ON l.id=m.count_line_id WHERE m.doc_type='count_adjust'
+              GROUP BY m.count_line_id
+            ), DisposalMoves AS (
+              SELECT m.disposal_line_id AS LineId,COUNT(*) AS MoveCount,SUM(CAST(m.qty_change AS BIGINT)) AS Qty,
+                SUM(CASE WHEN m.qty_change>=0 OR m.unit_cost<0 OR m.product_id<>l.product_id OR m.location_id<>l.location_id THEN 1 ELSE 0 END) AS InvalidCount,
+                SUM(CASE WHEN m.unit_cost IS NULL THEN -CAST(m.qty_change AS BIGINT) ELSE 0 END) AS UnknownQty,
+                COALESCE(SUM(-CAST(m.qty_change AS BIGINT)*m.unit_cost),0) AS KnownCost
+              FROM inventory.stock_moves m JOIN Disposals l ON l.id=m.disposal_line_id WHERE m.doc_type='disposal'
+              GROUP BY m.disposal_line_id
+            ), CountState AS (
+              SELECT l.id,l.DocumentId,l.product_id,l.location_id,l.reason,-CAST(l.diff AS BIGINT) AS BaseQty,
+                CASE WHEN s.count_line_id IS NOT NULL THEN
+                  CASE WHEN s.snapshot_version=1 AND s.base_qty=-CAST(l.diff AS BIGINT)
+                    AND s.known_base_qty+s.unknown_base_qty=s.base_qty AND s.known_base_qty>=0 AND s.unknown_base_qty>=0
+                    AND s.known_cost>=0 AND (s.known_base_qty>0 OR s.known_cost=0) THEN 1 ELSE 0 END
+                  WHEN m.MoveCount>0 AND m.Qty=l.diff AND m.InvalidCount=0 THEN 1 ELSE 0 END AS IsValid,
+                CASE WHEN s.count_line_id IS NOT NULL THEN s.unknown_base_qty ELSE m.UnknownQty END AS UnknownQty,
+                CASE WHEN s.count_line_id IS NOT NULL THEN s.known_cost ELSE m.KnownCost END AS KnownCost
+              FROM Counts l LEFT JOIN inventory.count_loss_snapshots s ON s.count_line_id=l.id LEFT JOIN CountMoves m ON m.LineId=l.id
+            ), Lines AS (
+              SELECT 'count' AS Source,DocumentId,product_id,location_id,reason,BaseQty,
+                CASE WHEN IsValid=1 THEN UnknownQty ELSE BaseQty END AS UnknownBaseQty,
+                CASE WHEN IsValid=1 AND UnknownQty>0 THEN 1 ELSE 0 END AS UnknownCostLineCount,
+                CASE WHEN IsValid=1 THEN 0 ELSE 1 END AS UnattributedLineCount,
+                CASE WHEN IsValid=1 THEN KnownCost ELSE 0 END AS ExactKnownLoss FROM CountState
+              UNION ALL
+              SELECT 'disposal',l.DocumentId,l.product_id,l.location_id,l.reason,CAST(l.base_qty AS BIGINT),
+                CASE WHEN m.MoveCount>0 AND m.Qty=-CAST(l.base_qty AS BIGINT) AND m.InvalidCount=0 THEN m.UnknownQty ELSE l.base_qty END,
+                CASE WHEN m.MoveCount>0 AND m.Qty=-CAST(l.base_qty AS BIGINT) AND m.InvalidCount=0 AND m.UnknownQty>0 THEN 1 ELSE 0 END,
+                CASE WHEN m.MoveCount>0 AND m.Qty=-CAST(l.base_qty AS BIGINT) AND m.InvalidCount=0 THEN 0 ELSE 1 END,
+                CASE WHEN m.MoveCount>0 AND m.Qty=-CAST(l.base_qty AS BIGINT) AND m.InvalidCount=0 THEN m.KnownCost ELSE 0 END
+              FROM Disposals l LEFT JOIN DisposalMoves m ON m.LineId=l.id
+            )
+            SELECT l.Source,l.DocumentId,l.product_id AS ProductId,p.name AS Name,u.name AS BaseUnitName,
+              l.location_id AS LocationId,loc.name AS LocationName,l.reason AS Reason,SUM(l.BaseQty) AS BaseQty,
+              SUM(l.UnknownBaseQty) AS UnknownBaseQty,COUNT(*) AS LineCount,
+              SUM(l.UnknownCostLineCount) AS UnknownCostLineCount,SUM(l.UnattributedLineCount) AS UnattributedLineCount,
+              SUM(l.ExactKnownLoss) AS ExactKnownLoss
+            FROM Lines l JOIN catalog.products p ON p.id=l.product_id JOIN catalog.locations loc ON loc.id=l.location_id
+            JOIN catalog.product_units u ON u.product_id=p.id AND u.is_base=1
+            GROUP BY l.Source,l.DocumentId,l.product_id,p.name,u.name,l.location_id,loc.name,l.reason
+            """).ToListAsync(cancellationToken);
+    }
     // Tổng tiệm và nhóm cùng statement READ_COMMITTED_SNAPSHOT; aggregate vô hướng giữ cả tập rỗng.
     public async Task<IReadOnlyList<InventoryValueRow>> GetInventoryValueAsync(string groupBy, CancellationToken cancellationToken)
     {

@@ -57,7 +57,7 @@ export function SlowMovingPage() {
   return <div className="flex min-w-0 flex-col gap-6">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><h1 className="text-2xl font-bold">Hàng tồn lâu</h1><p className="mt-2 max-w-prose text-ink-muted">Sản phẩm còn tồn, không có lần bán đã thanh toán trong N ngày.</p></div>
-      <Link to="/bao-cao/gia-tri-ton" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Giá trị tồn</Link><Link className="flex min-h-12 items-center font-semibold text-brand-700" to="/bao-cao/ban-chay">Xem bán chạy</Link>
+      <Link to="/bao-cao/ton-that" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Tổn thất</Link><Link to="/bao-cao/gia-tri-ton" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Giá trị tồn</Link><Link className="flex min-h-12 items-center font-semibold text-brand-700" to="/bao-cao/ban-chay">Xem bán chạy</Link>
     </header>
     <form noValidate onSubmit={form.handleSubmit(value => apply(value.days))} className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">

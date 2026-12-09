@@ -9,6 +9,15 @@ namespace FoMart.Infrastructure.Repositories;
 public sealed class StockCountRepository(FoMartDbContext dbContext)
     : RepositoryBase<StockCount>(dbContext), IStockCountRepository
 {
+    // Không sửa snapshot cũ; unique FK và transaction bảo vệ retry/rollback.
+    public async Task AddLossSnapshotAsync(int lineId, long qty, long unknownQty, decimal knownCost, CancellationToken cancellationToken)
+    {
+        if (DbContext.Database.CurrentTransaction is null) throw new InvalidOperationException("Loss snapshot requires a count transaction.");
+        await DbContext.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT inventory.count_loss_snapshots(count_line_id,base_qty,known_base_qty,unknown_base_qty,known_cost)
+            VALUES({lineId},{qty},{qty-unknownQty},{unknownQty},{knownCost})
+            """, cancellationToken);
+    }
     // Phiếu mới nhất trước, không lộ số hệ thống.
     public async Task<PagedResult<StockCountListItemResponse>> SearchAsync(StockCountSearchRequest request, CancellationToken cancellationToken)
     {

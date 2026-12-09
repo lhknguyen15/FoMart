@@ -204,6 +204,9 @@ public sealed class StockCountService(IUnitOfWork unitOfWork)
                 var index = lots.FindIndex(l => l.LotId == lotId);
                 lots[index] = lots[index] with { Qty = lots[index].Qty - part.Qty };
             }
+            await unitOfWork.StockCountRepository.AddLossSnapshotAsync(line.Id, -(long)diff,
+                allocation.Allocations.Where(p => p.UnitCost is null).Sum(p => (long)p.Qty),
+                allocation.Allocations.Where(p => p.UnitCost is not null).Sum(p => p.Qty * p.UnitCost!.Value), cancellationToken);
             await NormalizeLotsAsync(line, lots, userId, cancellationToken);
             return null;
         }
