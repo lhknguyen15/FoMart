@@ -7,6 +7,38 @@ namespace FoMart.Infrastructure.Repositories;
 
 public sealed class ReportRepository(FoMartDbContext dbContext) : RepositoryBase<Sale>(dbContext), IReportRepository
 {
+    // Tổng tiệm và nhóm cùng statement READ_COMMITTED_SNAPSHOT; aggregate vô hướng giữ cả tập rỗng.
+    public async Task<IReadOnlyList<InventoryValueRow>> GetInventoryValueAsync(string groupBy, CancellationToken cancellationToken)
+    {
+        return await DbContext.Database.SqlQuery<InventoryValueRow>($"""
+            WITH Position AS (
+                SELECT s.product_id,s.qty,l.unit_cost,
+                  CASE {groupBy} WHEN 'product' THEN p.id WHEN 'location' THEN s.location_id ELSE p.category_id END AS GroupId,
+                  CASE {groupBy} WHEN 'product' THEN p.name WHEN 'location' THEN loc.name ELSE c.name END AS GroupName,
+                  CASE WHEN {groupBy}='product' THEN u.name END AS UnitName
+                FROM inventory.stock s JOIN inventory.lots l ON l.id=s.lot_id
+                JOIN catalog.products p ON p.id=s.product_id
+                JOIN catalog.product_units u ON u.product_id=p.id AND u.is_base=1
+                JOIN catalog.locations loc ON loc.id=s.location_id
+                LEFT JOIN catalog.categories c ON c.id=p.category_id
+                WHERE s.qty<>0
+            )
+            SELECT CAST(0 AS BIT) AS IsSummary,GroupId AS Id,GroupName AS Name,UnitName AS BaseUnitName,
+              CASE WHEN {groupBy}='product' THEN SUM(CAST(qty AS BIGINT)) END AS BaseQty,
+              COUNT(*) AS StockRowCount,COUNT(DISTINCT product_id) AS ProductCount,
+              COALESCE(SUM(CASE WHEN unit_cost IS NULL THEN 1 ELSE 0 END),0) AS UnknownStockRowCount,
+              COUNT(DISTINCT CASE WHEN unit_cost IS NULL THEN product_id END) AS UnknownProductCount,
+              COALESCE(SUM(CASE WHEN qty<0 THEN 1 ELSE 0 END),0) AS NegativeStockRowCount,
+              COALESCE(SUM(qty*unit_cost),0) AS ExactKnownValue
+            FROM Position GROUP BY GroupId,GroupName,UnitName
+            UNION ALL
+            SELECT CAST(1 AS BIT),NULL,NULL,NULL,CAST(NULL AS BIGINT),COUNT(*),COUNT(DISTINCT product_id),
+              COALESCE(SUM(CASE WHEN unit_cost IS NULL THEN 1 ELSE 0 END),0),
+              COUNT(DISTINCT CASE WHEN unit_cost IS NULL THEN product_id END),
+              COALESCE(SUM(CASE WHEN qty<0 THEN 1 ELSE 0 END),0),COALESCE(SUM(qty*unit_cost),0)
+            FROM Position
+            """).ToListAsync(cancellationToken);
+    }
     // Aggregate độc lập trước join; counts và trang cùng statement dưới READ_COMMITTED_SNAPSHOT.
     public async Task<IReadOnlyList<SlowMovingRow>> GetSlowMovingAsync(DateTime nowUtc, DateTime cutoffUtc, DateOnly today, int page, int pageSize, CancellationToken cancellationToken)
     {

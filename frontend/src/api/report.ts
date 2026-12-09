@@ -1,5 +1,25 @@
 import { request } from './client'
 
+export type InventoryValueGroup = 'product' | 'location' | 'category'
+export interface InventoryValueTotalsResponse {
+  stockRowCount: number; productCount: number; unknownStockRowCount: number; unknownProductCount: number
+  negativeStockRowCount: number; isComplete: boolean; knownValue: string; value: string | null
+}
+export interface InventoryValueItemResponse {
+  kind: InventoryValueGroup | 'uncategorized'; id: number | null; name: string
+  baseQty: string | null; baseUnitName: string | null; totals: InventoryValueTotalsResponse
+}
+export interface InventoryValueReportResponse {
+  date: string; updatedAt: string; groupBy: InventoryValueGroup; page: number; pageSize: number
+  totalCount: number; totalPages: number; summary: InventoryValueTotalsResponse
+  knownValueAdjustment: string; items: InventoryValueItemResponse[]
+}
+// IV-D3: tiền và số lượng giữ nguyên chuỗi, không chuyển qua Number.
+export async function getInventoryValue(groupBy: InventoryValueGroup, page: number, pageSize: number, signal?: AbortSignal): Promise<InventoryValueReportResponse> {
+  const query = new URLSearchParams({ groupBy, page: String(page), pageSize: String(pageSize) })
+  return (await request<InventoryValueReportResponse>(`/api/reports/inventory-value?${query}`, { signal })).dataResponse
+}
+
 export interface SlowMovingItemResponse {
   productId: number; name: string; categoryId: number | null; categoryName: string | null
   baseUnitName: string; baseQty: string; lastPaidAt: string | null; idleDays: number | null; hasNegativeStock: boolean

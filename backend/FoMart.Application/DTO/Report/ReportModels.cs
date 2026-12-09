@@ -2,6 +2,24 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FoMart.Application.DTO.Report;
 
+public sealed record InventoryValueSearchRequest
+{
+    [Required(AllowEmptyStrings = false)] public string GroupBy { get; init; } = "product";
+    [Range(1, int.MaxValue)] public int Page { get; init; } = 1;
+    public int PageSize { get; init; } = 25;
+}
+public sealed record InventoryValueTotalsResponse(int StockRowCount, int ProductCount, int UnknownStockRowCount,
+    int UnknownProductCount, int NegativeStockRowCount, bool IsComplete, string KnownValue, string? Value);
+public sealed record InventoryValueItemResponse(string Kind, int? Id, string Name, string? BaseQty,
+    string? BaseUnitName, InventoryValueTotalsResponse Totals);
+public sealed record InventoryValueReportResponse(DateOnly Date, DateTime UpdatedAt, string GroupBy, int Page,
+    int PageSize, int TotalCount, int TotalPages, InventoryValueTotalsResponse Summary, string KnownValueAdjustment,
+    IReadOnlyList<InventoryValueItemResponse> Items);
+// Chỉ tải các scope đã aggregate, không tải từng dòng stock hoặc lịch sử chứng từ.
+public sealed record InventoryValueRow(bool IsSummary, int? Id, string? Name, string? BaseUnitName, long? BaseQty,
+    int StockRowCount, int ProductCount, int UnknownStockRowCount, int UnknownProductCount, int NegativeStockRowCount,
+    decimal ExactKnownValue);
+
 public sealed record SlowMovingSearchRequest
 {
     [Range(1, 365)] public int Days { get; init; } = 30;
