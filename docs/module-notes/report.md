@@ -348,3 +348,21 @@ CUA: chọn cửa sổPRFoMart nhưngAXGitHub/screenshotcửasổkhác; dừngqu
 ### 03/12/2026 – Đã push PR nháp triển khai #29
 
 [PR #29](https://github.com/lhknguyen15/FoMart/pull/29), feature/report-slow-moving → develop. Test-first e44c67a, status regression11a141e, implementation4b72c80. PR kế hoạch#28 đã xác minh vẫn open/chưamerge tại lúc tạoPR29; người dùng nên review/merge kế hoạch trước. Localbackend113/113 +auditcuối1/1, component51/51, build/lintqua. Giữdraft vì browserviewport/accessibility/E2E chưanghiệmthu; xem mapping test-results. Khôngtựmerge, khôngpháthànhmain.
+
+### 09/12/2026 – Xác nhận merge Hàng tồn lâu, kế hoạch Giá trị tồn kho
+
+Đã xác minh GitHub: PR #28 merge `f47a0681050f36a5ad842c60cdd954fe498c6641`, PR #29 merge vào develop `d4873182eb2a27cf95fda9fee0bbea8e3845dc3a`; CI push/PR head `424e26e` đều success. Đồng bộ local develop bằng fast-forward, không tự merge PR. Giữ nguyên giới hạn CUA/viewport/accessibility/E2E trong slow-moving-test-results; merge không làm case chưa chạy thành pass.
+
+Nhánh `docs/report-inventory-value-test-plan`, chỉ tài liệu cho module Giá trị tồn kho (UC-10/SC-14; BR-01/02/06/07/08/11). Theo thứ tự UC-10, làm Giá trị tồn kho trước Tổn thất/Tỷ lệ ghi nhận/đặt hàng; chưa backfill module cũ.
+
+| File | Thay đổi |
+| --- | --- |
+| `docs/inventory-value-test-plan.md` (mới) | IV-D1…D5 chờ duyệt; F1/R+/R−/Q/L/L64/K/M/S và expected độc lập; 30 case API/20 case UI-E2E; contract/wireframe/cổng duyệt-red-green |
+| `docs/slow-moving-test-results.md` | Xác nhận merge/CI, giữ nguyên Not run |
+| `docs/module-workflows.md` | Hàng tồn lâu đã merge, module mới Giá trị tồn kho chờ duyệt |
+| `CLAUDE.md` | Tiến độ mới nhất và nhánh tài liệu |
+| `docs/module-notes/report.md` | Lịch sử và phạm vi thay đổi này |
+
+Đề xuất cần duyệt: định giá mọi stock row khác 0 có dấu theo lot.unit_cost; giữ netqty0/inactive/hết hạn; thiếu vốn làm fullvalueNULL, tách knownValue; round decimal sau cộng và adjustment toàn bộ nhóm; xem product/location/category với paging25/50 và một snapshot; tiền/qty chuỗi/BigInt, gồm tiền vượt Int64. Không tổng qty khác đơn vị. Đây là tồn theo sổ hiện tại, không giá bán/tuổi lô/tồn lịch sử.
+
+Không tạo thư mục mới, không xóa file, không sửa spec thành nghiệp vụ đã chốt, không code/test thực thi/migration hoặc tác động DB. Đọc schema/stock/MoneyRules và quy ước Report để xác định khả thi; kiểm tra phép tính F1/rounding/số lớn và cấu trúc 30/20 case. Đây không phải 50 test pass; tất cả case mới vẫn Not run. Sau khi người dùng duyệt mới khóa contract, commit test rồi chạy red trước code. Dashboard online chưa cập nhật vì không có ArtifactData. Người dùng tự review/merge; chưa phát hành main.
