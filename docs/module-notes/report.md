@@ -481,3 +481,38 @@ Nhánh `docs/report-recording-rate-test-plan`, chỉ tài liệu trước code. 
 F1knownR46000/knownU15000 nhưng thiếu1giá nên tỷ lệNULL; hoàn thiện giá C cho U20000/D66000/bp6970=69,70%. Đổi giá A làm U21500/bp6815, R hóa đơn giữ nguyên; R1/U31 round3,13%, summary không trung bình rates ngày. Đã tính số học riêng bằng số nguyên lớn, gồm tổng vượt .NET decimal; không chạy implementation để sinh expected. Đây là30/20case kế hoạch, không phải50testpass. Không code/test thực thi/API/UI/DDL trong nhánh này, không tạo thư mục mới/xóa file, không sửa spec thành nghiệp vụ đã duyệt, giữ package-lock.json ngoài commit.
 
 UI kế thừa DESIGN/PRODUCT/Report hiện có, mode Operate; brief/wireframe chờ duyệt, chưa render. Impeccable launcher/context không chạy theo CLAUDE; đọc trực tiếp context/reference, không coi kế hoạch/source là nghiệm thu UI. Sau duyệt mới commit test/red trước code và ghi kết quả riêng. Dashboard online chưa cập nhật vì thiếu ArtifactData. Người dùng tự review/merge; sau module này tiếp gợi ý/phiếu đặt hàng trước khi quay lại module cũ.
+
+### 09/12/2026 – Triển khai Tỷ lệ ghi nhận sau người dùng duyệt
+
+UC-10/SC-14, spec6.5, UC-05/06/09; RR-D1…D5 đã được người dùng “Duyệt”, khóa `e5c24d7`/PR#34. Nhánh `feature/report-recording-rate` từ kế hoạch, không tự merge PR. Không thư mục mới trong source, không xóa file, không migration/scaffold/backfill hoặc thay đổi database người dùng.
+
+| File mới | Vai trò |
+| --- | --- |
+| `backend/FoMart.Tests/RecordingRateFixture.cs` | SQL container riêng, fixture F1/F1M thiếu base/giá hiện hành, API chứng từ thật |
+| `backend/FoMart.Tests/RecordingRateTests.cs` | HTTP oracle khóa trước code;48 lần chạy sau bổ sung review, money/date/reason/cutoff/snapshot và ledger |
+| `backend/FoMart.Tests/RecordingRateReviewHost.cs` | Host manual CUA và các lệnh dựng trạng thái test, không browser automation |
+| `frontend/tests/recording-rate.component.test.tsx` |28case component, guard/query/draft/history/cache/timestamp/BigInt/paging/semantics |
+| `frontend/src/features/report/pages/RecordingRatePage.tsx` | Form/preset/URL/summary/thiếu giá/daily table-card/pager/disclosure theo wireframe |
+| `docs/adr/0007-recording-rate-current-retail-estimate.md` | Quyết định đã duyệt, hậu quả giá hiện hành/ngày duyệt/NULL/độ chính xác |
+| `docs/recording-rate-test-results.md` | Red/green, mapping, giới hạn và kết quả review/CUA |
+
+| File sửa | Nội dung |
+| --- | --- |
+| `backend/FoMart.Application/DTO/Report/ReportModels.cs` | Request/response/day/totals và row tiền chuỗi |
+| `backend/FoMart.Application/Interfaces/Repositories/IReportRepository.cs` | Interface read-only mới |
+| `backend/FoMart.Application/Services/Report/ReportService.cs` | Capture clock, validate kỳ, fill đủ ngày, BigInteger ratio half-up |
+| `backend/FoMart.Infrastructure/Repositories/ReportRepository.cs` | Một statement RCSI, union hai nguồn, grouping sets/distinct, DECIMAL38→chuỗi |
+| `backend/FoMart.Api/Controllers/Report/ReportController.cs` | GET/api/reports/recording-rate owner-only, envelope lỗi hiện có |
+| `frontend/src/api/report.ts` | Contract/getRecordingRate, AbortSignal |
+| `frontend/src/features/report/hooks/useReport.ts` | Query key theo kỳ, guard owner, client page không fetch |
+| `frontend/src/app/AppNav.tsx`, `frontend/src/app/router.tsx`, `frontend/src/features/report/pages/OverviewPage.tsx` | Owner navigation, lazy route, lối vào mobile từ Tổng quan; vẫn4tasktabs |
+| `frontend/tests/report-navigation.component.test.tsx` | Deep link from/to/page qua RequireAuth/login-return |
+| `docs/spec.md`, `docs/module-workflows.md`, `README.md`, `CLAUDE.md`, `docs/module-notes/report.md` | Tiến độ/contract đã duyệt, bằng chứng và giới hạn, giữ lịch sử |
+
+R từ paid sales.total, U từ âm diff approved/unrecorded_sale×retail base hiện tại; dùng paid_at/approved_at VN, không gán ngày/người bán chưa biết. Giá0 khác thiếu base; thiếu giá giữ known subtotal/fullNULL/rateNULL, D0 no_revenue. Tổng tỷ lệ từ R/(R+U), basis points half-up, không average ngày. SQL tách hai nguồn tránh nhân join và không đọc moves cho U; toàn kỳ/distinct/ngày chung snapshot. Tiền DECIMAL(38,0) xuất chuỗi qua BigInteger/BigInt, kể cả vượt .NET decimal. UI giữ hệ thống thiết kế, không đổi DESIGN hoặc thêm thư viện.
+
+Test riêng `37b1008`/`8e0768e` trước code. Red đầu có lỗi fixture, đã sửa CHECK/created_by/missing base/case isolation, không đổi expected; red hợp lệ API46fail/1pass404, UI23fail/2pass. SQL empty aggregate không có row được xử lý đúng oracle. Retry confirm Sales giữ409 hiện có (`6ede0a7`), R không nhân; không sửa Sales. Review độc lập nêu test wall-clock, concurrency/day/counts, history/timestamp và daily fixture; đã pin paid_at trên DB test, thêm readers quanh commit, approval visibility, F1 ngày chính xác, history/auth-return và timestamp assertions. Hồi quy API263/263 và bộ sau review48/48; frontend132/132, build/lint qua. Có build test bị DLL manual-host giữ, chạy output riêng đạt, không gọi lỗi hạ tầng là red.
+
+Native Chrome CUA login→deep link và real API F1: R46000/knownU15000/full/rateNULL,6dòng/5phiếu/4SP/1thiếu; daily8108/8824/NULL/NULL/0/NULL. Kiểm các vùng được mô tả trong results ở320/390/768/1024/1440×844, không suy toàn matrix. F1M host API U20000/bp6970/ledger0, browser refresh chưa thành công nên không gọi E2E. Tool từng trả ảnh VSCode hoặc báo thao tác người dùng; chỉ tương tác khi ảnh/AX khớp, dừng input khi không xác lập được. Chưa zoom200%, keyboard/SR đầy đủ, thiết bị thật hoặc API→browser chain; giữ Draft PR và reviewer disposition recapture cho render. Ảnh/log/TRX trong TestResults cục bộ, không commit token hoặc nội dung riêng tư. Dashboard online chưa cập nhật vì thiếu ArtifactData. Sau bàn giao tiếp gợi ý/phiếu đặt hàng trước module cũ.
+
+Cách thử API: owner JWT, `GET /api/reports/recording-rate?from=2026-12-01&to=2026-12-06`; UI `/bao-cao/ty-le-ghi-nhan` chọn kỳ. Giữ database người dùng nguyên trạng và package-lock.json ngoài commit. Người dùng review/merge; không phát hành main trong bước này.

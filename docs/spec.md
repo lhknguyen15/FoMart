@@ -411,6 +411,8 @@ Mọi con số tồn kho đều xuất phát từ chứng từ: không có cách
 - Lãi gộp = doanh thu − giá vốn hàng bán.
 - Tỷ lệ ghi nhận = doanh thu đã ghi ÷ (doanh thu đã ghi + doanh thu bán không ghi nhận). Doanh thu bán không ghi nhận = số lượng chênh lệch được gán “bán không ghi nhận” × giá bán lẻ hiện hành.
 
+**Tỷ lệ ghi nhận v1 (RR-D1…D5 được duyệt 09/12/2026, [ADR-0007](adr/0007-recording-rate-current-retail-estimate.md)):** chỉ chủ tiệm, tổng toàn kỳ và từng ngày Việt Nam, tối đa 366 ngày đến hôm nay. R là sales.total của hóa đơn paid theo paid_at, kể cả hàng chưa khai báo và hóa đơn 0đ; hủy loại khỏi ngày nhận tiền gốc. U là −diff âm của dòng kiểm kê approved với reason unrecorded_sale, theo approved_at, nhân giá base unit hiện hành; không cộng moves cân bằng lô hoặc điều chỉnh bằng các nguyên nhân khác. Giá thay đổi có thể đổi ước tính kỳ cũ, không suy ngày bán/người bán thực tế của sai lệch. Thiếu giá giữ phần biết nhưng full U/mẫu số/tỷ lệ NULL; giá 0 là biết. Mẫu số 0 trả tỷ lệ NULL. Tỷ lệ làm tròn half-up tới 0,01 điểm phần trăm từ tổng toàn kỳ, không trung bình các ngày. Tiền trả chuỗi nguyên chính xác, không đổi báo cáo doanh thu hoặc tồn; không migration mới. Một cutoff hiện tại và một statement snapshot đọc nhất quán các nguồn. UI phải giải thích đây là ước tính, 100% không chứng minh mọi lượt bán đã được ghi đủ.
+
 ## 7. Yêu cầu phi chức năng
 
 | Mã | Nhóm | Yêu cầu |

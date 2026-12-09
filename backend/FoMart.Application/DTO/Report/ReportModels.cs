@@ -2,6 +2,22 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FoMart.Application.DTO.Report;
 
+public sealed record RecordingRateSearchRequest
+{
+    [Required] public DateOnly? From { get; init; }
+    [Required] public DateOnly? To { get; init; }
+}
+public sealed record RecordingRateTotalsResponse(string RecordedRevenue,string KnownUnrecordedRevenue,
+    string? UnrecordedRevenue,string? EstimatedTotalRevenue,int? RecordingRateBasisPoints,string RateStatus,
+    bool IsComplete,int PaidCount,int UnrecordedLineCount,int CountDocumentCount,int UnrecordedProductCount,
+    int UnpricedLineCount,int UnpricedProductCount);
+public sealed record RecordingRateDayResponse(DateOnly Date,RecordingRateTotalsResponse Totals);
+public sealed record RecordingRateReportResponse(DateOnly From,DateOnly To,DateTime UpdatedAt,
+    RecordingRateTotalsResponse Summary,IReadOnlyList<RecordingRateDayResponse> Days);
+// Tiền aggregate DECIMAL(38,0) đi qua chuỗi để không bị giới hạn .NET decimal.
+public sealed record RecordingRateRow(DateOnly? Date,string RecordedRevenue,string KnownUnrecordedRevenue,
+    int PaidCount,int UnrecordedLineCount,int CountDocumentCount,int UnrecordedProductCount,int UnpricedLineCount,int UnpricedProductCount);
+
 public sealed record LossSearchRequest
 {
     [Required] public DateOnly? From { get; init; }

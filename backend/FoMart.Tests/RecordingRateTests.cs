@@ -49,7 +49,7 @@ public sealed class RecordingRateTests(RecordingRateFixture f) : IClassFixture<R
     public Task RR24_Invalid(string query)=>f.Report(query,400);
     [Fact] public async Task RR25_Cancel(){await f.F1(true);await f.Data.SqlAsync($"UPDATE sales.sales SET status='cancelled',cancelled_at='2026-12-08',cancelled_by={f.Data.OwnerId},cancel_reason=N'Test' WHERE id='{f.FirstSale}';");Totals(T(await f.Report()),"26000","20000","20000","46000",5652);Assert.Equal("0",S(T(await f.Report("?from=2026-12-08&to=2026-12-08")),"recordedRevenue"));}
     [Fact] public async Task RR26_RealCount(){await f.Reset();await f.Product("A");await f.Seed.Stock("A",10,100);await f.Seed.Stock("A",-3,null);await f.Seed.ApiCount("A",6,"unrecorded_sale");Totals(T(await f.Report("?from=2026-12-01&to=2026-12-09")),"0","100","100","100",0);Assert.Empty((await f.Data.SendAsync("/api/stock/ledger-check"))!.AsArray());}
-    [Fact] public async Task RR27_RealSales(){await f.Reset();await f.Product("A");f.Clock.Now=DateTimeOffset.UtcNow.AddMinutes(1);var id=Guid.CreateVersion7();await f.Data.SendAsync("/api/sales",HttpMethod.Post,new{id,paymentMethod="transfer",locationId=1,lines=new[]{new{productId=f.Products["A"],unitId=f.Seed.Seed.Seed.Units["A"],qty=1}}},201);Assert.Equal("0",S(T(await f.Report("?from=2026-12-01&to=2026-12-09")),"recordedRevenue"));await f.Data.SendAsync($"/api/sales/{id}/confirm-payment",HttpMethod.Post,new{});await f.Data.SendAsync($"/api/sales/{id}/confirm-payment",HttpMethod.Post,new{},409);var r=await f.Report("?from=2026-12-01&to=2026-12-09");Assert.Equal("100",S(T(r),"recordedRevenue"));var revenue=await f.Data.SendAsync("/api/reports/revenue?from=2026-12-01&to=2026-12-09");Assert.Equal(100,revenue!["summary"]!["revenue"]!.GetValue<int>());}
+    [Fact] public async Task RR27_RealSales(){await f.Reset();await f.Product("A");var id=Guid.CreateVersion7();await f.Data.SendAsync("/api/sales",HttpMethod.Post,new{id,paymentMethod="transfer",locationId=1,lines=new[]{new{productId=f.Products["A"],unitId=f.Seed.Seed.Seed.Units["A"],qty=1}}},201);Assert.Equal("0",S(T(await f.Report("?from=2026-12-01&to=2026-12-09")),"recordedRevenue"));await f.Data.SendAsync($"/api/sales/{id}/confirm-payment",HttpMethod.Post,new{});await f.Data.SendAsync($"/api/sales/{id}/confirm-payment",HttpMethod.Post,new{},409);await f.Data.SqlAsync($"UPDATE sales.sales SET paid_at='2026-12-01T01:00:00' WHERE id='{id}';");var r=await f.Report("?from=2026-12-01&to=2026-12-09");Assert.Equal("100",S(T(r),"recordedRevenue"));var revenue=await f.Data.SendAsync("/api/reports/revenue?from=2026-12-01&to=2026-12-09");Assert.Equal(100,revenue!["summary"]!["revenue"]!.GetValue<int>());}
     [Fact] public async Task RR28_ReadOnly(){await f.F1();var before=await f.Seed.Audit();await f.Report();Assert.Equal(before,await f.Seed.Audit());}
     [Theory][InlineData("2026-11-01","2026-12-02",32)][InlineData("2024-02-29","2025-02-28",366)]
     public async Task RR29_DenseBounded(string from,string to,int count){await f.Reset();var d=(await f.Report($"?from={from}&to={to}"))["days"]!.AsArray();Assert.Equal(count,d.Count);Assert.Equal(from,S(d[0]!,"date"));Assert.Equal(to,S(d[^1]!,"date"));}
@@ -57,6 +57,34 @@ public sealed class RecordingRateTests(RecordingRateFixture f) : IClassFixture<R
     {
         await f.F1(true);await using var c=new SqlConnection(f.Data.ConnectionString);await c.OpenAsync();await using var tx=(SqlTransaction)await c.BeginTransactionAsync();
         await using var q=new SqlCommand($"SET QUOTED_IDENTIFIER ON;UPDATE catalog.product_units SET sale_price=2500 WHERE product_id={f.Products["A"]} AND is_base=1;UPDATE sales.sales SET status='cancelled',cancelled_by={f.Data.OwnerId},cancelled_at='2026-12-08',cancel_reason=N'barrier' WHERE id='{f.FirstSale}';",c,tx);await q.ExecuteNonQueryAsync();
-        Totals(T(await f.Report()),"46000","20000","20000","66000",6970);await tx.CommitAsync();Totals(T(await f.Report()),"26000","21500","21500","47500",5474);
+        Totals(T(await f.Report()),"46000","20000","20000","66000",6970);
+        var readers=Enumerable.Range(0,8).Select(_=>f.Report()).ToArray();await tx.CommitAsync();
+        var concurrent=await Task.WhenAll(readers);
+        foreach(var r in concurrent.Append(await f.Report()))
+        {
+            var old=S(T(r),"recordedRevenue")=="46000";
+            Totals(T(r),old?"46000":"26000",old?"20000":"21500",old?"20000":"21500",old?"66000":"47500",old?6970:5474);
+            var day=r["days"]![0]!["totals"]!;Totals(day,old?"30000":"10000",old?"7000":"8000",old?"7000":"8000",old?"37000":"18000",old?8108:5556);
+            Assert.Equal(old?5:4,N(T(r),"paidCount"));Assert.Equal(6,N(T(r),"unrecordedLineCount"));Assert.Equal(5,N(T(r),"countDocumentCount"));
+            Assert.Equal(S(T(r),"recordedRevenue"),r["days"]!.AsArray().Sum(d=>long.Parse(S(d!["totals"]!,"recordedRevenue"),System.Globalization.CultureInfo.InvariantCulture)).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+        Totals(T(await f.Report()),"26000","21500","21500","47500",5474);
+    }
+    [Fact] public async Task RR30_ApprovalVisibility()
+    {
+        await f.Reset();await f.Product("A");await f.Sale(100);var line=await f.Count("A");
+        await f.Data.SqlAsync($"UPDATE inventory.stock_counts SET status='submitted',approved_at=NULL,approved_by=NULL WHERE id=(SELECT count_id FROM inventory.count_lines WHERE id={line});");
+        await using var c=new SqlConnection(f.Data.ConnectionString);await c.OpenAsync();await using var tx=(SqlTransaction)await c.BeginTransactionAsync();
+        await using var q=new SqlCommand($"SET QUOTED_IDENTIFIER ON;UPDATE inventory.stock_counts SET status='approved',approved_at='2026-12-01T01:00:00',approved_by={f.Data.OwnerId} WHERE id=(SELECT count_id FROM inventory.count_lines WHERE id={line});",c,tx);await q.ExecuteNonQueryAsync();
+        Totals(T(await f.Report()),"100","0","0","100",10000);
+        var readers=Enumerable.Range(0,8).Select(_=>f.Report()).ToArray();await tx.CommitAsync();
+        foreach(var r in (await Task.WhenAll(readers)).Append(await f.Report()))
+        {
+            var approved=N(T(r),"unrecordedLineCount")==1;
+            Totals(T(r),"100",approved?"100":"0",approved?"100":"0",approved?"200":"100",approved?5000:10000);
+            Totals(r["days"]![0]!["totals"]!,"100",approved?"100":"0",approved?"100":"0",approved?"200":"100",approved?5000:10000);
+            Assert.Equal(approved?1:0,N(T(r),"countDocumentCount"));Assert.Equal(approved?1:0,N(T(r),"unrecordedProductCount"));
+        }
+        Totals(T(await f.Report()),"100","100","100","200",5000);
     }
 }

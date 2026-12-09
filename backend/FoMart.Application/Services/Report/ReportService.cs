@@ -8,6 +8,33 @@ namespace FoMart.Application.Services.Report;
 // UC-10, SC-05: chỉ đọc; quyền chủ tiệm kiểm tra tại controller.
 public sealed class ReportService(IUnitOfWork unitOfWork, TimeProvider timeProvider)
 {
+    // RR-D1…D5: cutoff một lần; điền đủ ngày, tỷ lệ từ tổng số nguyên chưa làm tròn.
+    public async Task<HTTPResponseData<RecordingRateReportResponse?>> GetRecordingRateAsync(RecordingRateSearchRequest request,CancellationToken cancellationToken)
+    {
+        var now=timeProvider.GetUtcNow().UtcDateTime;
+        var today=DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now,VietnamTimeZone));
+        if(request.From is not {} from || request.To is not {} to || from>to || to>today || to.DayNumber-from.DayNumber>=366)
+            return HTTPResponse.Fail<RecordingRateReportResponse>(400,ReportResponseMessageDTO.InvalidRevenueRange);
+        var start=TimeZoneInfo.ConvertTimeToUtc(from.ToDateTime(TimeOnly.MinValue),VietnamTimeZone);
+        var end=TimeZoneInfo.ConvertTimeToUtc(to.AddDays(1).ToDateTime(TimeOnly.MinValue),VietnamTimeZone);
+        var rows=await unitOfWork.ReportRepository.GetRecordingRateAsync(start,end,now,cancellationToken);
+        var dates=rows.Where(r=>r.Date.HasValue).ToDictionary(r=>r.Date!.Value);
+        var days=Enumerable.Range(0,to.DayNumber-from.DayNumber+1).Select(i=>from.AddDays(i))
+            .Select(d=>new RecordingRateDayResponse(d,RecordingRateTotals(dates.GetValueOrDefault(d)??new(d,"0","0",0,0,0,0,0,0)))).ToArray();
+        var summary=rows.SingleOrDefault(r=>r.Date is null)??new(null,"0","0",0,0,0,0,0,0);
+        return HTTPResponse.Success(new RecordingRateReportResponse(from,to,now,RecordingRateTotals(summary),days),"Đã tải tỷ lệ ghi nhận.");
+    }
+    private static RecordingRateTotalsResponse RecordingRateTotals(RecordingRateRow row)
+    {
+        var culture=System.Globalization.CultureInfo.InvariantCulture;
+        var recorded=System.Numerics.BigInteger.Parse(row.RecordedRevenue,culture);
+        var known=System.Numerics.BigInteger.Parse(row.KnownUnrecordedRevenue,culture);
+        var total=recorded+known;var complete=row.UnpricedLineCount==0;
+        int? rate=complete && total>0 ? (int)((recorded*20000+total)/(2*total)) : null;
+        return new(row.RecordedRevenue,row.KnownUnrecordedRevenue,complete?row.KnownUnrecordedRevenue:null,
+            complete?total.ToString(culture):null,rate,!complete?"missing_price":total.IsZero?"no_revenue":"available",complete,
+            row.PaidCount,row.UnrecordedLineCount,row.CountDocumentCount,row.UnrecordedProductCount,row.UnpricedLineCount,row.UnpricedProductCount);
+    }
     private static readonly string[] LossReasons = ["disposal:expired","disposal:broken","disposal:damaged","disposal:other","count:loss","count:unknown","count:other"];
     // LS-D1…D5: chỉ phần thiếu thực, không suy vốn lịch sử cân bằng lô, round sau tổng mỗi scope.
     public async Task<HTTPResponseData<LossReportResponse?>> GetLossAsync(LossSearchRequest request, CancellationToken cancellationToken)

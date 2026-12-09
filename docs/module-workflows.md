@@ -4,9 +4,7 @@ Từ 01/12/2026, module mới phải được duyệt test case/fixture/expected
 
 Trạng thái mới nhất: module Tổn thất, PR #33 đã merge vào develop `3d0b3ce`, CI sau merge success. V005 đã áp dụng vào database FoMart ngày 09/12/2026 theo yêu cầu người dùng; V001…V004 có sẵn, không seed/backfill, bảng/ràng buộc/quyền/checksum đã xác minh. Các mốc trong đoạn trên là lịch sử triển khai. Giữ nguyên [giới hạn nghiệm thu UI/E2E](loss-test-results.md), không chuyển case chưa chạy thành pass vì merge hoặc migrate.
 
-Module mới kế tiếp **Tỷ lệ ghi nhận**: [test plan RR-D1…D5, fixture/expected, contract và wireframe](recording-rate-test-plan.md), nhánh `docs/report-recording-rate-test-plan`, **chờ duyệt trước test thực thi và code**. Đề xuất dùng giá bán lẻ hiện hành theo spec, tiền nhận theo paid_at và phần không ghi nhận theo ngày duyệt kiểm kê; có thể đổi ước tính kỳ cũ khi đổi giá. V1 tổng+từng ngày, thiếu giá/D0 không trả tỷ lệ giả; không migration mới. Hoàn tất module mới trước khi backfill module cũ.
-
-Bản có hình vẽ: https://claude.ai/artifact/DszUWnwqBqLE91zYA5Nd2v (mục 13). Bản dưới đây dùng Mermaid để đọc được trong repo. Bước có ghi chú "(đổi tồn)" là bước làm thay đổi tồn kho.
+Module **Tỷ lệ ghi nhận**: người dùng đã duyệt RR-D1…D5/fixture/expected/contract/wireframe tại `e5c24d7` bằng “Duyệt”. Test riêng `37b1008`/`8e0768e`, red hợp lệ trước code; triển khai trên `feature/report-recording-rate`, API `/api/reports/recording-rate`, UI `/bao-cao/ty-le-ghi-nhan`. Giá bán base hiện hành, paid_at/approved_at Việt Nam, thiếu giá hoặc mẫu số0 không trả tỷ lệ giả, tiền chuỗi/BigInteger, tổng+từng ngày và client paging31. Không migration mới. Hồi quy API263/263, bộ mới sau review48/48, frontend132/132; [bằng chứng và giới hạn UI/E2E](recording-rate-test-results.md). Đã kiểm một số vùng trên5viewport, chưa nghiệm thu đầy đủ zoom/keyboard/screen reader/API→browser; chưa coi module done hoặc đã merge. Kế tiếp gợi ý/phiếu đặt hàng sau bàn giao module này; chưa backfill module cũ.
 
 ## Luồng hàng tổng quát
 

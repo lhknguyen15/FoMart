@@ -13,6 +13,7 @@ interface NavItem {
 
 // Các màn hình chính. Thêm Sản phẩm, Báo cáo... ở đây khi có.
 const items: NavItem[] = [
+  { to: '/bao-cao/ty-le-ghi-nhan', label: 'Tỷ lệ ghi nhận', Icon: ChartBarIcon, ownerOnly: true, sidebarOnly: true },
   { to: '/tong-quan', label: 'Tổng quan', Icon: ChartBarIcon, ownerOnly: true, sidebarOnly: true },
   { to: '/bao-cao/doanh-thu', label: 'Doanh thu', Icon: ChartLineIcon, ownerOnly: true, sidebarOnly: true },
   { to: '/bao-cao/lai-gop', label: 'Lãi gộp', Icon: ChartBarIcon, ownerOnly: true, sidebarOnly: true },

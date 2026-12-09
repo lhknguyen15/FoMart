@@ -14,6 +14,15 @@ namespace FoMart.Api.Controllers;
 [ProducesResponseType(typeof(HTTPResponseData<object>), 403)]
 public sealed class ReportController(ReportService reportService) : ControllerBase
 {
+    // UC-10/spec6.5: ước tính từ tiền nhận và chênh lệch kiểm kê đã duyệt, chỉ owner.
+    [HttpGet("recording-rate")]
+    [ProducesResponseType(typeof(HTTPResponseData<RecordingRateReportResponse>),200)]
+    [ProducesResponseType(typeof(HTTPResponseData<object>),400)]
+    public async Task<IActionResult> GetRecordingRate([FromQuery] RecordingRateSearchRequest request,CancellationToken cancellationToken)
+    {
+        var response=await reportService.GetRecordingRateAsync(request,cancellationToken);
+        return StatusCode(response.StatusCode,response);
+    }
     // UC-10: tổn thất theo ngày duyệt, chỉ owner, tách thiếu vốn và thiếu căn cứ lịch sử.
     [HttpGet("loss")]
     [ProducesResponseType(typeof(HTTPResponseData<LossReportResponse>),200)]
