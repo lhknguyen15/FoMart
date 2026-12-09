@@ -1,5 +1,7 @@
 # Báo cáo Tổn thất — bằng chứng thực thi
 
+**Xác nhận sau bàn giao09/12/2026:** PR #33 đã merge vào develop `3d0b3ceb865bbce00ce26c51fb497db562a06cd1`; CI push commit merge success. Người dùng sau đó yêu cầu áp dụng migration: V005 đã chạy thành công trên FoMart/localhost14330, V001…V004 có sẵn được bỏ qua, không seed/backfill. Đã xác minh checksum khớp repo, bảng/cột/PK/FK/3CHECK bật và trusted, role fomart_app được SELECT/INSERT và bị DENY UPDATE/DELETE; snapshot_rows=0 ngay sau migration. Không đồng nghĩa dữ liệu legacy đã có snapshot. Các đoạn “chưa merge/chưa áp database” dưới đây là trạng thái lịch sử lúc bàn giao; giới hạn UI/E2E Not run vẫn giữ.
+
 Ngày 09/12/2026, Windows/Chrome, nhánh `feature/report-loss`. UC-10/SC-14, UC-08/09 và LS-D1…D5. Người dùng duyệt “Tiếp tục thực hiện”, khóa expected/contract/wireframe tại `078bba6`. PR kế hoạch [#32](https://github.com/lhknguyen15/FoMart/pull/32) đã xác minh merge `0509328b7abe6f35b877bfeeaf93335ff9f7845b`. Implementation `b975cc1`. Chưa merge triển khai, chưa phát hành main hoặc chạy V005 vào database người dùng.
 
 ## Test trước code

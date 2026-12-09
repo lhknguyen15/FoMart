@@ -12,7 +12,7 @@
   <img src="https://github.com/lhknguyen15/FoMart/releases/download/v0.2.0/fomart-v0.2.0-02-ban-hang-dien-thoai.png" alt="Màn hình bán hàng trên điện thoại" width="180">
 </p>
 
-> Dự án cá nhân. Ảnh chụp bên dưới thuộc v0.2.0 và dùng dữ liệu mẫu. Đã phát hành [v0.3.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.3.0); xem [ghi chú phát hành](docs/release-v0.3.0.md). Tổng quan UC-10 đã có trên develop; báo cáo doanh thu theo khoảng ngày đang được phát triển cho giai đoạn 4.
+> Dự án cá nhân. Ảnh chụp bên dưới thuộc v0.2.0 và dùng dữ liệu mẫu. Đã phát hành [v0.3.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.3.0); xem [ghi chú phát hành](docs/release-v0.3.0.md). Trên develop đã có Tổng quan, Doanh thu, Lãi gộp, Bán chạy, Tồn lâu, Giá trị tồn và Tổn thất; xem [tiến độ và giới hạn kiểm thử](docs/module-workflows.md). Giai đoạn4 chưa phát hành.
 
 ## Bài toán
 
@@ -77,7 +77,7 @@ flowchart LR
 - **Bán ngoại tuyến được về sau:** id hóa đơn là UUID v7 sinh trên máy bán, gửi lại cùng id không ghi trùng.
 - **Một khuôn phản hồi** `HTTPResponseData<T>` cho mọi API, kể cả lỗi; thông báo tiếng Việt.
 - **Kiểm kê khi vẫn bán hàng:** snapshot khi tạo phiếu, chốt biến động khi gửi, duyệt chênh lệch đã chốt để giữ các giao dịch phát sinh sau đó. Dòng chưa đếm khác với số 0; nhân viên gửi luôn chờ chủ duyệt. Chi tiết: [ADR-0005](docs/adr/0005-stock-count-snapshots-and-lot-reconciliation.md).
-- **Tổn thất (nhánh đang triển khai):** tách vốn phần mất thực khỏi cân bằng lô kiểm kê; lịch sử thiếu căn cứ hiển thị chưa xác định. API mới yêu cầu migration V005; xem [ADR-0006](docs/adr/0006-count-primary-loss-snapshots.md) và [bằng chứng kiểm thử](docs/loss-test-results.md).
+- **Tổn thất (develop):** tách vốn phần mất thực khỏi cân bằng lô kiểm kê; lịch sử thiếu căn cứ hiển thị chưa xác định. API mới yêu cầu migration V005; xem [ADR-0006](docs/adr/0006-count-primary-loss-snapshots.md) và [bằng chứng kiểm thử](docs/loss-test-results.md).
 
 ## Chạy thử trên máy
 
@@ -131,7 +131,7 @@ PRODUCT.md, DESIGN.md   định hướng sản phẩm và hệ thống thiết k
 | 1 – Nền tảng | Database, khung backend, danh mục, đăng nhập, API nhập hàng + lõi kho | [v0.1.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.1.0) |
 | 2 – Nhập và bán | Bán hàng FEFO + VietQR, nhập hàng, hóa đơn, tồn kho + thẻ kho, giao diện | [v0.2.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.2.0) |
 | 3 – Giữ dữ liệu đúng | Màn hình hạn dùng, xuất hủy, kiểm kê và duyệt chênh lệch | Đã phát hành [v0.3.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.3.0) |
-| 4 – Báo cáo | Tổng quan, doanh thu, lãi gộp, bán chạy, gợi ý đặt hàng | Tổng quan đã merge (#22); doanh thu theo khoảng ngày đang triển khai, xem [ghi chú Report](docs/module-notes/report.md) |
+| 4 – Báo cáo và đặt hàng | Tổng quan, doanh thu, lãi gộp, bán chạy, tồn lâu, giá trị tồn, tổn thất, tỷ lệ ghi nhận và đặt hàng | 7phần báo cáo đã merge đến #33; [Tỷ lệ ghi nhận chờ duyệt test plan](docs/recording-rate-test-plan.md), tiếp đến gợi ý/phiếu đặt hàng; chưa phát hành giai đoạn4 |
 | 5 – Minimart | Chuyển kho nhiều vị trí, cập nhật thời gian thực (SignalR), tự xác nhận chuyển khoản (SePay) | |
 | 6 – Hoàn thiện | Bán ngoại tuyến (PWA, IndexedDB), xuất Excel, chạy thử tại tiệm thật | |
 
@@ -150,6 +150,6 @@ Sau cùng: app riêng cho điện thoại dùng chung backend, quét mã bằng 
 
 FoMart is a personal portfolio project: a sales and lot-based inventory web app for small Vietnamese grocery stores. Cashiers scan barcodes with the phone camera (zxing-cpp WebAssembly) or a keyboard-wedge scanner, take cash or VietQR bank transfers, and stock is deducted first-expired-first-out from lots created at receiving. Every stock change goes through a document into an append-only ledger (`stock_moves`), reversals are new documents, and negative stock is allowed but flagged for counting instead of blocking a sale. Backend: ASP.NET Core (.NET 10), Clean Architecture, EF Core database-first, SQL Server 2022. Frontend: React 19 + TypeScript, Tailwind CSS v4, TanStack Query, Zustand, React Hook Form + Zod. See [Releases](https://github.com/lhknguyen15/FoMart/releases) for what each version contains.
 
-Version [v0.3.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.3.0) includes expiry monitoring, owner-approved disposal documents, blind stock counts that account for ongoing sales and receiving, and UTC timestamp handling; see the [release notes](docs/release-v0.3.0.md). The owner overview is under development for phase 4.
+Version [v0.3.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.3.0) includes expiry monitoring, owner-approved disposal documents, blind stock counts that account for ongoing sales and receiving, and UTC timestamp handling; see the [release notes](docs/release-v0.3.0.md). Seven phase 4 reports are merged into develop and remain unreleased. The recording rate report is awaiting approval of its acceptance test plan.
 
 </details>
