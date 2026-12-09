@@ -30,7 +30,14 @@ public sealed class InventoryValueTests(InventoryValueFixture f) : IClassFixture
     [Theory][InlineData(1,"2","1","-1")][InlineData(-1,"-2","-1","1")]
     public async Task IV13_14_Rounding(int qty,string total,string group,string adjust){await f.Reset();foreach(var k in new[]{"A","B","C"}){await f.Product(k);await f.Stock(k,qty,.5m);}var r=await f.Report();Value(r["summary"]!,total,total);Assert.All(Items(r),i=>Value(i!["totals"]!,group,group));Assert.Equal(adjust,S(r,"knownValueAdjustment"));}
     [Fact] public async Task IV14_NoNegativeZero(){await f.Reset();await f.Product("A");await f.Stock("A",-1,.4m);Value((await f.Report())["summary"]!,"0","0");}
-    [Fact] public async Task IV15_Metadata(){await f.F1();await f.Data.SqlAsync($"UPDATE catalog.products SET name=N'Tên hiện tại' WHERE id={f.Products["D"]};");var r=await f.Report();Global(r);Assert.Equal("Tên hiện tại",S(Product(r,"D"),"name"));}
+    [Fact] public async Task IV15_Metadata()
+    {
+        await f.F1();
+        await f.Data.SqlAsync($"UPDATE catalog.products SET name=N'Tên hiện tại',category_id=(SELECT id FROM catalog.categories WHERE name=N'Đồ uống') WHERE id={f.Products["D"]}; UPDATE catalog.product_units SET name=N'lon' WHERE product_id={f.Products["D"]};");
+        var r=await f.Report();Global(r);Assert.Equal("Tên hiện tại",S(Product(r,"D"),"name"));Assert.Equal("lon",S(Product(r,"D"),"baseUnitName"));
+        var categories=await f.Report("?groupBy=category");Global(categories);
+        Assert.Equal("4402",S(Items(categories)[1]!["totals"]!,"knownValue"));Assert.Equal("2500",S(Items(categories)[2]!["totals"]!,"knownValue"));
+    }
     [Fact] public async Task IV16_CurrentPrices(){await f.Reset();await f.Product("A");await f.Stock("A",2,3.25m);await f.Data.SqlAsync($"UPDATE catalog.product_units SET sale_price=999999 WHERE product_id={f.Products["A"]};");Value((await f.Report())["summary"]!,"7","7");}
     [Theory][InlineData(false,"9007199254800001","4000000001")][InlineData(true,"19999999999999800000","2000000000")]
     public async Task IV17_Large(bool long64,string money,string qty){await f.Reset();await f.Product("A");await f.Stock("A",2000000000,long64?9999999999.9999m:2251799.8137m);if(!long64){await f.Stock("A",2000000000,2251799.8137m);await f.Stock("A",1);}var r=await f.Report();Value(r["summary"]!,money,money);Assert.Equal(qty,S(Assert.Single(Items(r))!,"baseQty"));}

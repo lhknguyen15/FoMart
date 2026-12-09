@@ -19,7 +19,7 @@ public sealed class ReportTestClock : TimeProvider
 }
 // Hai WebApplicationFactory phải tuần tự vì bootstrap Serilog dùng Log.Logger static.
 [CollectionDefinition("ReportWebHosts")]
-public sealed class ReportWebHostsCollection;
+public sealed class ReportWebHostsDefinition;
 public sealed class SlowMovingFixture : IAsyncLifetime
 {
     public GrossProfitFixture Data { get; } = new();
