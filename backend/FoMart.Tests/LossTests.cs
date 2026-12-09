@@ -83,4 +83,19 @@ public sealed class LossTests(LossFixture f) : IClassFixture<LossFixture>
             var denied=await Assert.ThrowsAsync<SqlException>(()=>f.Data.SqlAsync($"EXECUTE AS USER='loss_test_app';BEGIN TRY {sql};REVERT;END TRY BEGIN CATCH REVERT;THROW;END CATCH;"));Assert.Equal(229,denied.Number);
         }
     }
+    [Fact] public async Task LS26_PrimaryMixedKnownZeroAndUnknown()
+    {
+        await f.Reset();await f.Product("A");await f.Stock("A",2,0);await f.Stock("A",1,100);await f.Stock("A",3,null);
+        var line=await f.ApiCount("A",1);
+        Assert.Equal(1,await f.Scalar($"SELECT COUNT(*) FROM inventory.count_loss_snapshots WHERE count_line_id={line} AND base_qty=5 AND known_base_qty=3 AND unknown_base_qty=2 AND known_cost=100"));
+        var r=await f.Report(Range+"&groupBy=product");Value(r["summary"]!,"100",null);
+        Assert.Equal(1,N(r["summary"]!,"unknownCostLineCount"));Assert.Equal(0,N(r["summary"]!,"unattributedLineCount"));Assert.Equal("2",S(Items(r)[0]!,"unknownBaseQty"));
+        Assert.Empty((await f.Data.SendAsync("/api/stock/ledger-check"))!.AsArray());
+    }
+    [Fact] public async Task LS14_LegacyLocationMismatch()
+    {
+        await f.Reset();await f.Product("A");var line=await f.Count("A",1,100);
+        await f.Data.SqlAsync($"UPDATE inventory.count_lines SET location_id=2 WHERE id={line};");
+        var r=await f.Report();Value(r["summary"]!,"0",null);Assert.Equal(1,N(r["summary"]!,"unattributedLineCount"));
+    }
 }
