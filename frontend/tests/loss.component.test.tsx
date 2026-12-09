@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, useNavigate } from 'react-router'
 import { createElement, type ComponentType } from 'react'
 import { useAuthStore } from '../src/stores/useAuthStore'
+import { AppNav } from '../src/app/AppNav'
 
 const api = vi.hoisted(() => ({ getLoss: vi.fn() }))
 vi.mock('../src/api/report', () => ({ ...api, getInventoryValue: vi.fn(), getSlowMoving: vi.fn(), getOverview: vi.fn(), getRevenue: vi.fn(), getGrossProfit: vi.fn(), getBestSellers: vi.fn() }))
@@ -42,3 +43,5 @@ it('LS-UI-13 refresh coarsens pages', async () => { api.getLoss.mockResolvedValu
 it('LS-UI-14 history restores view', async () => { await mount(); await screen.findByTestId('ls-known-loss'); fireEvent.click(screen.getByRole('button', { name: 'Vị trí' })); await waitFor(() => expect(api.getLoss).toHaveBeenLastCalledWith('2026-12-01', '2026-12-09', 'location', 1, 25, expect.any(AbortSignal))); fireEvent.click(screen.getByText('History back')); await waitFor(() => expect(screen.getByRole('button', { name: 'Lý do' }).getAttribute('aria-pressed')).toBe('true')) })
 it('LS-UI-15/16 exact BigInt money and global adjustment', async () => { api.getLoss.mockResolvedValue({ ...response, summary: { ...totals, knownLoss: '19999999999999800000', loss: '19999999999999800000', isComplete: true } }); await mount(); expect((await screen.findByTestId('ls-full-loss')).textContent).toContain('19.999.999.999.999.800.000'); expect(screen.getByText(/Bù làm tròn mọi nhóm: -1/).textContent).toContain('không phải riêng trang') })
 it('LS-UI-18 semantics', async () => { await mount(); await screen.findByTestId('ls-known-loss'); expect(screen.getByRole('group', { name: 'Xem theo' })).toBeTruthy(); expect(screen.getByRole('status').textContent).toContain('Đang hiển thị 1 nhóm') })
+it.each(['owner', 'staff'] as const)('LS-UI-20 menu %s', role => { useAuthStore.setState(s => ({ session: { ...s.session!, user: { ...s.session!.user, role } } })); render(<MemoryRouter><AppNav variant="sidebar" /></MemoryRouter>); if (role === 'owner') expect(screen.getByRole('link', { name: 'Tổn thất' }).getAttribute('href')).toBe('/bao-cao/ton-that'); else expect(screen.queryByRole('link', { name: 'Tổn thất' })).toBeNull() })
+it('LS-UI-20 four task tabs', () => { render(<MemoryRouter><AppNav variant="tabs" /></MemoryRouter>); expect(screen.getAllByRole('link')).toHaveLength(4); expect(screen.queryByRole('link', { name: 'Tổn thất' })).toBeNull() })
