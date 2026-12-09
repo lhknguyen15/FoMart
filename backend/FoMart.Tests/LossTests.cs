@@ -148,13 +148,13 @@ public sealed class LossTests(LossFixture f) : IClassFixture<LossFixture>
     public async Task LS10_DisposalStatesExcluded(string status)
     {
         await f.Reset();await f.Product("A");var doc=await f.Disposal("A",1,100);
-        await f.Data.SqlAsync($"UPDATE inventory.disposals SET status='{status}' WHERE id={doc};");Assert.Empty(Items(await f.Report()));
+        await f.Data.SqlAsync($"UPDATE inventory.disposals SET status='{status}',decided_by={(status=="pending"?"NULL":f.Data.OwnerId.ToString(System.Globalization.CultureInfo.InvariantCulture))},decided_at={(status=="pending"?"NULL":"'2026-12-09T01:00:00'")} WHERE id={doc};");Assert.Empty(Items(await f.Report()));
     }
     [Theory][InlineData("counting")][InlineData("submitted")][InlineData("cancelled")]
     public async Task LS10_CountStatesExcluded(string status)
     {
         await f.Reset();await f.Product("A");var line=await f.Count("A",1,100);
-        await f.Data.SqlAsync($"UPDATE inventory.stock_counts SET status='{status}' WHERE id=(SELECT count_id FROM inventory.count_lines WHERE id={line});");Assert.Empty(Items(await f.Report()));
+        await f.Data.SqlAsync($"UPDATE inventory.stock_counts SET status='{status}',approved_by=NULL,approved_at=NULL WHERE id=(SELECT count_id FROM inventory.count_lines WHERE id={line});");Assert.Empty(Items(await f.Report()));
     }
     [Fact] public async Task LS17_YearLeapAndInclusiveEnd()
     {
