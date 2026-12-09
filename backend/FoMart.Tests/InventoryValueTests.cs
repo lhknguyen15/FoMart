@@ -5,6 +5,8 @@ using Xunit;
 namespace FoMart.Tests;
 
 // Expected tính tay ở docs/inventory-value-test-plan.md, khóa trước implementation.
+[Collection("ReportWebHosts")]
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1861:Avoid constant arrays as arguments", Justification = "Expected arrays là oracle cục bộ đọc cùng assertion, không phải hot path production.")]
 public sealed class InventoryValueTests(InventoryValueFixture f) : IClassFixture<InventoryValueFixture>
 {
     static int N(JsonNode x,string k)=>x[k]!.GetValue<int>();
@@ -55,5 +57,24 @@ public sealed class InventoryValueTests(InventoryValueFixture f) : IClassFixture
     async Task<string> Audit(){await using var c=new SqlConnection(f.Data.ConnectionString);await c.OpenAsync();await using var q=new SqlCommand("SELECT (SELECT (SELECT * FROM inventory.lots ORDER BY id FOR JSON PATH) lots,(SELECT * FROM inventory.stock_moves ORDER BY id FOR JSON PATH) moves,(SELECT * FROM inventory.stock ORDER BY lot_id,location_id FOR JSON PATH) stock,(SELECT * FROM sales.sale_lines ORDER BY id FOR JSON PATH) lines FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)",c);return (string)(await q.ExecuteScalarAsync())!;}
     [Fact] public async Task IV29_CommitBarrier(){await f.Reset();await f.Product("A");await f.Stock("A",1,.5m);await using var c=new SqlConnection(f.Data.ConnectionString);await c.OpenAsync();await using var tx=(SqlTransaction)await c.BeginTransactionAsync();await using var cmd=new SqlCommand("SET QUOTED_IDENTIFIER ON; "+f.StockSql("A",2,.5m,2),c,tx);await cmd.ExecuteNonQueryAsync();var before=await f.Report();Value(before["summary"]!,"1","1");Assert.Equal("1",S(Assert.Single(Items(before))!,"baseQty"));await tx.CommitAsync();var after=await f.Report();Value(after["summary"]!,"2","2");Assert.Equal("3",S(Assert.Single(Items(after))!,"baseQty"));Assert.Equal(2,N(after["summary"]!,"stockRowCount"));Assert.Equal("0",S(after,"knownValueAdjustment"));}
     [Theory][InlineData("2026-12-31T16:59:59.999Z","2026-12-31")][InlineData("2026-12-31T17:00:00Z","2027-01-01")]
-    public async Task IV30_ClockPrecision(string now,string date){await f.Reset();f.Seed.Clock.Now=DateTimeOffset.Parse(now,System.Globalization.CultureInfo.InvariantCulture);await f.Product("A");await f.Stock("A",10000,.0001m);var r=await f.Report();Value(r["summary"]!,"1","1");Assert.Equal(date,S(r,"date"));Assert.EndsWith("Z",S(r,"updatedAt"));Assert.Equal(f.Seed.Clock.Now,DateTimeOffset.Parse(S(r,"updatedAt"),System.Globalization.CultureInfo.InvariantCulture));}
+    public async Task IV30_ClockPrecision(string now,string date){await f.Reset();f.Seed.Clock.Now=DateTimeOffset.Parse(now,System.Globalization.CultureInfo.InvariantCulture);await f.Product("A");await f.Stock("A",10000,.0001m);var reads=f.Seed.Clock.ReadCount;var r=await f.Report();Assert.Equal(reads+1,f.Seed.Clock.ReadCount);Value(r["summary"]!,"1","1");Assert.Equal(date,S(r,"date"));Assert.EndsWith("Z",S(r,"updatedAt"));Assert.Equal(f.Seed.Clock.Now,DateTimeOffset.Parse(S(r,"updatedAt"),System.Globalization.CultureInfo.InvariantCulture));}
+    [Theory][InlineData(1,"2","1","-1")][InlineData(-1,"-2","-1","1")]
+    public async Task IV13_14_AllGroupingModes(int qty,string total,string group,string adjustment)
+    {
+        await f.Reset();
+        foreach(var k in new[]{"A","B","C"})
+        {
+            await f.Product(k);
+            var tag="IV-"+Guid.NewGuid().ToString("N");
+            await f.Data.SqlAsync($"INSERT catalog.locations(name,type) VALUES(N'{tag}','storage'); INSERT catalog.categories(name) VALUES(N'{tag}'); UPDATE catalog.products SET category_id=SCOPE_IDENTITY() WHERE id={f.Products[k]};");
+            await using var c=new SqlConnection(f.Data.ConnectionString);await c.OpenAsync();await using var q=new SqlCommand($"SELECT id FROM catalog.locations WHERE name=N'{tag}'",c);
+            var location=(int)(await q.ExecuteScalarAsync())!;
+            await f.Stock(k,qty,.5m,location);
+        }
+        foreach(var mode in new[]{"product","location","category"})
+        {
+            var r=await f.Report("?groupBy="+mode);Value(r["summary"]!,total,total);
+            Assert.Equal(3,Items(r).Count);Assert.All(Items(r),i=>Value(i!["totals"]!,group,group));Assert.Equal(adjustment,S(r,"knownValueAdjustment"));
+        }
+    }
 }

@@ -13,9 +13,13 @@ namespace FoMart.Tests;
 // Clock chỉ thay trong test host, không thêm tùy chọn thay giờ vào production.
 public sealed class ReportTestClock : TimeProvider
 {
+    public int ReadCount { get; private set; }
     public DateTimeOffset Now { get; set; } = DateTimeOffset.Parse("2026-12-03T05:00:00Z", global::System.Globalization.CultureInfo.InvariantCulture);
-    public override DateTimeOffset GetUtcNow() => Now;
+    public override DateTimeOffset GetUtcNow() { ReadCount++; return Now; }
 }
+// Hai WebApplicationFactory phải tuần tự vì bootstrap Serilog dùng Log.Logger static.
+[CollectionDefinition("ReportWebHosts")]
+public sealed class ReportWebHostsCollection;
 public sealed class SlowMovingFixture : IAsyncLifetime
 {
     public GrossProfitFixture Data { get; } = new();
