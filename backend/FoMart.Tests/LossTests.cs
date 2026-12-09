@@ -154,7 +154,9 @@ public sealed class LossTests(LossFixture f) : IClassFixture<LossFixture>
     public async Task LS10_CountStatesExcluded(string status)
     {
         await f.Reset();await f.Product("A");var line=await f.Count("A",1,100);
-        await f.Data.SqlAsync($"UPDATE inventory.stock_counts SET status='{status}',approved_by=NULL,approved_at=NULL WHERE id=(SELECT count_id FROM inventory.count_lines WHERE id={line});");Assert.Empty(Items(await f.Report()));
+        await f.Data.SqlAsync($"UPDATE inventory.stock_counts SET status='{status}',approved_by=NULL,approved_at=NULL WHERE id=(SELECT count_id FROM inventory.count_lines WHERE id={line});");
+        try { Assert.Empty(Items(await f.Report())); }
+        finally { await f.Data.SqlAsync($"UPDATE inventory.stock_counts SET status='approved',approved_by={f.Data.OwnerId},approved_at='2020-01-01' WHERE id=(SELECT count_id FROM inventory.count_lines WHERE id={line});"); }
     }
     [Fact] public async Task LS17_YearLeapAndInclusiveEnd()
     {
