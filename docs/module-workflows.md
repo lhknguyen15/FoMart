@@ -2,7 +2,7 @@
 
 Từ 01/12/2026, module mới phải được duyệt test case/fixture/expected trước implementation theo [quy trình phát triển](dev-workflow.md). Lãi gộp PR #25, Bán chạy PR #27 và Hàng tồn lâu PR #29 đã merge; develop xác minh tại `d487318`. Giá trị tồn kho được duyệt bằng yêu cầu “Hãy thực hiện” ngày 09/12/2026, khóa [IV-D1…D5/expected/wireframe](inventory-value-test-plan.md) tại `72810e3`; triển khai trên `feature/report-inventory-value`. Xem [bằng chứng API/component/CUA/E2E và giới hạn](inventory-value-test-results.md). Đã xác minh ngày 09/12/2026: PR #30 merge `ac86051`, PR #31 merge vào develop `7fede87`; CI push/PR head `7a86f28` success. Local develop đã đồng bộ; giữ nguyên các giới hạn nghiệm thu browser. Hoàn tất module mới trước khi bổ sung test toàn bộ module cũ; chỉ hồi quy trực tiếp liên quan. Module mới sau Giá trị tồn kho là Tổn thất, phải lập bộ test để duyệt trước code.
 
-Module Tổn thất: đã lập [test plan LS-D1…D5, fixture/expected và wireframe](loss-test-plan.md) trên nhánh `docs/report-loss-test-plan`, chờ duyệt trước test thực thi/code. Cần chốt snapshot giá vốn phần kiểm kê thiếu thực, tách khỏi cặp cân bằng lô âm; lịch sử không đủ căn cứ hiển thị chưa xác định, không đoán số tiền. Đề xuất có migration mới, chưa thực hiện DDL hoặc sửa spec thành nghiệp vụ đã chốt.
+Module Tổn thất: người dùng duyệt “Tiếp tục thực hiện” ngày 09/12/2026, khóa [LS-D1…D5/fixture/expected/wireframe](loss-test-plan.md) tại078bba6. PR kế hoạch #32 đã merge0509328. Nhánh `feature/report-loss` có test riêng/red trước code, API/UI và migration V005 cho primary snapshot trước cân bằng lô; lịch sử thiếu căn cứ giữ fullNULL. Xem [kết quả và giới hạn nghiệm thu](loss-test-results.md). Người dùng tự review/merge; các case browser chưa chạy không được coi là pass. Module mới kế tiếp sau bàn giao là Tỷ lệ ghi nhận, cần lập test plan để duyệt; chưa quay lại backfill module cũ.
 
 Bản có hình vẽ: https://claude.ai/artifact/DszUWnwqBqLE91zYA5Nd2v (mục 13). Bản dưới đây dùng Mermaid để đọc được trong repo. Bước có ghi chú "(đổi tồn)" là bước làm thay đổi tồn kho.
 
@@ -166,3 +166,27 @@ flowchart TD
 ```
 
 Không định giá lại lô hết hạn, không bỏ inactive/tồn âm/netqty0 và không bù costNULL từ lô khác. Counts sản phẩm của các vị trí có thể trùng nhau; không cộng thành tổng tiệm. [Kế hoạch khóa](inventory-value-test-plan.md), [kết quả thực thi](inventory-value-test-results.md).
+
+## 13.9. Tổn thất (UC-10, SC-14)
+
+```mermaid
+flowchart TD
+  A[Chủ tiệm chọn khoảng ngày duyệt Việt Nam] --> B[Đọc một snapshot dòng đã duyệt trước T]
+  B --> C[Xuất hủy: expired, broken, damaged, other]
+  B --> D[Kiểm kê diff âm: loss, unknown, other]
+  D --> E{Có primary snapshot hợp lệ?}
+  E -->|có| F[Dùng vốn biết và lượng chưa biết trước normalize]
+  E -->|không có| G{Legacy chỉ moves âm đúng lượng và metadata?}
+  E -->|snapshot sai| H[Toàn dòng thiếu căn cứ: known0, fullNULL]
+  G -->|có| I[Dùng giá vốn snapshot của moves]
+  G -->|không| H
+  C --> J[Đối chiếu moves xuất hủy]
+  J --> K[Nhóm lý do, sản phẩm hoặc vị trí]
+  F --> K
+  I --> K
+  H --> K
+  K --> L[Round từng scope, bù mọi nhóm trước paging]
+  L --> M[Hiện tổng, phân nguồn, thiếu vốn và thiếu căn cứ riêng]
+```
+
+Khi duyệt mọi diff âm, lưu snapshot primary cùng transaction với moves/approval trước cân bằng lô. Cặp cân bằng lượng0 không phải tổn thất. Không backfill/reprice lịch sử. Không cộng số chứng từ các nhóm thành toàn kỳ. [ADR-0006](adr/0006-count-primary-loss-snapshots.md), [test plan](loss-test-plan.md), [kết quả](loss-test-results.md).

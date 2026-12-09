@@ -423,3 +423,42 @@ Các quyết định khác: disposal approved +count loss/unknown/other âm; lo�
 Đã đối chiếu source/schema/ADR và kiểm tra số học riêng; tất cả case mới Not run, không tuyên bố50testpass. Không chạy container/API/browser hoặc test thực thi module này. UI kế thừa DESIGN/Operate và Report hiện có, đề xuất wireframe/states/viewport/accessibility/E2E để duyệt trước code. Chỉ sau duyệt mới chốt ADR/schema/contract, commit test và chạy red hợp lệ. Dashboard ArtifactData không có công cụ nên chưa cập nhật. Người dùng tự review/merge.
 
 Đã mở PR #32 – kế hoạch kiểm thử Tổn thất: https://github.com/lhknguyen15/FoMart/pull/32, commit kế hoạch 2a497ba. Chờ duyệt LS-D1…D5/expected/contract/wireframe, nhất là snapshot primary và lịch sử ambiguous; chưa test thực thi/code/migration. Người dùng tự merge.
+
+## 09/12/2026 — Triển khai Tổn thất sau duyệt
+
+Người dùng duyệt “Tiếp tục thực hiện”, khóa LS-D1…D5/expected/contract/wireframe tại `078bba6`; đã xác minh PR kế hoạch #32 merge `0509328`. Nhánh `feature/report-loss`, implementation `b975cc1`, [draft PR #33](https://github.com/lhknguyen15/FoMart/pull/33) vào develop. Các đoạn chờ duyệt bên trên là lịch sử. Người dùng tự review/merge PR triển khai, không phát hành main trong bước này.
+
+| File mới/sửa | Vai trò |
+| --- | --- |
+| `backend/FoMart.Tests/LossFixture.cs` (mới) | Container riêng, F1 và chứng từ/moves/snapshot legacy, clock/audit/HTTP harness |
+| `backend/FoMart.Tests/LossTests.cs` (mới) | Oracle độc lập, quyền/NULL/rounding/BigInt/paging, primary trước normalize, rollback/retry/quyền schema, barrier approval thật |
+| `backend/FoMart.Tests/LossReviewHost.cs` (mới) | Manual CUA host có timeout/stopfile/dispose, không điều khiển browser |
+| `frontend/tests/loss.component.test.tsx` (mới) | 26 executions: owner/menu4tabs, ngày draft/applied, URL/query/cache/error/empty, nhóm/paging/history/BigInt/semantics và cảnh báo counts reason |
+| `frontend/tests/report-navigation.component.test.tsx` | Deep link tổn thất qua đăng nhập giữ range/group/page/size |
+| `database/migrations/V005__count_primary_loss_snapshots.sql` (mới) | PK/FK/CHECK primary snapshot, app SELECT/INSERT và DENY UPDATE/DELETE, không backfill |
+| `backend/FoMart.Application/Interfaces/Repositories/IStockCountRepository.cs` | Contract ghi snapshot primary |
+| `backend/FoMart.Infrastructure/Repositories/StockCountRepository.cs` | SQL insert snapshot, bắt buộc transaction |
+| `backend/FoMart.Application/Services/Inventory/StockCountService.cs` | Chụp lượng/vốn primary trước normalize trong transaction duyệt mọi diff âm |
+| `backend/FoMart.Application/DTO/Report/ReportModels.cs` | Loss request/totals/source/item/report và aggregate row, tiền/qty chuỗi |
+| `backend/FoMart.Application/DTO/Report/ReportResponseMessageDTO.cs` | Thông báo tải/validation tiếng Việt |
+| `backend/FoMart.Application/Interfaces/Repositories/IReportRepository.cs` | Contract một snapshot đọc loss |
+| `backend/FoMart.Infrastructure/Repositories/ReportRepository.cs` | Một statement aggregate eligible lines/moves, snapshot/legacy validity và metadata |
+| `backend/FoMart.Application/Services/Report/ReportService.cs` | VN ngày duyệt/T một lần, grouping/distinct/roundscope/adjustment trước paging, NULL/string |
+| `backend/FoMart.Api/Controllers/Report/ReportController.cs` | GET/api/reports/loss chỉ owner |
+| `frontend/src/api/report.ts` | Loss contract/client tiền/qty chuỗi |
+| `frontend/src/features/report/hooks/useReport.ts` | Owner guard, query key đủ tham số, AbortSignal |
+| `frontend/src/features/report/pages/LossPage.tsx` (mới) | Form/3view, tổng/phân nguồn/thiếu vốn/thiếu căn cứ, bảng/thẻ, URL/paging/cache/refetch/BigInt |
+| `frontend/src/app/router.tsx`, `frontend/src/app/AppNav.tsx` | Lazy route và owner sidebar, giữ4tabmobile |
+| `frontend/src/features/report/pages/OverviewPage.tsx`, `RevenuePage.tsx`, `GrossProfitPage.tsx`, `BestSellersPage.tsx`, `SlowMovingPage.tsx`, `InventoryValuePage.tsx` | Đường vào Tổn thất trên các báo cáo |
+| `docs/adr/0006-count-primary-loss-snapshots.md` (mới) | Quyết định đã duyệt, primary/normalize và lịch sử thiếu căn cứ |
+| `docs/loss-test-plan.md`, `docs/loss-test-results.md` (mới) | Ghi duyệt/merge và bằng chứng red/green/CUA/review, mapping và giới hạn |
+| `docs/spec.md`, `docs/database.md`, `database/README.md`, `README.md` | Quy tắc đã duyệt, V005/quyền/upgrade, liên kết tài liệu |
+| `docs/module-workflows.md`, `CLAUDE.md`, `docs/module-notes/report.md` | Workflow, tiến độ, lịch sử file và bước kế tiếp |
+
+Test commit riêng `7e5cf67`/`084b7d6`: red hợp lệ API47fail/1pass, UI23fail/2pass trước code. Bổ sung `3438840`, `0e096a3` (cảnh báo reason red trước sửa), `4f376d1`, `350cefc` theo review; không sửa expected theo implementation. Chi tiết số lần chạy/log và lỗi harness đã sửa ở test-results, không coi Docker/DLL lock/SQL fixture sai là red nghiệp vụ.
+
+Kết quả cuối216/216 backend (60 Loss +156 hồi quy),103/103 frontend, build/lint đạt. Barrier approval thật trong transaction và rollback/quyền snapshot đã xác nhận runtime. Query lấy aggregate theo nguồn/chứng từ/sản phẩm/vị trí/lý do trong một statement RCSI; service dựng summary/nguồn/nhóm từ cùng kết quả rồi paging. Snapshot hợp lệ khớp absdiff là nguồn giá vốn phần mất thực; legacy sạch mới dùng move.unit_cost. Mixed/missing/mismatch hoặc snapshot sai: known0/fullNULL/unknownqty toàn dòng, unattributed riêng. Không dùng lotcost hiện tại, không backfill. Chỉ product có qty, counts distinct theo scope; round decimal một lần từng scope và adjustment mọi nhóm. Không đổi thuật toán phân lô/cân bằng hoặc response Count. Không tạo thư mục mới, không sửa scaffold/migration cũ, không áp V005 vào database người dùng.
+
+CUA native Chrome xác nhận fixture7702/NULL, nguồn4501/3201, ba view và adjustment−1/0; các vùng được kiểm ở320/390/768/1024/1440×844. E2E cùng DB test: receipt5×100 → disposalpending7702 → approve7902 → UI Làm mới7902, ledger0. Count normalize100 có API test, chưa ghép riêng chuỗi đó qua browser. Zoom200%, screen reader, keyboard đầy đủ và nhiều trạng thái lỗi/paging browser chưa nghiệm thu; giữ PR draft. Không suy mọi tổ hợp viewport/view đều pass.
+
+Impeccable source review A rồi B cô lập theo skill; sửa cảnh báo counts ở reason, copy rõ và nút submit chính, thêm hồi quy primary0/NULL/mismatch/concurrency. Không chạy launcher/scripts/detector theo CLAUDE, không báo detector0finding. Auto-review từng từ chối đọc cửa sổ GitHub ngoài phạm vi; chỉ tiếp tục sau người dùng mở FoMart riêng. Cuối CUA có thao tác người dùng/ảnh lệch AX, dừng input. Không lưu token/screenshot vào repo. Manual host/database test đã dispose; package-lock.json cục bộ giữ ngoài commit. Dashboard online chưa cập nhật vì thiếu ArtifactData. Sau bàn giao, module mới kế tiếp Tỷ lệ ghi nhận cần test plan được duyệt, không backfill module cũ.

@@ -2,6 +2,8 @@ namespace FoMart.Application.DTO.Report;
 
 public static class ReportResponseMessageDTO
 {
+    public const string LossLoaded = "Đã tải báo cáo tổn thất.";
+    public const string InvalidLossOptions = "Chọn cách nhóm lý do, sản phẩm hoặc vị trí; trang từ 1 và 25 hoặc 50 nhóm mỗi trang.";
     public const string SlowMovingLoaded = "Lấy báo cáo hàng tồn lâu thành công.";
     public const string InvalidSlowMovingOptions = "Chọn số ngày từ 1 đến 365, trang từ 1 và 25 hoặc 50 sản phẩm mỗi trang.";
     public const string BestSellersLoaded = "Lấy báo cáo bán chạy thành công.";

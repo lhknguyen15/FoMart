@@ -6,6 +6,8 @@ namespace FoMart.Application.Interfaces.Repositories;
 
 public interface IStockCountRepository : IRepositoryBase<StockCount>
 {
+    // ADR-0006: lưu primary cost trước cân bằng lô, cùng transaction duyệt.
+    Task AddLossSnapshotAsync(int lineId, long qty, long unknownQty, decimal knownCost, CancellationToken cancellationToken);
     // Danh sách phiếu có phân trang.
     Task<PagedResult<StockCountListItemResponse>> SearchAsync(StockCountSearchRequest request, CancellationToken cancellationToken);
     // Khóa phiếu trước khi sửa/gửi/duyệt để không thêm dòng đồng thời lúc gửi.

@@ -77,6 +77,7 @@ flowchart LR
 - **Bán ngoại tuyến được về sau:** id hóa đơn là UUID v7 sinh trên máy bán, gửi lại cùng id không ghi trùng.
 - **Một khuôn phản hồi** `HTTPResponseData<T>` cho mọi API, kể cả lỗi; thông báo tiếng Việt.
 - **Kiểm kê khi vẫn bán hàng:** snapshot khi tạo phiếu, chốt biến động khi gửi, duyệt chênh lệch đã chốt để giữ các giao dịch phát sinh sau đó. Dòng chưa đếm khác với số 0; nhân viên gửi luôn chờ chủ duyệt. Chi tiết: [ADR-0005](docs/adr/0005-stock-count-snapshots-and-lot-reconciliation.md).
+- **Tổn thất (nhánh đang triển khai):** tách vốn phần mất thực khỏi cân bằng lô kiểm kê; lịch sử thiếu căn cứ hiển thị chưa xác định. API mới yêu cầu migration V005; xem [ADR-0006](docs/adr/0006-count-primary-loss-snapshots.md) và [bằng chứng kiểm thử](docs/loss-test-results.md).
 
 ## Chạy thử trên máy
 
