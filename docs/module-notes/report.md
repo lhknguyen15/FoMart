@@ -462,3 +462,22 @@ Kết quả cuối216/216 backend (60 Loss +156 hồi quy),103/103 frontend, bui
 CUA native Chrome xác nhận fixture7702/NULL, nguồn4501/3201, ba view và adjustment−1/0; các vùng được kiểm ở320/390/768/1024/1440×844. E2E cùng DB test: receipt5×100 → disposalpending7702 → approve7902 → UI Làm mới7902, ledger0. Count normalize100 có API test, chưa ghép riêng chuỗi đó qua browser. Zoom200%, screen reader, keyboard đầy đủ và nhiều trạng thái lỗi/paging browser chưa nghiệm thu; giữ PR draft. Không suy mọi tổ hợp viewport/view đều pass.
 
 Impeccable source review A rồi B cô lập theo skill; sửa cảnh báo counts ở reason, copy rõ và nút submit chính, thêm hồi quy primary0/NULL/mismatch/concurrency. Không chạy launcher/scripts/detector theo CLAUDE, không báo detector0finding. Auto-review từng từ chối đọc cửa sổ GitHub ngoài phạm vi; chỉ tiếp tục sau người dùng mở FoMart riêng. Cuối CUA có thao tác người dùng/ảnh lệch AX, dừng input. Không lưu token/screenshot vào repo. Manual host/database test đã dispose; package-lock.json cục bộ giữ ngoài commit. Dashboard online chưa cập nhật vì thiếu ArtifactData. Sau bàn giao, module mới kế tiếp Tỷ lệ ghi nhận cần test plan được duyệt, không backfill module cũ.
+
+## 09/12/2026 — Sau merge Tổn thất, lập kế hoạch Tỷ lệ ghi nhận
+
+PR #33 đã merge `3d0b3ce`, CI push commit merge success. V005 được áp dụng vào database FoMart theo yêu cầu riêng “Hãy thực hiện migration”: khởi động lại container fomart-sqlserver có sẵn, xác minh database ONLINE/RCSI1/V001…V004 đã có, chạy migrate không Seed, rồi kiểm checksum/bảng/PK/FK/3CHECK/quyền app và snapshot_rows0. Không seed/backfill hoặc sửa dữ liệu chứng từ. Các cập nhật chờ merge/chưa migrate trước đó là lịch sử; Not run UI/E2E vẫn giữ nguyên.
+
+Nhánh `docs/report-recording-rate-test-plan`, chỉ tài liệu trước code. Spec mục6.5 quy định U=absdiff unrecorded_sale×giá bán lẻ hiện hành; không tự chuyển sang snapshot giá lúc duyệt. Đề xuất RR-D1…D5: R từ paid sales.total (giữ hàng chưa khai báo), U từ count approved/diffâm đúngreason, hai mốc paid_at/approved_at Việt Nam, giá base hiện hành, thiếu base làm full/rateNULL, D0 không trả0/100giả; một SQL snapshot, tiền chuỗi/BigInteger vượt Int64 và decimal, ratio basis points half-up, tổng+từng ngày tối đa366dòng/UI31ngày. Không migration mới, không đổi Revenue/Count/Catalog hoặc suy ngày/người bán của sai lệch.
+
+| File mới/sửa | Nội dung bước này |
+| --- | --- |
+| `docs/recording-rate-test-plan.md` (mới) | RR-D1…D5 chờ duyệt; F1/F1M/P/X/N/Q/Z/W/H/L64/Lwide/K/B/S,30caseAPI/20caseUI, expected/contract/luồng/wireframe/cổng red-green |
+| `docs/module-workflows.md` | Ghi merge/migrate Tổn thất và module mới chờ duyệt |
+| `CLAUDE.md` | Trạng thái mới nhất, không coi kế hoạch mới đã duyệt để code |
+| `docs/loss-test-results.md` | Xác nhận CI sau merge và V005 thật, giữ lịch sử/giới hạn nghiệm thu |
+| `README.md` | Tiến độ develop đến #33 và phần còn lại của giai đoạn4; không nâng phiên bản phát hành |
+| `docs/module-notes/report.md` | Lịch sử, file và quyết định/phạm vi này |
+
+F1knownR46000/knownU15000 nhưng thiếu1giá nên tỷ lệNULL; hoàn thiện giá C cho U20000/D66000/bp6970=69,70%. Đổi giá A làm U21500/bp6815, R hóa đơn giữ nguyên; R1/U31 round3,13%, summary không trung bình rates ngày. Đã tính số học riêng bằng số nguyên lớn, gồm tổng vượt .NET decimal; không chạy implementation để sinh expected. Đây là30/20case kế hoạch, không phải50testpass. Không code/test thực thi/API/UI/DDL trong nhánh này, không tạo thư mục mới/xóa file, không sửa spec thành nghiệp vụ đã duyệt, giữ package-lock.json ngoài commit.
+
+UI kế thừa DESIGN/PRODUCT/Report hiện có, mode Operate; brief/wireframe chờ duyệt, chưa render. Impeccable launcher/context không chạy theo CLAUDE; đọc trực tiếp context/reference, không coi kế hoạch/source là nghiệm thu UI. Sau duyệt mới commit test/red trước code và ghi kết quả riêng. Dashboard online chưa cập nhật vì thiếu ArtifactData. Người dùng tự review/merge; sau module này tiếp gợi ý/phiếu đặt hàng trước khi quay lại module cũ.
