@@ -133,3 +133,19 @@ export async function getGrossProfit(from: string, to: string, signal?: AbortSig
   const query = new URLSearchParams({ from, to })
   return (await request<GrossProfitReportResponse>(`/api/reports/gross-profit?${query}`, { signal })).dataResponse
 }
+export interface RecordingRateTotals {
+  recordedRevenue: string; knownUnrecordedRevenue: string; unrecordedRevenue: string | null
+  estimatedTotalRevenue: string | null; recordingRateBasisPoints: number | null
+  rateStatus: 'available' | 'no_revenue' | 'missing_price'; isComplete: boolean
+  paidCount: number; unrecordedLineCount: number; countDocumentCount: number; unrecordedProductCount: number
+  unpricedLineCount: number; unpricedProductCount: number
+}
+export interface RecordingRateDay { date: string; totals: RecordingRateTotals }
+export interface RecordingRateReportResponse {
+  from: string; to: string; updatedAt: string; summary: RecordingRateTotals; days: RecordingRateDay[]
+}
+// UC-10: query ngày, không phân trang API; truyền signal để hủy request kỳ cũ.
+export async function getRecordingRate(from: string, to: string, signal?: AbortSignal): Promise<RecordingRateReportResponse> {
+  const query = new URLSearchParams({ from, to })
+  return (await request<RecordingRateReportResponse>(`/api/reports/recording-rate?${query}`, { signal })).dataResponse
+}

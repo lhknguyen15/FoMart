@@ -22,6 +22,7 @@ export const router = createBrowserRouter([
       { path: 'bao-cao/ton-lau', lazy: async () => ({ Component: (await import('../features/report/pages/SlowMovingPage')).SlowMovingPage }) },
       { path: 'bao-cao/gia-tri-ton', lazy: async () => ({ Component: (await import('../features/report/pages/InventoryValuePage')).InventoryValuePage }) },
       { path: 'bao-cao/ton-that', lazy: async () => ({ Component: (await import('../features/report/pages/LossPage')).LossPage }) },
+      { path: 'bao-cao/ty-le-ghi-nhan', lazy: async () => ({ Component: (await import('../features/report/pages/RecordingRatePage')).RecordingRatePage }) },
       { path: 'bao-cao/lai-gop', lazy: async () => ({ Component: (await import('../features/report/pages/GrossProfitPage')).GrossProfitPage }) },
       { path: 'bao-cao/doanh-thu', lazy: async () => ({ Component: (await import('../features/report/pages/RevenuePage')).RevenuePage }) },
       { path: 'tong-quan', lazy: async () => ({ Component: (await import('../features/report/pages/OverviewPage')).OverviewPage }) },

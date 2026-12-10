@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { getOverview, getRevenue, getGrossProfit, getBestSellers, getSlowMoving, getInventoryValue, getLoss, type InventoryValueGroup, type LossGroup } from '../../../api/report'
+import { getOverview, getRevenue, getGrossProfit, getBestSellers, getSlowMoving, getInventoryValue, getLoss, getRecordingRate, type InventoryValueGroup, type LossGroup } from '../../../api/report'
 import { useAuthStore } from '../../../stores/useAuthStore'
 
 export const reportKeys = {
+  recordingRate: (from: string, to: string) => ['reports', 'recording-rate', from, to] as const,
   loss: (from: string, to: string, groupBy: string, page: number, pageSize: number) => ['reports', 'loss', from, to, groupBy, page, pageSize] as const,
   inventoryValue: (groupBy: string, page: number, pageSize: number) => ['reports', 'inventory-value', groupBy, page, pageSize] as const,
   slowMoving: (days: number, page: number, pageSize: number) => ['reports', 'slow-moving', days, page, pageSize] as const,
@@ -11,6 +12,13 @@ export const reportKeys = {
   overview: ['reports', 'overview'] as const,
   revenue: (from: string, to: string) => ['reports', 'revenue', from, to] as const,
   grossProfit: (from: string, to: string) => ['reports', 'gross-profit', from, to] as const,
+}
+
+// RR-D5: trang chỉ là trạng thái hiển thị, cache theo kỳ, không giữ số liệu kỳ trước.
+export function useRecordingRate(range?: { from: string; to: string }) {
+  const owner = useAuthStore(s => s.session?.user.role === 'owner')
+  return useQuery({ queryKey: reportKeys.recordingRate(range?.from ?? '', range?.to ?? ''),
+    queryFn: ({ signal }) => getRecordingRate(range!.from, range!.to, signal), enabled: owner && !!range, staleTime: 30_000 })
 }
 
 // Mỗi kỳ/cách nhóm/trang có cache riêng; không giữ dữ liệu view cũ dưới nhãn mới.

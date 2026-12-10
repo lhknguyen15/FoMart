@@ -5,6 +5,8 @@ namespace FoMart.Application.Interfaces.Repositories;
 
 public interface IReportRepository : IRepositoryBase<Sale>
 {
+    // RR-D1…D5: hai nguồn riêng, giá base hiện hành, toàn kỳ/ngày cùng statement snapshot.
+    Task<IReadOnlyList<RecordingRateRow>> GetRecordingRateAsync(DateTime fromUtc,DateTime endUtc,DateTime nowUtc,CancellationToken cancellationToken);
     // LS-D1…D5: chứng từ đã duyệt, primary snapshots và legacy an toàn cùng snapshot đọc.
     Task<IReadOnlyList<LossRow>> GetLossAsync(DateTime fromUtc, DateTime endUtc, DateTime nowUtc, CancellationToken cancellationToken);
     // Tổng tiệm và nhóm trong cùng statement snapshot, không nhân qua chứng từ.

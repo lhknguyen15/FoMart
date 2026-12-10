@@ -7,6 +7,33 @@ namespace FoMart.Infrastructure.Repositories;
 
 public sealed class ReportRepository(FoMartDbContext dbContext) : RepositoryBase<Sale>(dbContext), IReportRepository
 {
+    // UC-10/spec6.5: không join sale_lines/moves; GROUPING SETS giữ distinct toàn kỳ và từng ngày.
+    public async Task<IReadOnlyList<RecordingRateRow>> GetRecordingRateAsync(DateTime fromUtc,DateTime endUtc,DateTime nowUtc,CancellationToken cancellationToken)
+    {
+        return await DbContext.Database.SqlQuery<RecordingRateRow>($"""
+            WITH Events AS (
+              SELECT CAST(DATEADD(HOUR,7,s.paid_at) AS DATE) AS [Date],CAST(s.total AS DECIMAL(38,0)) AS R,
+                CAST(0 AS DECIMAL(38,0)) AS U,1 AS Paid,CAST(NULL AS INT) AS LineId,
+                CAST(NULL AS INT) AS DocId,CAST(NULL AS INT) AS ProductId,0 AS Missing
+              FROM sales.sales s WHERE s.status='paid' AND s.paid_at>={fromUtc} AND s.paid_at<{endUtc} AND s.paid_at<={nowUtc}
+              UNION ALL
+              SELECT CAST(DATEADD(HOUR,7,c.approved_at) AS DATE),CAST(0 AS DECIMAL(38,0)),
+                CAST(CASE WHEN u.id IS NULL THEN 0 ELSE CAST(-CAST(l.diff AS BIGINT) AS DECIMAL(10,0))*CAST(u.sale_price AS DECIMAL(19,0)) END AS DECIMAL(38,0)),
+                0,l.id,c.id,l.product_id,CASE WHEN u.id IS NULL THEN 1 ELSE 0 END
+              FROM inventory.count_lines l JOIN inventory.stock_counts c ON c.id=l.count_id
+              LEFT JOIN catalog.product_units u ON u.product_id=l.product_id AND u.is_base=1
+              WHERE c.status='approved' AND c.approved_at>={fromUtc} AND c.approved_at<{endUtc} AND c.approved_at<={nowUtc}
+                AND l.diff<0 AND l.reason='unrecorded_sale'
+            )
+            SELECT [Date],CONVERT(VARCHAR(40),COALESCE(SUM(R),0)) AS RecordedRevenue,
+              CONVERT(VARCHAR(40),COALESCE(SUM(U),0)) AS KnownUnrecordedRevenue,
+              COALESCE(SUM(Paid),0) AS PaidCount,COUNT(LineId) AS UnrecordedLineCount,
+              COUNT(DISTINCT DocId) AS CountDocumentCount,COUNT(DISTINCT ProductId) AS UnrecordedProductCount,
+              COALESCE(SUM(Missing),0) AS UnpricedLineCount,
+              COUNT(DISTINCT CASE WHEN Missing=1 THEN ProductId END) AS UnpricedProductCount
+            FROM Events GROUP BY GROUPING SETS ((),([Date]))
+            """).ToListAsync(cancellationToken);
+    }
     // Chỉ aggregate moves của dòng đủ điều kiện trước join, tránh nhân counts và chi phí normalize.
     public async Task<IReadOnlyList<LossRow>> GetLossAsync(DateTime fromUtc, DateTime endUtc, DateTime nowUtc, CancellationToken cancellationToken)
     {
