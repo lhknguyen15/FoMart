@@ -131,7 +131,7 @@ PRODUCT.md, DESIGN.md   định hướng sản phẩm và hệ thống thiết k
 | 1 – Nền tảng | Database, khung backend, danh mục, đăng nhập, API nhập hàng + lõi kho | [v0.1.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.1.0) |
 | 2 – Nhập và bán | Bán hàng FEFO + VietQR, nhập hàng, hóa đơn, tồn kho + thẻ kho, giao diện | [v0.2.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.2.0) |
 | 3 – Giữ dữ liệu đúng | Màn hình hạn dùng, xuất hủy, kiểm kê và duyệt chênh lệch | Đã phát hành [v0.3.0](https://github.com/lhknguyen15/FoMart/releases/tag/v0.3.0) |
-| 4 – Báo cáo và đặt hàng | Tổng quan, doanh thu, lãi gộp, bán chạy, tồn lâu, giá trị tồn, tổn thất, tỷ lệ ghi nhận và đặt hàng | Đã merge 8 phần báo cáo đến #35, còn [giới hạn nghiệm thu UI](docs/recording-rate-test-results.md). [Gợi ý đặt hàng](docs/order-suggestions-test-plan.md) chờ duyệt kế hoạch kiểm thử. Chưa phát hành giai đoạn 4. |
+| 4 – Báo cáo và đặt hàng | Tổng quan, doanh thu, lãi gộp, bán chạy, tồn lâu, giá trị tồn, tổn thất, tỷ lệ ghi nhận và đặt hàng | Đã merge 8 phần báo cáo đến #35, còn [giới hạn nghiệm thu UI](docs/recording-rate-test-results.md). [Gợi ý đặt hàng](docs/order-suggestions-test-results.md) đã chạy RED trước triển khai. Chưa phát hành giai đoạn 4. |
 | 5 – Minimart | Chuyển kho nhiều vị trí, cập nhật thời gian thực (SignalR), tự xác nhận chuyển khoản (SePay) | |
 | 6 – Hoàn thiện | Bán ngoại tuyến (PWA, IndexedDB), xuất Excel, chạy thử tại tiệm thật | |
 

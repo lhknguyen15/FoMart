@@ -205,3 +205,9 @@ Nhánh `fix/receipt-location-and-codes`. UC-04 bước 1, UC-06 (hiển thị h�
 Nhánh `docs/order-suggestions-test-plan` từ develop `8915697` sau PR #34 và #35. UC-03 bước 1–2, SC-09, BR-01/02/09/17. Thêm [kế hoạch](../order-suggestions-test-plan.md), sửa README.md, CLAUDE.md, docs/module-workflows.md và ghi chú này. Không thêm thư mục hoặc xóa file.
 
 Đề xuất lọc dưới ngưỡng như Catalog, tính từ lượng bán 14 ngày và tồn có dấu, làm tròn một lần theo đơn vị nhập. Giữ dòng thiếu cấu hình để chủ tiệm xử lý. Chờ duyệt OS-D1…D5, F1, hợp đồng đọc, wireframe, 28 ca nghiệp vụ/API và 16 ca UI/E2E. Chưa chạy test tính năng, chưa sửa ứng dụng hoặc database. Sau duyệt mới khóa commit, viết test và ghi nhận red. Tạo phiếu và nhận theo phiếu thuộc các bước sau. Người dùng tự merge.
+
+### 12/12/2026 – RED cho Gợi ý đặt hàng
+
+PR #36 đã merge. Người dùng yêu cầu thực hiện bước test trước code trên kế hoạch 8438dcf. Nhánh `feature/order-suggestions`, UC-03, SC-09 và BR-17. Thêm OrderSuggestionsFixture.cs và OrderSuggestionsTests.cs trong backend/FoMart.Tests, frontend/tests/order-suggestions.component.test.tsx, [ADR-0008](../adr/0008-order-suggestions.md) và [kết quả, lệnh chạy và giới hạn](../order-suggestions-test-results.md). Cập nhật spec, module-workflows, README, CLAUDE và ghi chú này. Không tạo thư mục hoặc xóa file.
+
+Commit 5772d48 và 7c66fd8, cô lập A07 theo ID. Backend 35 lỗi do thiếu endpoint/quy tắc, 3 ca qua. Frontend 19 lỗi thiếu route/liên kết, 3 ca qua. Chưa triển khai, chưa nghiệm thu trên trình duyệt. Bước sau triển khai theo expected đã khóa rồi chạy GREEN và hồi quy.
