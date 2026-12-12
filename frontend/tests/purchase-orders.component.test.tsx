@@ -58,7 +58,7 @@ const write = vi.fn<(value: string) => Promise<void>>()
 const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
 const fetchApi = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()
 let items = f1
-let saved: typeof detail | null
+let saved: (Omit<typeof detail, 'message'> & { message: string | null }) | null
 let orders: typeof detail[]
 let client: QueryClient
 let memory: ReturnType<typeof createMemoryRouter> | undefined
@@ -70,6 +70,7 @@ async function serve(url: string, init?: RequestInit) {
   if (pathname === api + '/suggestions') return response({ ...paged(items), from: '2026-11-29', to: '2026-12-12',
     updatedAt: detail.createdAt, coverDays: 7, suggestedCount: items.length })
   if (pathname === api && init?.method === 'POST') return submit(JSON.parse(String(init.body)))
+  if (pathname === '/api/auth/refresh') return response({ ...session, accessToken: 'refreshed', refreshToken: 'rotated' })
   if (pathname === api) return response(paged(orders.filter(o =>
     (!searchParams.has('status') || o.status === searchParams.get('status')) &&
     (!searchParams.has('supplierId') || o.supplierId === Number(searchParams.get('supplierId'))))))
@@ -270,6 +271,36 @@ it('U14 double confirmation produces one pending POST', async () => {
   fireEvent.click(confirm)
   await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
 })
+it('U14 auth refresh preserves the order key and all fields', async () => {
+  submit.mockResolvedValueOnce(response(null, 401, 'Phiên hết hạn'))
+  fireEvent.click(await preview())
+  await waitFor(() => expect(submit).toHaveBeenCalledTimes(2))
+  expect(fetchApi.mock.calls.filter(([url]) => url === '/api/auth/refresh')).toHaveLength(1)
+  expect(submit.mock.calls[0][0]).toHaveProperty('requestId', expect.any(String))
+  expect(submit.mock.calls[1][0]).toEqual(submit.mock.calls[0][0])
+})
+it('U15 unresolved confirmation is cleared on account switch, without persisting credentials', async () => {
+  saved = null
+  submit.mockRejectedValueOnce(new TypeError('Offline'))
+  fireEvent.click(await preview())
+  await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
+  const key = (submit.mock.calls[0][0] as { requestId: string }).requestId
+  await waitFor(() => expect(JSON.stringify(sessionStorage)).toContain(key))
+  expect(JSON.stringify(sessionStorage)).not.toMatch(/accessToken|refreshToken/)
+  act(() => useAuthStore.setState({ session: { ...session, user: { ...session.user, id: 2, role: 'staff' } } }))
+  await waitFor(() => expect(JSON.stringify(sessionStorage)).not.toContain(key))
+  expect(body()).not.toContain('Nước cam')
+})
+it('U16 unavailable session storage requires a warning before submitting', async () => {
+  const original = Storage.prototype.setItem
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+    if (this === sessionStorage) throw new DOMException('Blocked', 'SecurityError')
+    original.call(this, key, value)
+  })
+  fireEvent.click(await preview())
+  await waitFor(() => expect(body()).toMatch(/không thể lưu|không lưu được/i))
+  expect(submit).not.toHaveBeenCalled()
+})
 it('U15 lost response and same-tab reload recover by requestId without another POST', async () => {
   submit.mockRejectedValueOnce(new TypeError('connection reset'))
   saved = null
@@ -334,7 +365,7 @@ it('U19 filters and page survive a deep link', async () => {
 })
 it.each([['ordered', false, 'Đã đặt'], ['cancelled', true, 'Đã hủy'], ['partial', true, 'Nhận một phần'],
   ['received', true, 'Đã nhận đủ']] as const)('U20 %s does not expose invalid actions', async (status, hasSnapshot, label) => {
-  saved = { ...detail, status, hasSnapshot, message: hasSnapshot && status !== 'cancelled' ? message : null } as typeof detail
+  saved = { ...detail, status, hasSnapshot, message: hasSnapshot && status !== 'cancelled' ? message : null }
   mount(root + '/7')
   await waitFor(() => expect(body()).toContain(label))
   if (!saved.message) expect(screen.queryByRole('button', { name: 'Sao chép tin nhắn' })).toBeNull()
