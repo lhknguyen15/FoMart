@@ -2,6 +2,17 @@ namespace FoMart.Application.DTO.Purchasing;
 
 public static class PurchasingResponseMessageDTO
 {
+    public const string OrdersLoaded = "Đã tải phiếu đặt hàng.";
+    public const string OrderCreated = "Đã tạo phiếu đặt hàng.";
+    public const string OrderNotFound = "Không tìm thấy phiếu đặt hàng.";
+    public const string InvalidOrderFilter = "Bộ lọc phiếu đặt hàng không hợp lệ.";
+    public const string InvalidOrder = "Kiểm tra mã yêu cầu, nhà cung cấp, số dòng (1–100) và ghi chú (tối đa 500 ký tự).";
+    public const string InvalidOrderProduct = "Sản phẩm không hợp lệ, đã ngừng dùng hoặc bị trùng.";
+    public const string InvalidOrderUnit = "Đơn vị hoặc quy cách không còn hợp lệ. Kiểm tra lại sản phẩm.";
+    public const string InvalidOrderQty = "Số lượng phải là số nguyên dương và không vượt giới hạn sau quy đổi.";
+    public const string InvalidOrderSupplier = "Nhà cung cấp không tồn tại hoặc đã ngừng hoạt động.";
+    public const string OrderKeyConflict = "Mã yêu cầu đã dùng cho phiếu khác. Kiểm tra danh sách phiếu đặt.";
+
     public const string InvalidSuggestionPage = "Số trang phải là số nguyên dương.";
     public const string SuggestionsLoaded = "Đã tải gợi ý đặt hàng.";
 
