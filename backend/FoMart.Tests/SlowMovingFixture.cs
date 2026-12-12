@@ -26,6 +26,7 @@ public sealed class SlowMovingFixture : IAsyncLifetime
     public ReportTestClock Clock { get; } = new();
     private WebApplicationFactory<ReportController>? app;
     private HttpClient client = null!;
+    internal HttpClient TestClient => client;
     public Dictionary<string, int> Products { get; } = [];
     public Dictionary<string, int> Units { get; } = [];
 
