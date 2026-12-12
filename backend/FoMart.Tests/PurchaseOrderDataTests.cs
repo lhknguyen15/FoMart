@@ -147,11 +147,11 @@ public sealed partial class PurchaseOrderTests
                 """));
         }
         var first=await f.Post(f.F1());
-        var second=await f.Post(f.F2());
+        var otherOrder=await f.Legacy(f.Four,f.Other,f.Binh);
         var error=await Assert.ThrowsAsync<SqlException>(()=>f.Db.SqlAsync($"""
             DECLARE @table nvarchar(300)=(SELECT TOP(1) QUOTENAME(OBJECT_SCHEMA_NAME(parent_object_id))+'.'+QUOTENAME(OBJECT_NAME(parent_object_id))
               FROM sys.foreign_keys WHERE referenced_object_id=OBJECT_ID('purchasing.purchase_order_lines'));
-            DECLARE @sql nvarchar(max)=N'UPDATE '+@table+N' SET purchase_order_id={second["id"]}
+            DECLARE @sql nvarchar(max)=N'UPDATE '+@table+N' SET purchase_order_id={otherOrder}
               WHERE purchase_order_line_id={First(first)["id"]}';
             BEGIN TRANSACTION;
             EXEC sp_executesql @sql;
@@ -165,8 +165,10 @@ public sealed partial class PurchaseOrderTests
         var before=await f.Orders();
         int order=await f.Legacy(f.Four,f.Other,f.Binh);
         var data=await f.Seed.Read();
+        // Sản phẩm riêng ngoài F1 và ngoài ngưỡng gợi ý, tránh phụ thuộc thứ tự xUnit.
+        var receiptUnit=await f.Unit(f.Db.Products["A"],1);
         var receipt=await f.Db.SendAsync("/api/goods-receipts",HttpMethod.Post,
-            new { locationId=1,lines=new[]{new {unitId=f.Seed.Host.Units["C"],qty=2,unitPrice=500}} },201);
+            new { locationId=1,lines=new[]{new {unitId=receiptUnit,qty=2,unitPrice=500}} },201);
         await f.Db.SendAsync($"/api/goods-receipts/{receipt!["id"]}/complete",HttpMethod.Post,new { confirmExpiryWarning=true });
         Assert.Equal(before+1,await f.Orders());
         Assert.Equal(1,await f.Number($"""

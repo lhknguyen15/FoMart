@@ -144,7 +144,7 @@ public sealed partial class PurchaseOrderTests(PurchaseOrderFixture f) : IClassF
                 SELECT id,N'lon',1,1,1,1 FROM catalog.products WHERE id>{start};
                 """);
             var rows=JsonNode.Parse(await f.Seed.Scalar($"""
-                SELECT product_id,id FROM catalog.product_units WHERE product_id>{start} ORDER BY id FOR JSON PATH
+                SELECT (SELECT product_id,id FROM catalog.product_units WHERE product_id>{start} ORDER BY id FOR JSON PATH)
                 """))!.AsArray();
             Assert.Equal(count,rows.Count);
             foreach (var row in rows) lines.Add(Line(N(row!,"product_id"),N(row!,"id"),1,1));
