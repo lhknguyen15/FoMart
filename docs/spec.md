@@ -154,8 +154,8 @@ Bán hàng luôn trừ ở kệ bán; tiệm chỉ có một vị trí thì kho 
 
 **Luồng chính**
 
-1. Hệ thống liệt kê sản phẩm có tổng tồn (mọi vị trí) dưới mức tối thiểu, nhóm theo nhà cung cấp mặc định.
-2. Mỗi dòng hiện: tồn hiện tại, lượng bán trung bình mỗi ngày, số ngày còn đủ bán, số lượng gợi ý (công thức ở BR-17).
+1. Hệ thống liệt kê sản phẩm đang hoạt động có mức tối thiểu dương và tổng tồn mọi vị trí dưới mức này. Nhóm theo nhà cung cấp mặc định, đưa hàng thiếu nhà cung cấp hợp lệ vào nhóm cần chọn.
+2. Mỗi dòng hiện tồn hiện tại, lượng bán trung bình mỗi ngày, số ngày còn đủ bán và số lượng gợi ý theo BR-17. Giữ dòng chưa cần đặt hoặc thiếu đơn vị và giải thích lý do theo [ADR-0008](adr/0008-order-suggestions.md).
 3. Chủ tiệm sửa số lượng, bỏ dòng, thêm sản phẩm khác.
 4. Chủ tiệm tạo phiếu đặt hàng cho từng nhà cung cấp.
 5. Hệ thống tạo nội dung tin nhắn (danh sách hàng và số lượng) để chủ tiệm sao chép gửi qua Zalo hoặc gọi điện.

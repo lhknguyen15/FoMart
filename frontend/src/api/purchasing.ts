@@ -1,6 +1,44 @@
 import { request } from './client'
 import type { PagedResult } from './types'
 
+export interface OrderSuggestion {
+  productId: number
+  productName: string
+  supplierId: number | null
+  supplierName: string | null
+  supplierStatus: 'active' | 'missing' | 'inactive'
+  minStock: number
+  stock: string
+  needsCount: boolean
+  baseUnitName: string | null
+  soldBaseQty: string
+  dailyAverage: string
+  daysLeft: string | null
+  unitId: number | null
+  unitName: string | null
+  factor: number | null
+  unitSource: 'default' | 'base' | 'missing'
+  suggestedQty: string | null
+  status: 'suggested' | 'not_needed' | 'missing_unit'
+}
+
+export interface OrderSuggestions {
+  from: string
+  to: string
+  updatedAt: string
+  coverDays: number
+  page: number
+  pageSize: number
+  totalCount: number
+  suggestedCount: number
+  items: OrderSuggestion[]
+}
+
+export async function getOrderSuggestions(page: number, signal: AbortSignal) {
+  const result = await request<OrderSuggestions>(`/api/purchase-orders/suggestions?page=${page}`, { signal })
+  return result.dataResponse
+}
+
 // Application/DTO/Purchasing/GoodsReceiptModels.cs
 
 export type GoodsReceiptStatus = 'draft' | 'completed' | 'cancelled'

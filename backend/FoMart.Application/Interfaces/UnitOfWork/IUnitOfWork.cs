@@ -19,6 +19,7 @@ public interface IUnitOfWork
     ILocationRepository LocationRepository { get; }
 
     IGoodsReceiptRepository GoodsReceiptRepository { get; }
+    IOrderSuggestionRepository OrderSuggestionRepository { get; }
 
     IStockRepository StockRepository { get; }
 

@@ -110,6 +110,7 @@ try
     builder.Services.AddScoped<SupplierService>();
     builder.Services.AddScoped<LocationService>();
     builder.Services.AddScoped<GoodsReceiptService>();
+    builder.Services.AddScoped<OrderSuggestionService>();
     builder.Services.AddScoped<DisposalService>();
     builder.Services.AddScoped<StockCountService>();
     builder.Services.AddScoped<ReportService>();

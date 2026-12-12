@@ -15,6 +15,7 @@ public sealed class UnitOfWork(FoMartDbContext dbContext) : IUnitOfWork
     private ISupplierRepository? _supplierRepository;
     private ILocationRepository? _locationRepository;
     private IGoodsReceiptRepository? _goodsReceiptRepository;
+    private IOrderSuggestionRepository? _orderSuggestionRepository;
     private IStockRepository? _stockRepository;
     private ISaleRepository? _saleRepository;
     private IDisposalRepository? _disposalRepository;
@@ -34,6 +35,7 @@ public sealed class UnitOfWork(FoMartDbContext dbContext) : IUnitOfWork
     public ILocationRepository LocationRepository => _locationRepository ??= new LocationRepository(dbContext);
 
     public IGoodsReceiptRepository GoodsReceiptRepository => _goodsReceiptRepository ??= new GoodsReceiptRepository(dbContext);
+    public IOrderSuggestionRepository OrderSuggestionRepository => _orderSuggestionRepository ??= new OrderSuggestionRepository(dbContext);
 
     public IStockRepository StockRepository => _stockRepository ??= new StockRepository(dbContext);
 

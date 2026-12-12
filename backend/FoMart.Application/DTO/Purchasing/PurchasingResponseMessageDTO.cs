@@ -2,6 +2,9 @@ namespace FoMart.Application.DTO.Purchasing;
 
 public static class PurchasingResponseMessageDTO
 {
+    public const string InvalidSuggestionPage = "Số trang phải là số nguyên dương.";
+    public const string SuggestionsLoaded = "Đã tải gợi ý đặt hàng.";
+
     // Phiếu nhập
     public const string SearchReceiptsSuccess = "Lấy danh sách phiếu nhập thành công.";
     public const string GetReceiptSuccess = "Lấy phiếu nhập thành công.";
