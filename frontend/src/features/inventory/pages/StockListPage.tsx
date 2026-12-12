@@ -1,6 +1,7 @@
 import { CalendarXIcon, CaretRightIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { useAuthStore } from '../../../stores/useAuthStore'
 import type { ProductListItemResponse, ProductStockFilter } from '../../../api/catalog'
 import { ChoiceChips, type Choice } from '../../../components/ui/ChoiceChips'
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable'
@@ -34,6 +35,7 @@ const columns: DataColumn<ProductListItemResponse>[] = [
 
 // Tồn kho (UC-10, SC-06/07): danh sách sản phẩm và tổng tồn, lọc sắp hết / tồn âm / cần kiểm kê; chạm để xem lô và thẻ kho.
 export function StockListPage() {
+  const owner = useAuthStore(state => state.session?.user.role === 'owner')
   const [keyword, setKeyword] = useState('')
   const [params, setParams] = useSearchParams()
   const filter = filterChoices.find(choice => choice.value === params.get('stockFilter'))?.value ?? ''
@@ -55,6 +57,7 @@ export function StockListPage() {
         <h1 className="text-2xl font-bold">Tồn kho</h1>
         {/* Trên điện thoại các màn hình phụ (Hạn dùng, Xuất hủy) vào từ đây; trên máy tính có thêm ở menu bên. */}
         <span className="flex flex-wrap gap-x-4 text-sm font-semibold">
+          {owner && <Link to="/dat-hang/goi-y" className="flex min-h-12 items-center text-brand-700 underline-offset-4 hover:underline">Gợi ý đặt hàng</Link>}
           <Link to="/kiem-ke" className="flex min-h-11 items-center text-brand-700 underline-offset-4 hover:underline">Kiểm kê</Link>
           <Link to="/han-dung" className="flex min-h-11 items-center text-brand-700 underline-offset-4 hover:underline">
             Hạn dùng
