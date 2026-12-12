@@ -69,8 +69,9 @@ public sealed class OrderSuggestionFlowTests(OrderSuggestionsFixture f, ITestOut
                 SELECT id,N'lon',1,1000,1,1 FROM catalog.products WHERE id>@first;
             SELECT ROW_NUMBER() OVER(ORDER BY id) AS n,id,product_id INTO #units
                 FROM catalog.product_units WHERE product_id>@first;
-            INSERT sales.sales(id,status,payment_method,location_id,total,created_by,created_at,paid_at)
-                SELECT saleId,'paid','cash',1,1000,{f.Db.OwnerId},t.atUtc,t.atUtc FROM #events
+            -- Mã riêng của fixture để không cấp 14.000 số chứng từ NO CACHE khi dựng dữ liệu đọc.
+            INSERT sales.sales(id,code,status,payment_method,location_id,total,created_by,created_at,paid_at)
+                SELECT saleId,CONCAT('NF',n),'paid','cash',1,1000,{f.Db.OwnerId},t.atUtc,t.atUtc FROM #events
                 CROSS APPLY (SELECT DATEADD(day,(n-1)/1000,CAST('2026-11-29T01:00:00' AS datetime2)) AS atUtc) t;
             INSERT sales.sale_lines(sale_id,line_no,product_id,unit_id,name_snapshot,qty,unit_price,line_total,base_qty)
                 SELECT e.saleId,1,u.product_id,u.id,N'NFR',1,1000,1000,1
