@@ -1,6 +1,61 @@
 import { request } from './client'
 import type { PagedResult } from './types'
 
+export type PurchaseStatus = 'ordered' | 'partial' | 'received' | 'cancelled'
+export interface OrderInput {
+  productId: number
+  unitId: number
+  factor: number
+  qty: number
+}
+export interface OrderRequest {
+  requestId: string
+  supplierId: number
+  note: string | null
+  lines: OrderInput[]
+}
+export interface OrderSummary {
+  id: number
+  code: string
+  supplierId: number
+  supplierName: string
+  createdAt: string
+  status: PurchaseStatus
+  lineCount: number
+}
+export interface OrderDetail extends OrderSummary {
+  createdBy: number
+  note: string | null
+  hasSnapshot: boolean
+  message: string | null
+  lines: (OrderInput & {
+    id: number
+    lineNo: number
+    productName: string
+    unitName: string
+    baseUnitName: string | null
+    baseQty: number
+    receivedQty: number
+  })[]
+}
+
+const orderUrl = '/api/purchase-orders'
+export async function listOrders(page: number, supplier: string, status: string, signal: AbortSignal) {
+  const params = new URLSearchParams({ page: String(page) })
+  if (supplier) params.set('supplierId', supplier)
+  if (status) params.set('status', status)
+  return (await request<PagedResult<OrderSummary>>(orderUrl + '?' + params, { signal })).dataResponse
+}
+export async function getOrder(id: number, signal: AbortSignal) {
+  return (await request<OrderDetail>(orderUrl + '/' + id, { signal })).dataResponse
+}
+export async function lookupOrder(key: string, signal: AbortSignal) {
+  return (await request<OrderDetail>(orderUrl + '/requests/' + encodeURIComponent(key), { signal })).dataResponse
+}
+export async function confirmOrder(body: OrderRequest) {
+  return (await request<OrderDetail>(orderUrl, { method: 'POST', body })).dataResponse
+}
+
 export interface OrderSuggestion {
   productId: number
   productName: string

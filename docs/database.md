@@ -372,3 +372,9 @@ Duyệt mọi dòng diff âm chụp primary allocation trước cân bằng lô,
 - EF value converter trong `FoMartDbContext.Custom.cs` gắn lại `DateTimeKind.Utc` khi đọc mọi `DateTime`/nullable từ `DATETIME2`, gồm projection DTO. JSON có `Z`; `DateOnly` không thay đổi. Không sửa file scaffold.
 - Collation cả database là `Latin1_General_100_CI_AI`. Bảng `#temp` khai báo cột chuỗi bằng `COLLATE DATABASE_DEFAULT`.
 - Tên ràng buộc: `PK_`, `FK_`, `UQ_`, `UX_` (unique index), `IX_`, `CK_`, `DF_`, `TR_`, `v_` (view).
+
+### V006 · Chốt phiếu đặt hàng
+
+Áp dụng trước API đặt hàng theo [ADR-0009](adr/0009-purchase-order-confirmation.md). `purchasing.purchase_order_snapshots` lưu tên nhà cung cấp và request_id duy nhất. `purchasing.purchase_order_line_snapshots` lưu vị trí, tên hàng, đơn vị, đơn vị cơ sở và hệ số. FK ghép bảo đảm dòng thuộc đúng phiếu. Quyền của fomart_app trên hai bảng chỉ gồm SELECT và INSERT. Trigger catalog.TR_product_units_lock_factor bảo vệ quy cách đã dùng trên phiếu.
+
+Không điền lịch sử từ tên hiện tại và không sửa V001–V005. Phiếu cũ vẫn xem được, không có tin nhắn gốc. [Kiểm thử nâng cấp, chạy lại và quyền](purchase-orders-test-results.md) chỉ dùng Testcontainers. Chưa áp dụng trên FoMart thật.

@@ -21,6 +21,7 @@ public sealed partial class ApiExceptionHandler(ILogger<ApiExceptionHandler> log
             (_, 2601 or 2627) => (409, "Dữ liệu bị trùng (ví dụ mã vạch đã thuộc sản phẩm khác)."),
             (_, 547) => (409, "Dữ liệu vi phạm ràng buộc."),
             (_, 1205) => (409, "Hệ thống đang bận, vui lòng thử lại."),
+            (_, 50003) => (503, "Phiếu đang được xử lý. Vui lòng kiểm tra lại cùng mã yêu cầu."),
             (_, 50001) => (409, "Sổ kho chỉ được thêm, không được sửa hoặc xóa (BR-03)."),
             (_, 50002) => (409, "Không sửa được hệ số quy đổi khi đã có giao dịch. Hãy tạo đơn vị mới (BR-12)."),
             (BadHttpRequestException bad, _) => (bad.StatusCode, "Yêu cầu không hợp lệ."),

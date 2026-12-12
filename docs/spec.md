@@ -162,6 +162,8 @@ Bán hàng luôn trừ ở kệ bán; tiệm chỉ có một vị trí thì kho 
 
 **Kết quả:** phiếu đặt hàng ở trạng thái “Đã đặt”. Phiếu không làm thay đổi tồn kho.
 
+**Quy tắc xác nhận** theo [ADR-0009](adr/0009-purchase-order-confirmation.md). Mỗi phiếu có một nhà cung cấp, từ 1 đến 100 mặt hàng khác nhau. Đổi quy cách phải nhập lại số lượng. Khi mất phản hồi, thử lại cùng yêu cầu phải tìm đúng phiếu đã tạo. Chủ tiệm vẫn có thể chủ động lập phiếu mới cùng nội dung. Tin nhắn dùng tên và quy cách tại lúc đặt, chỉ được sao chép khi người dùng chọn và không bao gồm ghi chú nội bộ.
+
 ### UC-04. Nhập hàng
 
 **Tác nhân:** chủ tiệm hoặc nhân viên. **Kích hoạt:** nhà cung cấp giao hàng.

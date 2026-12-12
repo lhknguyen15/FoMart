@@ -230,3 +230,32 @@ Review độc lập trên source, đã sửa mất focus khi chuyển trang, tru
 Gợi ý đặt hàng đã merge qua PR #37 tại `c8c28ed`. Các ca trình duyệt chưa nghiệm thu vẫn giữ nguyên. Nhánh `docs/purchase-orders-test-plan` thêm [kế hoạch UC-03 bước 3–5, SC-09](../purchase-orders-test-plan.md), cập nhật README.md, CLAUDE.md, docs/module-workflows.md và ghi chú này. Không thêm thư mục hoặc xóa file.
 
 Đề xuất PO-D1…D6 gồm một NCC mỗi phiếu, sửa số lượng và quy cách, thêm/bỏ hàng, chốt ordered, thử lại an toàn và sao chép tin. V006 dự kiến lưu khóa yêu cầu và dữ liệu lúc chốt, đồng bộ trigger khóa hệ số với Catalog. Chờ duyệt 34 ca backend và 24 ca UI/E2E, F1–F4, API và phác thảo. Chưa viết test thực thi, sửa mã nguồn hoặc chạy migration. Nhận theo phiếu thuộc bước sau.
+
+### 12/12/2026 – RED cho phiếu đặt hàng
+
+Nhánh `feature/purchase-orders` từ PR #38, mốc kế hoạch 63c19d5. UC-03 bước 3–5, SC-09, BR-02/03/09/10/12. Test 1037fb1, 851f02d, c737614, 2368ce3 và 8f92be4. [Kết quả, lệnh chạy và hạn chế](../purchase-orders-test-results.md). Backend 5 qua, 70 lỗi thiếu API, 3 lỗi DB tách riêng. Frontend 40 lỗi thiếu route hoặc thao tác. Nhận diện 7 kịch bản trình duyệt, chưa chạy.
+
+| Phạm vi | Thêm | Sửa |
+|---|---|---|
+| backend/FoMart.Tests | PurchaseOrderFixture.cs, PurchaseOrderTests.cs, PurchaseOrderDataTests.cs, PurchaseOrderReviewHost.cs | SlowMovingFixture.cs cho phép test dùng HttpClient có đồng hồ cố định |
+| frontend/tests | purchase-orders.component.test.tsx, purchase-orders.spec.ts | — |
+| Tài liệu | docs/adr/0009-purchase-order-confirmation.md, docs/purchase-orders-test-results.md | README.md, CLAUDE.md, docs/spec.md, docs/module-workflows.md, ghi chú này |
+
+Đã sửa cách đọc JSON dài và cô lập sản phẩm nhập trực tiếp khỏi dữ liệu F1. Không đổi expected, không thêm thư mục, không xóa file, chưa triển khai hoặc áp dụng V006.
+
+### 12/12/2026 · Lập và xem lại phiếu đặt hàng UC-03 bước 3–5
+
+Nhánh feature/purchase-orders. Backend 25a4d78, giao diện fcd6656, bổ sung kiểm thử 2043130. [Bằng chứng RED và GREEN](../purchase-orders-test-results.md). V006 chỉ chạy trên Testcontainers. Chủ tiệm tự gửi tin. Phiếu không thay đổi tồn, nhập theo phiếu thuộc UC-04.
+
+| Phạm vi | Thêm | Sửa |
+|---|---|---|
+| database/migrations | V006__purchase_order_snapshots.sql | — |
+| backend/FoMart.Domain/Rules | PurchaseOrderRules.cs | — |
+| backend/FoMart.Application | DTO/Purchasing/PurchaseOrderModels.cs, Interfaces/Repositories/IPurchaseOrderRepository.cs, Services/Purchasing/PurchaseOrderService.cs | DTO/Purchasing/PurchasingResponseMessageDTO.cs, Interfaces/UnitOfWork/IUnitOfWork.cs |
+| backend/FoMart.Infrastructure | Repositories/PurchaseOrderRepository.cs | UnitOfWork/UnitOfWork.cs |
+| backend/FoMart.Api | — | Controllers/Purchasing/PurchaseOrderController.cs, Middleware/ApiExceptionHandler.cs, Program.cs |
+| backend/FoMart.Tests | PurchaseOrderConcurrencyTests.cs, PurchaseOrderMigrationTests.cs | — |
+| frontend/src | features/purchasing/hooks/useConfirmation.ts, usePurchaseOrders.ts và features/purchasing/pages/CreatePurchaseOrderPage.tsx, PurchaseOrderPage.tsx, PurchaseOrdersPage.tsx | api/purchasing.ts, app/router.tsx, features/purchasing/pages/OrderSuggestionsPage.tsx |
+| Tài liệu | — | README.md, CLAUDE.md, docs/database.md, docs/module-workflows.md, docs/adr/0009-purchase-order-confirmation.md, docs/purchase-orders-test-results.md, ghi chú này |
+
+Impeccable Operate, critique/audit/polish qua mã nguồn. Bổ sung xem và bỏ các lựa chọn ngoài trang, thông báo khi danh mục chưa hợp lệ, đưa focus về dòng lỗi. Tách tra cứu khỏi thử gửi lại cùng khóa. Reviewer độc lập kết luận ship cho đúng ba sửa đổi này tại fcd6656. Không có ảnh chụp hoặc nghiệm thu trình duyệt. Giữ PR ở Draft cho chủ dự án xem xét. Không thêm thư mục nguồn hoặc xóa file.
