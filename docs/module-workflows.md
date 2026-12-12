@@ -6,7 +6,7 @@ Từ 01/12/2026, module mới phải được duyệt test case/fixture/expected
 
 **Gợi ý đặt hàng** theo UC-03 bước 1–2, SC-09 và BR-17. Đã merge [kế hoạch](order-suggestions-test-plan.md) qua PR #36 và triển khai qua PR #37 tại `c8c28ed`. Chủ tiệm xem `/dat-hang/goi-y` qua `GET /api/purchase-orders/suggestions`. Xem [ADR-0008](adr/0008-order-suggestions.md) và [kết quả cùng giới hạn nghiệm thu trình duyệt](order-suggestions-test-results.md).
 
-**Lập phiếu đặt hàng** theo UC-03 bước 3–5 đã merge [kế hoạch 63c19d5](purchase-orders-test-plan.md) qua PR #38 tại `7222908`. Xem [quy tắc xác nhận](adr/0009-purchase-order-confirmation.md) và [kết quả RED trước triển khai](purchase-orders-test-results.md). Chưa triển khai tính năng hoặc V006. Nhận theo phiếu và đối chiếu thuộc UC-04 tiếp theo.
+**Lập phiếu đặt hàng** theo UC-03 bước 3–5 đã merge [kế hoạch 63c19d5](purchase-orders-test-plan.md) qua PR #38 tại `7222908`. Xem [quy tắc xác nhận](adr/0009-purchase-order-confirmation.md) và [kết quả RED và GREEN](purchase-orders-test-results.md). Nhánh feature/purchase-orders có danh sách /dat-hang, lập phiếu /dat-hang/tao và chi tiết /dat-hang/:id. Xác nhận một nhà cung cấp mỗi lần, tra cứu khi mất phản hồi và chỉ chép tin khi chủ tiệm yêu cầu. Cần V006 trước khi chạy API mới. Chưa áp dụng vào FoMart thật hoặc nghiệm thu trình duyệt. Nhận theo phiếu và đối chiếu thuộc UC-04 tiếp theo.
 
 ## Luồng hàng tổng quát
 

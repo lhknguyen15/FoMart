@@ -1,6 +1,6 @@
 # ADR-0009 · Xác nhận phiếu đặt hàng khi có thể mất phản hồi
 
-12/12/2026 · UC-03 bước 3–5, SC-09, BR-02/03/09/10/12, NFR-08/10. Căn cứ [kế hoạch 63c19d5](../purchase-orders-test-plan.md), PR #38 đã merge. Đã chốt thiết kế, chưa triển khai V006.
+12/12/2026 · UC-03 bước 3–5, SC-09, BR-02/03/09/10/12, NFR-08/10. Căn cứ [kế hoạch 63c19d5](../purchase-orders-test-plan.md), PR #38 đã merge. Đã triển khai V006 và kiểm chứng trên SQL Server thử nghiệm.
 
 ## Bối cảnh
 
@@ -16,6 +16,6 @@ Chủ tiệm có thể chủ động đặt thêm đúng mặt hàng vừa đặ
 
 ## Hệ quả
 
-V006 dự kiến cần hai bảng dữ liệu chốt theo phiếu và dòng, ràng buộc chống ghép chéo, khóa requestId duy nhất và quyền chỉ đọc/thêm cho ứng dụng trên hai bảng. Đồng bộ trigger khóa hệ số với kiểm tra hiện có trong Catalog. Không sửa V001–V005 hoặc tự dựng lại lịch sử. Cần kiểm tra nâng cấp trên bản V005 có dữ liệu, quyền ứng dụng và chạy migrator lần hai trước khi áp dụng thật.
+V006 thêm hai bảng dữ liệu chốt theo phiếu và dòng, ràng buộc chống ghép chéo, khóa requestId duy nhất và quyền chỉ đọc/thêm cho ứng dụng trên hai bảng. Đồng bộ trigger khóa hệ số với kiểm tra hiện có trong Catalog. Không sửa V001–V005 hoặc tự dựng lại lịch sử. Đã kiểm tra nâng cấp từ V005 có dữ liệu, chạy lại migrator và thử quyền ứng dụng trên máy chủ tạm. Xem [kết quả kiểm thử](../purchase-orders-test-results.md).
 
 Phiếu ở trạng thái ordered, received_qty ban đầu bằng 0. Không tạo phiếu nhập, giữ chỗ, thay đổi tồn hoặc danh mục. Lập phiếu không đồng nghĩa giao hàng. Nhận theo phiếu thuộc UC-04.
