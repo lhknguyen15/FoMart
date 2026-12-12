@@ -1,6 +1,7 @@
 import { ArrowClockwiseIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useEffect, useRef } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { primary, toggle, useSelection } from '../hooks/usePurchaseOrders'
 import type { OrderSuggestion, OrderSuggestions } from '../../../api/purchasing'
 import { formatDate, formatDateTime } from '../../../lib/format'
 import { useAuthStore } from '../../../stores/useAuthStore'
@@ -32,6 +33,9 @@ export function OrderSuggestionsPage() {
 
 function Suggestions({ ownerId, page, go }: { ownerId: number; page: number; go: (page: number) => void }) {
   const { data, isFetching, isPaused, isError, refetch } = useOrderSuggestions(ownerId, page)
+  const selection = useSelection(s => s.items)
+  const count = selection.length
+  const navigate = useNavigate()
   const heading = useRef<HTMLHeadingElement>(null)
   const previousPage = useRef(page)
   useEffect(() => {
@@ -49,6 +53,10 @@ function Suggestions({ ownerId, page, go }: { ownerId: number; page: number; go:
           <ArrowClockwiseIcon aria-hidden="true" size={20} weight="bold" />
           {isError && !data ? 'Thử lại' : 'Làm mới'}
         </button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Link className={button} to="/dat-hang">Phiếu đặt</Link>
+        <Link className={button} to="/dat-hang/tao">Lập thủ công</Link>
       </div>
       <p role="status" className={isFetching ? 'text-ink-muted' : 'sr-only'}>
         {isFetching ? data ? 'Đang cập nhật…' : 'Đang tải gợi ý…' : data && !isError && !isPaused ? `Đã tải trang ${page}, ${data.items.length} mặt hàng.` : ''}
@@ -83,6 +91,18 @@ function Suggestions({ ownerId, page, go }: { ownerId: number; page: number; go:
             </nav>}
           </>}
       </>}
+      {count > 0 && <div className="sticky bottom-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3 shadow-sm lg:bottom-3">
+        <details className="min-w-0 [overflow-wrap:anywhere]">
+          <summary className="min-h-12 cursor-pointer py-3 font-semibold" aria-live="polite">Đã chọn {count}/100</summary>
+          <div className="max-h-[30dvh] overflow-auto">
+            <p>Giữ lượng tại lúc chọn, kể cả khi gợi ý thay đổi.</p>
+            {selection.map(i => <button key={i.productId} className="block min-h-12 text-left text-bad" onClick={() => toggle(i)}>
+              Bỏ {i.productName} · {i.suggestedQty} {i.unitName}
+            </button>)}
+          </div>
+        </details>
+        <button className={primary} onClick={() => navigate('/dat-hang/tao', { state: { selected: true } })}>Lập phiếu</button>
+      </div>}
     </div>
   )
 }
@@ -111,10 +131,16 @@ function ProductRow({ item, coverDays }: { item: OrderSuggestion; coverDays: num
   const base = item.baseUnitName ?? 'đơn vị cơ sở'
   const pack = item.factor && item.factor > 1 ? `1 ${item.unitName} = ${integer.format(item.factor)} ${base}` : null
   const negative = BigInt(item.stock) < 0n
+  const selected = useSelection(s => s.items.some(i => i.productId === item.productId))
+  const full = useSelection(s => s.items.length >= 100)
   return (
     <li className="grid grid-cols-2 items-baseline gap-x-4 gap-y-2 border-t border-line px-4 pt-4 text-sm lg:grid-cols-5 lg:text-right">
       <div className="text-left">
         <h3 className="text-base font-semibold">{item.productName}</h3>
+        {(selected || item.status === 'suggested') && <label className="inline-flex min-h-12 cursor-pointer items-center gap-2 font-semibold text-brand-700">
+          <input type="checkbox" className="size-5 accent-brand-600" aria-label={'Chọn ' + item.productName}
+            checked={selected} disabled={full && !selected} onChange={() => toggle(item)} />Chọn
+        </label>}
         {(negative || item.needsCount) && <p className="text-warn">{negative ? 'Tồn âm · ' : ''}Cần kiểm kê</p>}
         {item.supplierStatus === 'inactive' && <p className="text-warn">Nhà cung cấp đã ngừng hoạt động</p>}
         {item.supplierStatus === 'missing' && <p className="text-warn">Chưa chọn nhà cung cấp</p>}

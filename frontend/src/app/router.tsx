@@ -18,6 +18,9 @@ export const router = createBrowserRouter([
       </RequireAuth>
     ),
     children: [
+      { path: 'dat-hang', lazy: async () => ({ Component: (await import('../features/purchasing/pages/PurchaseOrdersPage')).PurchaseOrdersPage }) },
+      { path: 'dat-hang/tao', lazy: async () => ({ Component: (await import('../features/purchasing/pages/CreatePurchaseOrderPage')).CreatePurchaseOrderPage }) },
+      { path: 'dat-hang/:id', lazy: async () => ({ Component: (await import('../features/purchasing/pages/PurchaseOrderPage')).PurchaseOrderPage }) },
       { path: 'dat-hang/goi-y', lazy: async () => ({ Component: (await import('../features/purchasing/pages/OrderSuggestionsPage')).OrderSuggestionsPage }) },
       { path: 'bao-cao/ban-chay', lazy: async () => ({ Component: (await import('../features/report/pages/BestSellersPage')).BestSellersPage }) },
       { path: 'bao-cao/ton-lau', lazy: async () => ({ Component: (await import('../features/report/pages/SlowMovingPage')).SlowMovingPage }) },
