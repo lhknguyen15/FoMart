@@ -54,6 +54,11 @@ const f3 = Array.from({ length: 26 }, (_, i) => product(201 + i, 'Hàng ' + (i +
 const response = (dataResponse: unknown, statusCode = 200, message = 'OK') =>
   Response.json({ dataResponse, statusCode, message, timestamp: detail.createdAt }, { status: statusCode })
 const submit = vi.fn<(body: unknown) => Promise<Response>>()
+function posted(index: number) {
+  const call = submit.mock.calls[index]
+  if (!call) throw new Error('Thiếu lần gửi phiếu số ' + (index + 1))
+  return call[0]
+}
 const write = vi.fn<(value: string) => Promise<void>>()
 const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
 const fetchApi = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()
@@ -111,7 +116,7 @@ afterEach(() => {
 })
 function mount(path: string) {
   const children = router.routes.find(r => r.path === '/')!.children!
-  const route = path.split('?')[0].replace(/^\//, '').replace(/\/\d+$/, '/:id')
+  const route = path.replace(/\?.*$/, '').replace(/^\//, '').replace(/\/\d+$/, '/:id')
   expect(children.some(r => r.path === route), 'Thiếu route ' + route).toBe(true)
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   memory = createMemoryRouter(router.routes, { initialEntries: [path] })
@@ -203,7 +208,7 @@ it('U06 F1 remove milk, add noodles, confirm supplier and exact payload', async 
   expect(submit).not.toHaveBeenCalled()
   await click('Xác nhận đặt hàng')
   await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
-  expect(submit.mock.calls[0][0]).toEqual({
+  expect(posted(0)).toEqual({
     requestId: expect.stringMatching(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i),
     supplierId: 10, note: 'Gọi trước khi giao',
     lines: [{ productId: 101, unitId: 1012, factor: 6, qty: 4 }, { productId: 103, unitId: 1032, factor: 30, qty: 2 }],
@@ -276,15 +281,15 @@ it('U14 auth refresh preserves the order key and all fields', async () => {
   fireEvent.click(await preview())
   await waitFor(() => expect(submit).toHaveBeenCalledTimes(2))
   expect(fetchApi.mock.calls.filter(([url]) => url === '/api/auth/refresh')).toHaveLength(1)
-  expect(submit.mock.calls[0][0]).toHaveProperty('requestId', expect.any(String))
-  expect(submit.mock.calls[1][0]).toEqual(submit.mock.calls[0][0])
+  expect(posted(0)).toHaveProperty('requestId', expect.any(String))
+  expect(posted(1)).toEqual(posted(0))
 })
 it('U15 unresolved confirmation is cleared on account switch, without persisting credentials', async () => {
   saved = null
   submit.mockRejectedValueOnce(new TypeError('Offline'))
   fireEvent.click(await preview())
   await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
-  const key = (submit.mock.calls[0][0] as { requestId: string }).requestId
+  const key = (posted(0) as { requestId: string }).requestId
   await waitFor(() => expect(JSON.stringify(sessionStorage)).toContain(key))
   expect(JSON.stringify(sessionStorage)).not.toMatch(/accessToken|refreshToken/)
   act(() => useAuthStore.setState({ session: { ...session, user: { ...session.user, id: 2, role: 'staff' } } }))
@@ -306,7 +311,7 @@ it('U15 lost response and same-tab reload recover by requestId without another P
   saved = null
   fireEvent.click(await preview())
   await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
-  const requestId = (submit.mock.calls[0][0] as { requestId: string }).requestId
+  const requestId = (posted(0) as { requestId: string }).requestId
   await waitFor(() => expect(JSON.stringify(sessionStorage)).toContain(requestId))
   unmount()
   saved = detail
@@ -321,7 +326,7 @@ it('U15 unresolved retry reuses the exact payload', async () => {
   fireEvent.click(await preview())
   await click(/Thử lại/)
   await waitFor(() => expect(submit).toHaveBeenCalledTimes(2))
-  expect(submit.mock.calls[0][0]).toEqual(submit.mock.calls[1][0])
+  expect(posted(0)).toEqual(posted(1))
 })
 it.each([400, 404, 409, 500])('U16 POST error %d never claims success', async status => {
   saved = null
