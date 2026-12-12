@@ -4,7 +4,7 @@ Từ 01/12/2026, module mới phải được duyệt test case/fixture/expected
 
 **Tiến độ ngày 12/12/2026.** Giai đoạn 4 đã merge 8 phần báo cáo vào `develop`. Tổn thất #33 tại `3d0b3ce`, V005 đã áp dụng trên FoMart ngày 09/12, không seed hoặc backfill. Tỷ lệ ghi nhận đã merge kế hoạch #34 tại `09c7e63` và triển khai #35 tại `8915697`. Kế hoạch được duyệt tại `e5c24d7`, có test riêng `37b1008` và `8e0768e` trước code. Giữ nguyên [giới hạn kiểm thử Tổn thất](loss-test-results.md) và [Tỷ lệ ghi nhận](recording-rate-test-results.md), gồm các ca trình duyệt và trợ năng chưa nghiệm thu đầy đủ.
 
-**Gợi ý đặt hàng** theo UC-03 bước 1–2, SC-09 và BR-17. Đã merge [kế hoạch](order-suggestions-test-plan.md) qua PR #36 và chạy [RED trước triển khai](order-suggestions-test-results.md). Xem [ADR-0008](adr/0008-order-suggestions.md). Sau phần gợi ý mới đến lập phiếu, sao chép tin nhắn và đối chiếu khi nhập. Ưu tiên module mới trước khi bổ sung kiểm thử module cũ.
+**Gợi ý đặt hàng** theo UC-03 bước 1–2, SC-09 và BR-17. Đã merge [kế hoạch](order-suggestions-test-plan.md) qua PR #36. Nhánh `feature/order-suggestions` đã triển khai `GET /api/purchase-orders/suggestions` và `/dat-hang/goi-y` cho chủ tiệm. Xem [ADR-0008](adr/0008-order-suggestions.md) và [kết quả cùng giới hạn nghiệm thu trình duyệt](order-suggestions-test-results.md). Bước tiếp theo là lập phiếu, sao chép tin nhắn và đối chiếu khi nhập.
 
 ## Luồng hàng tổng quát
 

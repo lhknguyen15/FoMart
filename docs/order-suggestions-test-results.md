@@ -1,5 +1,30 @@
 # Gợi ý đặt hàng · Kết quả kiểm thử
 
+## 12/12/2026 · Triển khai 69e9aab
+
+| Phạm vi | Kết quả | Cách đối chiếu |
+|---|---|---|
+| A01–A28 và đối chứng | 38/38 qua | xUnit, SQL Server tạm, JWT, đồng hồ cố định. Báo cáo order-suggestions-green.trx. |
+| U01–U12 và phần component của U14 | 25/25 qua | Vitest, route thật, HTTP giả lập. Toàn frontend 157/157, build và lint qua. |
+| U15–U16, phần API | Qua | Bán 6 lon A làm tồn 3 → −3, gợi ý 3 → 4 lốc. Hủy đưa về 3 lon và 3 lốc. Nhập trực tiếp 7 lon đưa tồn lên 10, A biến mất, còn 7 dòng và 5 gợi ý. Không tạo phiếu đặt, sổ kho khớp. |
+
+Backend chạy hai lượt riêng, 302/302 hồi quy (gồm 38 ca trên) và 2/2 bổ sung (luồng API, quy mô). Xem order-suggestions-regression.trx, order-suggestions-flow2.trx, order-suggestions-bench.trx và os-final.json tại backend/FoMart.Tests/TestResults. Các file này chỉ lưu cục bộ. Hai file cấu hình package backend và package-lock.json có thay đổi cục bộ trước khi triển khai, không thuộc PR.
+
+**Đo quy mô NFR-12** với 5.000 sản phẩm dưới ngưỡng, thêm 1.000 hóa đơn/ngày trong 14 ngày, mỗi hóa đơn một dòng. Năm yêu cầu đồng thời dùng chung quyền owner, 5 trang trả 125 ID khác nhau và cùng tổng 5.000. Thời gian hoàn tất cả nhóm là 22.936 ms khi chạy kèm các bộ khác, 3.649 ms khi chạy riêng. Mốc đầu vượt thời gian chờ 15 giây của frontend. Đây là phép đo qua test host trong máy phát triển, chưa mô phỏng 5 tài khoản độc lập hoặc tải kéo dài. Lần dựng dữ liệu đầu hết hạn SQL trước khi đo. Đã dùng mã NF riêng cho hóa đơn test thay vì cấp liên tiếp 14.000 mã thật qua sequence NO CACHE, không sửa sequence hoặc giảm số dòng.
+
+Giữ nguyên expected đã duyệt. Lượt frontend đầu 154/154 qua nhưng TypeScript báo khả năng undefined ở phần nguyên và phần tử đầu nhóm. Đã sửa cả hai. Review độc lập phát hiện thiếu cảnh báo truy vấn tạm dừng khi mất mạng, mất focus khi đổi trang và biểu tượng trùng Kiểm kê. Ba test bổ sung tại 265f0a0 tái hiện lỗi trước sửa (U04, U12 và U14). Đã kiểm lại mã nguồn sau sửa. Dùng TruckIcon riêng, giữ 4 tab điện thoại, dùng font và token hiện có.
+
+**Chưa nghiệm thu trình duyệt.** Công cụ trình duyệt và helper Windows không khởi động được (os error 3), kể cả sau khi đặt lại phiên. Chưa kiểm trực quan U13 ở 320/390/768/1024/1440 px, zoom 200%, bàn phím và trình đọc màn hình thật U14, hoặc thao tác làm mới UI cùng database U15–U16. Các ca component không chứng minh hiển thị thực, đăng nhập thật, reload hay thiết bị thật. Chưa đánh dấu hoàn tất SC-09.
+
+Chạy lại từ gốc repo với Docker Desktop, dùng database test riêng. Kiểm tra giao diện ở `/dat-hang/goi-y` bằng tài khoản chủ tiệm. Nhân viên phải nhận 403 khi gọi `GET /api/purchase-orders/suggestions?page=1`.
+
+```powershell
+dotnet test backend/FoMart.Tests --filter "Category!=Manual"
+npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run build
+npm.cmd --prefix frontend run lint
+```
+
 ## 12/12/2026 · RED trước triển khai
 
 Kế hoạch [8438dcf](order-suggestions-test-plan.md) đã merge qua #36. Nhánh `feature/order-suggestions` từ `84267e0`. Commit test `5772d48`, sau đó `7c66fd8` cô lập A07 theo ID để tránh bật lại ngưỡng của sản phẩm cũ trùng tên và bổ sung kiểm tra kiểu dữ liệu A25. Giữ nguyên expected.

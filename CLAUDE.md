@@ -277,7 +277,7 @@ Redux/Redux Toolkit, axios (đã chọn `fetch` bọc trong `api/client.ts`; n�
 - Phải trình người dùng duyệt bộ test và các quyết định còn mở trước khi implement. Chưa duyệt thì chỉ phân tích/tài liệu; không tự xem yêu cầu “thực hiện tiếp” là duyệt một bộ test chưa được trình.
 - Sau duyệt: khóa phiên bản/commit, viết test tự động lưu trong repo trước implementation, chạy red vì thiếu tính năng rồi implement và chạy green/hồi quy. Khai báo cây thư mục test trước khi tạo; không dùng script TEMP làm bộ kiểm thử bàn giao chính.
 - Không tự sửa expected để code qua; thay yêu cầu/test phải nêu lý do và được người dùng duyệt lại. Tự review code chỉ bổ sung, không thay nghiệm thu. Build/lint/source review không chứng minh UI đã đạt; case chưa chạy ghi Not run.
-- Theo `docs/dev-workflow.md`. Ngày 12/12/2026, PR #36 đã merge tại `84267e0`. Giữ các giới hạn UI trong `docs/recording-rate-test-results.md`. Gợi ý đặt hàng khóa kế hoạch `8438dcf`, test trước code `5772d48` và `7c66fd8`. Xem `docs/order-suggestions-test-results.md` và ADR-0008.
+- Theo `docs/dev-workflow.md`. Ngày 12/12/2026, PR #36 đã merge tại `84267e0`. Giữ các giới hạn UI trong `docs/recording-rate-test-results.md`. Gợi ý đặt hàng khóa kế hoạch `8438dcf`, test trước code `5772d48` và `7c66fd8`. API và UI trên `feature/order-suggestions`, chưa nghiệm thu trình duyệt. Xem `docs/order-suggestions-test-results.md` và ADR-0008. Lập phiếu đặt cần kế hoạch riêng.
 
 ## Báo cáo sau mỗi module (BẮT BUỘC)
 
