@@ -224,3 +224,9 @@ Nhánh `feature/order-suggestions` từ PR kế hoạch #36, UC-03 bước 1–2
 | Tài liệu | — | README.md, CLAUDE.md, module-workflows.md, order-suggestions-test-results.md, ghi chú này |
 
 Review độc lập trên source, đã sửa mất focus khi chuyển trang, truy vấn bị tạm dừng khi mất mạng và biểu tượng trùng. TypeScript đã kiểm lại. [Lệnh kiểm thử và bằng chứng](../order-suggestions-test-results.md). Helper browser và Windows lỗi khởi động, chưa nghiệm thu giao diện thực tế. Chưa triển khai lập phiếu, sao chép tin nhắn hoặc đối chiếu nhận hàng.
+
+### 12/12/2026 – Kế hoạch lập phiếu đặt hàng
+
+Gợi ý đặt hàng đã merge qua PR #37 tại `c8c28ed`. Các ca trình duyệt chưa nghiệm thu vẫn giữ nguyên. Nhánh `docs/purchase-orders-test-plan` thêm [kế hoạch UC-03 bước 3–5, SC-09](../purchase-orders-test-plan.md), cập nhật README.md, CLAUDE.md, docs/module-workflows.md và ghi chú này. Không thêm thư mục hoặc xóa file.
+
+Đề xuất PO-D1…D6 gồm một NCC mỗi phiếu, sửa số lượng và quy cách, thêm/bỏ hàng, chốt ordered, thử lại an toàn và sao chép tin. V006 dự kiến lưu khóa yêu cầu và dữ liệu lúc chốt, đồng bộ trigger khóa hệ số với Catalog. Chờ duyệt 34 ca backend và 24 ca UI/E2E, F1–F4, API và phác thảo. Chưa viết test thực thi, sửa mã nguồn hoặc chạy migration. Nhận theo phiếu thuộc bước sau.
