@@ -199,3 +199,9 @@ Nhánh `fix/receipt-location-and-codes`. UC-04 bước 1, UC-06 (hiển thị h�
     - **khởi động lại container SQL Server** → PN00000002 → PN00000003, HD00000001 → HD00000002; đối soát sổ kho rỗng.
   - Ảnh chụp ô "Nhận vào" ở 412px và 1280px, dòng lô trên chi tiết hóa đơn.
   - Đã áp V004 lên DB dev bằng `migrate.ps1` (sau khi sửa checksum).
+
+### 12/12/2026 – Lập kế hoạch kiểm thử Gợi ý đặt hàng
+
+Nhánh `docs/order-suggestions-test-plan` từ develop `8915697` sau PR #34 và #35. UC-03 bước 1–2, SC-09, BR-01/02/09/17. Thêm [kế hoạch](../order-suggestions-test-plan.md), sửa README.md, CLAUDE.md, docs/module-workflows.md và ghi chú này. Không thêm thư mục hoặc xóa file.
+
+Đề xuất lọc dưới ngưỡng như Catalog, tính từ lượng bán 14 ngày và tồn có dấu, làm tròn một lần theo đơn vị nhập. Giữ dòng thiếu cấu hình để chủ tiệm xử lý. Chờ duyệt OS-D1…D5, F1, hợp đồng đọc, wireframe, 28 ca nghiệp vụ/API và 16 ca UI/E2E. Chưa chạy test tính năng, chưa sửa ứng dụng hoặc database. Sau duyệt mới khóa commit, viết test và ghi nhận red. Tạo phiếu và nhận theo phiếu thuộc các bước sau. Người dùng tự merge.
