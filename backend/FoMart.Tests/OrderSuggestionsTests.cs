@@ -104,7 +104,9 @@ public sealed class OrderSuggestionsTests(OrderSuggestionsFixture f) : IClassFix
     }
     [Fact] public async Task A07_Threshold()
     {
-        var data=await Case("UPDATE catalog.products SET min_stock=1,min_shelf_stock=99 WHERE name='B'");
+        await f.F1();
+        await f.Db.SqlAsync($"UPDATE catalog.products SET min_stock=1,min_shelf_stock=99 WHERE id={f.Id("B")}");
+        var data=await f.Read();
         Assert.Equal("ACHDEFG",string.Concat(Rows(data).Select(x=>S(x!,"productName"))));
     }
     [Fact] public async Task A08_ProductStatus()=>Counts(await Case("""
@@ -266,7 +268,10 @@ public sealed class OrderSuggestionsTests(OrderSuggestionsFixture f) : IClassFix
         var rule=Type.GetType("FoMart.Domain.Rules.OrderSuggestionRules, FoMart.Domain")?.GetMethod("SuggestedQty");
         Assert.NotNull(rule);
         var result=rule.Invoke(null,[(BigInteger)9007199254740993L,BigInteger.Zero,7,1]);
-        Assert.Equal("4503599627370497",JsonSerializer.Serialize(Assert.IsType<BigInteger>(result).ToString(System.Globalization.CultureInfo.InvariantCulture)).Trim('"'));
+        var qty=Assert.IsType<BigInteger>(result);
+        Assert.Equal((BigInteger)4503599627370497L,qty);
+        var json=JsonSerializer.Serialize(new { suggestedQty=qty.ToString(System.Globalization.CultureInfo.InvariantCulture) });
+        Assert.Equal("4503599627370497",S(JsonNode.Parse(json)!,"suggestedQty"));
     }
     [Fact] public async Task A26_WideStock()
     {
