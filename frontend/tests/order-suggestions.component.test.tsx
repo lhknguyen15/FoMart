@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router'
 import { router } from '../src/app/router'
 import { RequireAuth } from '../src/app/RequireAuth'
@@ -52,6 +52,7 @@ afterEach(() => {
   memory?.dispose()
   memory = undefined
   client.clear()
+  onlineManager.setOnline(true)
   vi.unstubAllGlobals()
   useAuthStore.setState({ session: null })
 })
@@ -220,4 +221,32 @@ it('U14 status announcement and accessible controls', async () => {
   expect(screen.getByRole('status').textContent).toMatch(/đã tải/i)
   expect(button('Làm mới').tabIndex).toBe(0)
   expect(screen.getByRole('heading', { name: 'Gợi ý đặt hàng' })).toBeTruthy()
+})
+
+it('U04 offline first visit explains why no data is available', async () => {
+  onlineManager.setOnline(false)
+  mount()
+  expect((await screen.findByRole('alert')).textContent).toMatch(/mất kết nối/i)
+  expect(api).not.toHaveBeenCalled()
+  expect(body()).not.toContain('Đã tải')
+})
+
+it('U12 paused refresh labels the last result as stale', async () => {
+  mount()
+  await loaded()
+  onlineManager.setOnline(false)
+  fireEvent.click(button('Làm mới'))
+  expect((await screen.findByRole('alert')).textContent).toMatch(/dữ liệu cũ/i)
+  expect(body()).toContain('12:00')
+  expect(body()).not.toContain('Đã tải')
+})
+
+it('U14 paging moves focus to the page heading', async () => {
+  api.mockImplementation(async url => response(url.includes('page=2') ? pageTwo : pageOne))
+  mount()
+  const next = await screen.findByRole('button', { name: 'Sau' })
+  next.focus()
+  fireEvent.click(next)
+  await waitFor(() => expect(body()).toContain('Mặt hàng 26'))
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Gợi ý đặt hàng' }))
 })
