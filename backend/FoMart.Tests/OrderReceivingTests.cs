@@ -9,6 +9,8 @@ namespace FoMart.Tests;
 [Collection("ReportWebHosts")]
 public sealed class OrderReceivingTests(PurchaseOrderFixture f) : IClassFixture<PurchaseOrderFixture>
 {
+    static readonly string[] AllowedFields = ["code","createdAt","id","lineCount","status","supplierId","supplierName"];
+    static readonly int[] RaceResults = [200,409];
     const string Root = "/api/goods-receipts";
     int Can => f.Seed.Host.Units["A"];
     int Bag => f.Seed.Host.Units["C"];
@@ -52,6 +54,7 @@ public sealed class OrderReceivingTests(PurchaseOrderFixture f) : IClassFixture<
     Task<int> Stock(int product,int location) => f.Number($"SELECT COALESCE(SUM(qty),0) FROM inventory.stock WHERE product_id={product} AND location_id={location}");
     async Task Check(int order,string status,int cam,int mi)
     {
+        Assert.Empty((await f.Db.SendAsync("/api/stock/ledger-check"))!.AsArray());
         var o=await f.Expect(200,"/"+order);
         Assert.Equal(status,o["status"]!.ToString());
         var c=o["lines"]![0]!;
@@ -69,7 +72,7 @@ public sealed class OrderReceivingTests(PurchaseOrderFixture f) : IClassFixture<
         var page=await Call(200,"/open-orders?supplierId="+f.An,token:f.Db.StaffToken);
         Assert.NotEmpty(page["items"]!.AsArray());
         foreach(var item in page["items"]!.AsArray())
-            Assert.Equal(new[]{"code","createdAt","id","lineCount","status","supplierId","supplierName"},item!.AsObject().Select(k=>k.Key).Order());
+            Assert.Equal(AllowedFields,item!.AsObject().Select(k=>k.Key).Order());
     }
 
     [Fact] public async Task A03_Paging()
@@ -234,7 +237,7 @@ public sealed class OrderReceivingTests(PurchaseOrderFixture f) : IClassFixture<
             using var response=await f.Seed.Host.TestClient.SendAsync(req);
             return (int)response.StatusCode;
         }));
-        Assert.Equal(new[]{200,409},results.Order());
+        Assert.Equal(RaceResults,results.Order());
         await Check(id,"partial",15,0);
     }
 
@@ -245,6 +248,61 @@ public sealed class OrderReceivingTests(PurchaseOrderFixture f) : IClassFixture<
         await Call(200,Path(r)+"/lines/"+Id(r["lines"]![0]!),Line(Can,3,6000),method:"PUT");
         await Finish(r,409,true,true);
         Assert.Equal("draft",(await Call(200,Path(r)))["status"]!.ToString());
+    }
+
+    [Fact] public async Task A25_UsedLot()
+    {
+        int id=await Order();
+        await Finish(await First(id));
+        var r=await Finish(await Second(id));
+        var sale=await f.Seed.Host.Sale("A","2026-12-13T06:00:00");
+        await f.Db.SqlAsync($"""
+            INSERT inventory.stock_moves(product_id,lot_id,location_id,qty_change,unit_cost,doc_type,sale_line_id,user_id)
+            SELECT {f.Orange},{r["lines"]![0]!["lotId"]},1,-1,5000,'sale',id,{f.Db.OwnerId}
+            FROM sales.sale_lines WHERE sale_id='{sale}';
+            """);
+        await Cancel(r,409);
+        await Check(id,"received",24,60);
+    }
+
+    [Fact] public async Task A29_CancelVersusComplete()
+    {
+        int id=await Order();
+        var one=await Finish(await First(id));
+        var two=await Second(id);
+        var cancel=Cancel(one);
+        using var req=new HttpRequestMessage(HttpMethod.Post,Root+Path(two)+"/complete");
+        req.Headers.Authorization=new AuthenticationHeaderValue("Bearer",f.Db.OwnerToken);
+        req.Content=JsonContent.Create(new {reviewVersion=Version(two)});
+        using var result=await f.Seed.Host.TestClient.SendAsync(req);
+        await cancel;
+        if ((int)result.StatusCode==200) await Check(id,"partial",9,30);
+        else
+        {
+            Assert.Equal(409,(int)result.StatusCode);
+            await Check(id,"ordered",0,0);
+        }
+    }
+
+    [Fact] public async Task A32_AppRoleAndSqlTotals()
+    {
+        var id=await Order();
+        await Finish(await First(id));
+        await f.Db.SqlAsync($"""
+            CREATE USER receive_test WITHOUT LOGIN;
+            ALTER ROLE fomart_app ADD MEMBER receive_test;
+            EXECUTE AS USER='receive_test';
+            BEGIN TRANSACTION;
+            UPDATE purchasing.purchase_orders SET status='partial' WHERE id={id};
+            UPDATE purchasing.purchase_order_lines SET received_qty=2 WHERE purchase_order_id={id} AND product_id={f.Orange};
+            IF (SELECT SUM(rl.base_qty) FROM purchasing.goods_receipts g JOIN purchasing.receipt_lines rl ON g.id=rl.receipt_id
+                WHERE g.purchase_order_id={id} AND g.status='completed' AND rl.product_id={f.Orange})<>15
+                THROW 51160,'Invalid received amount',1;
+            IF HAS_PERMS_BY_NAME('purchasing.purchase_order_line_snapshots','OBJECT','UPDATE')<>0
+                THROW 51161,'Unexpected snapshot permission',1;
+            ROLLBACK;
+            REVERT;
+            """);
     }
 
     [Fact] public async Task A30_Rollback()
@@ -258,5 +316,11 @@ public sealed class OrderReceivingTests(PurchaseOrderFixture f) : IClassFixture<
         Assert.Equal("draft",(await Call(200,Path(r)))["status"]!.ToString());
         await Finish(r);
         await Check(id,"partial",15,30);
+        await f.Db.SqlAsync("CREATE TRIGGER purchasing.test_block_cancel ON purchasing.purchase_order_lines AFTER UPDATE AS THROW 51151,'test',1;");
+        try { await Cancel(r,500); }
+        finally { await f.Db.SqlAsync("DROP TRIGGER purchasing.test_block_cancel"); }
+        await Check(id,"partial",15,30);
+        await Cancel(r);
+        await Check(id,"ordered",0,0);
     }
 }
