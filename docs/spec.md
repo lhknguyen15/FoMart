@@ -180,7 +180,8 @@ Bán hàng luôn trừ ở kệ bán; tiệm chỉ có một vị trí thì kho 
 **Ngoại lệ**
 
 - Mã chưa có: tạo nhanh sản phẩm (UC-01) rồi tiếp tục.
-- Nhận theo phiếu đặt: hệ thống so sánh số nhận với số đặt và hiện dòng thiếu hoặc thừa. Phiếu đặt chuyển sang “Đã nhận đủ” hoặc “Nhận một phần”.
+- Nhận theo phiếu đặt theo [ADR-0010](adr/0010-order-receiving.md). Chủ tiệm và nhân viên chọn một đơn mở ở màn hình nhập. Nhân viên chỉ thấy thông tin cần nhận. Gắn hoặc đổi đơn khi nháp trống, dùng nhà cung cấp của đơn. Nhập hàng ngoài đơn bằng phiếu riêng.
+- So sánh theo đơn vị cơ sở, cộng các chuyến đã hoàn tất còn hiệu lực và hiện dự kiến sau chuyến này. Nhận thừa tăng thêm cần xác nhận riêng. Phải xem lại khi dữ liệu thay đổi. Ghi kho và cập nhật đơn trong một giao dịch. “Đã nhận đủ” khi mọi dòng đều đạt số đặt, “Nhận một phần” khi còn thiếu. Hủy phiếu nhập hợp lệ tính lại tiến độ, trở về “Đã đặt” khi không còn lượng đã nhận.
 - Hạn dùng đã qua hoặc còn dưới N ngày: cảnh báo trước khi lưu.
 - Nhân viên bị ẩn giá nhập: để trống, chủ tiệm điền giá trước khi hoàn tất.
 - Nhập sai sau khi đã hoàn tất: chủ tiệm hủy phiếu bằng chứng từ đảo ngược (BR-03), chỉ được nếu các lô của phiếu chưa bị trừ.

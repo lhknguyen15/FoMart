@@ -263,3 +263,19 @@ Impeccable Operate, critique/audit/polish qua mã nguồn. Bổ sung xem và b�
 ### 13/12/2026 · Kế hoạch nhận hàng theo phiếu đặt
 
 PR #39 đã merge tại `49e04ba`. [Kế hoạch UC-04](../order-receiving-test-plan.md) chờ duyệt sáu quyết định, 32 ca API và dữ liệu cùng 16 ca UI và E2E. Đề xuất đối chiếu bằng lượng cơ sở đã lưu trên phiếu nhập, giữ phần lẻ và tính lại sau khi hủy. Chưa viết test tự động hoặc mã chức năng, chưa chạy các ca mới. Thêm docs/order-receiving-test-plan.md và cập nhật README.md, CLAUDE.md, docs/module-workflows.md cùng ghi chú này. Không thay đổi schema hay database.
+
+### 13/12/2026 · UC-04 nhận theo đơn
+
+Kế hoạch 136bf75, RED 71439ad, mã tính năng a396d18 và kiểm thử bổ sung 7e6fcd6. [Quyết định](../adr/0010-order-receiving.md) và [kết quả](../order-receiving-test-results.md). Không thêm thư mục nguồn, không xóa file, không migration. V006 chỉ dùng trên môi trường thử. API thêm GET /api/goods-receipts/open-orders và PUT /api/goods-receipts/{id}/order, mở rộng phản hồi chi tiết và luồng hoàn tất, hủy.
+
+| Phạm vi | Thêm | Sửa |
+|---|---|---|
+| backend/FoMart.Api | — | Controllers/Purchasing/GoodsReceiptController.cs |
+| backend/FoMart.Application | Services/Purchasing/OrderReceivingService.cs | DTO/Purchasing/GoodsReceiptModels.cs, PurchaseOrderModels.cs, Interfaces/Repositories/IGoodsReceiptRepository.cs, Services/Purchasing/GoodsReceiptService.cs, PurchaseOrderService.cs |
+| backend/FoMart.Domain/Rules | ReceivingRules.cs | — |
+| backend/FoMart.Infrastructure/Repositories | OrderReceivingRepository.cs | GoodsReceiptRepository.cs, PurchaseOrderRepository.cs |
+| frontend/src | features/purchasing/components/OrderReceiving.tsx | api/purchasing.ts, features/purchasing/components/DraftReceipt.tsx, hooks/useGoodsReceipts.ts, pages/PurchaseOrderPage.tsx, ReceiptListPage.tsx, ReceiptPage.tsx |
+| Kiểm thử | backend/FoMart.Tests/OrderReceivingTests.cs, frontend/tests/order-receiving.component.test.tsx và order-receiving.spec.ts | — |
+| Tài liệu | docs/adr/0010-order-receiving.md, docs/order-receiving-test-results.md | README.md, CLAUDE.md, docs/spec.md, docs/module-workflows.md và ghi chú này |
+
+Impeccable Operate, critique/audit/polish. Đã sửa thao tác chốt trong lúc tra cứu, giữ đơn đích khi chuyển trang, đưa quét và tìm hàng lên trước đối chiếu, dùng nút trong luồng nội dung khi nhận theo đơn. Reviewer độc lập xác minh ba nhóm sửa qua mã. Chrome kiểm tra thực tế một ca giao thiếu trên DB tạm, còn giới hạn như tài liệu kết quả.
