@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FoMart.Infrastructure.Repositories;
 
-public sealed class GoodsReceiptRepository(FoMartDbContext dbContext)
+public sealed partial class GoodsReceiptRepository(FoMartDbContext dbContext)
     : RepositoryBase<GoodsReceipt>(dbContext), IGoodsReceiptRepository
 {
     // Tìm phiếu nhập, mới nhất trước.
@@ -52,8 +52,12 @@ public sealed class GoodsReceiptRepository(FoMartDbContext dbContext)
     }
 
     // Phiếu được theo dõi kèm mọi thứ cần để sửa, hoàn tất, hủy và dựng phản hồi.
-    public Task<GoodsReceipt?> GetWithLinesAsync(int receiptId, CancellationToken cancellationToken = default) =>
-        DbContext.GoodsReceipts
+    public async Task<GoodsReceipt?> GetWithLinesAsync(int receiptId, CancellationToken cancellationToken = default)
+    {
+        if (DbContext.Database.CurrentTransaction != null)
+            await DbContext.Database.ExecuteSqlAsync(
+                $"SELECT id FROM purchasing.goods_receipts WITH (UPDLOCK, HOLDLOCK) WHERE id={receiptId}", cancellationToken);
+        var receipt = await DbContext.GoodsReceipts
             .Include(r => r.ReceiptLines).ThenInclude(l => l.ProductUnit).ThenInclude(u => u.Product)
             .Include(r => r.ReceiptLines).ThenInclude(l => l.Lot)
             .Include(r => r.Supplier)
@@ -63,6 +67,11 @@ public sealed class GoodsReceiptRepository(FoMartDbContext dbContext)
             .Include(r => r.CancelledByNavigation)
             .AsSplitQuery()
             .SingleOrDefaultAsync(r => r.Id == receiptId, cancellationToken);
+        // Sửa số lô, hạn hoặc dòng không giá có thể không làm tổng tiền thay đổi.
+        if (DbContext.Database.CurrentTransaction != null && receipt is { Status: "draft" })
+            DbContext.Entry(receipt).Property(x => x.Total).IsModified = true;
+        return receipt;
+    }
 
     // Xóa dòng của phiếu nháp.
     public void RemoveLine(ReceiptLine line) => DbContext.ReceiptLines.Remove(line);

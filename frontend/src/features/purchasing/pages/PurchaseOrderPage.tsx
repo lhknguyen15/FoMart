@@ -28,12 +28,18 @@ function Detail({ owner, id }: { owner: number; id: number }) {
           <p className="text-sm text-ink-muted">{formatDateTime(data.createdAt)} · {data.lineCount} mặt hàng</p>
         </div>
         {!data.hasSnapshot && <p className="text-warn">Phiếu cũ chưa lưu tên tại lúc đặt. Đang hiển thị tên trong danh mục hiện tại.</p>}
+        {data.receivingBlockedReason && (data.status === 'ordered' || data.status === 'partial') &&
+          <p className="text-warn">Chưa thể nhận hàng. {data.receivingBlockedReason}</p>}
+        {data.hasSnapshot && !data.receivingBlockedReason && (data.status === 'ordered' || data.status === 'partial') &&
+          <Link className={primary} to={'/nhap-hang?orderId=' + id + '&supplierId=' + data.supplierId}>Nhận hàng</Link>}
         <ol className={panel}>{data.lines.map(l => <li key={l.id} className="p-4">
           <div className="flex flex-wrap justify-between gap-2">
             <strong>{l.productName}</strong>
             <span>{l.qty} {l.unitName} {l.baseUnitName && l.factor > 1 && ' · ' + l.baseQty + ' ' + l.baseUnitName}</span>
           </div>
-          <p className="text-sm text-ink-muted">Đã nhận {l.receivedQty} {l.unitName}</p>
+          <p className="text-sm text-ink-muted">Đã nhận {l.receivedQty} {l.unitName}
+              {!!l.remainderBaseQty && ' và ' + l.remainderBaseQty + ' ' + l.baseUnitName}
+              {l.factor > 1 && l.receivedBaseQty != null && ' · ' + l.receivedBaseQty + ' ' + l.baseUnitName}</p>
         </li>)}</ol>
         {data.note && <p className="whitespace-pre-wrap"><strong>Ghi chú nội bộ</strong><br />{data.note}</p>}
         {data.message && data.status !== 'cancelled' && <Message key={id} text={data.message} initial={data.status !== 'ordered'} />}

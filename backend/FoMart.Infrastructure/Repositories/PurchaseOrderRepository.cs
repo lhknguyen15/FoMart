@@ -47,7 +47,8 @@ public sealed class PurchaseOrderRepository(FoMartDbContext dbContext)
                 CAST(IIF(h.request_id IS NULL,0,1) AS bit) AS HasSnapshot,
                 l.id AS LineId,d.line_no AS [LineNo],l.product_id AS ProductId,COALESCE(d.product_name,a.name) AS ProductName,
                 l.unit_id AS UnitId,COALESCE(d.unit_name,u.name) AS UnitName,COALESCE(d.base_unit_name,b.name) AS BaseUnitName,
-                COALESCE(d.factor,u.factor) AS Factor,l.qty AS Qty,l.received_qty AS ReceivedQty
+                COALESCE(d.factor,u.factor) AS Factor,l.qty AS Qty,l.received_qty AS ReceivedQty,
+                s.is_active AS SupplierActive, p.row_version AS OrderVersion, COALESCE(t.received,CAST(0 AS bigint)) AS ReceivedBaseQty
             FROM purchasing.purchase_orders p JOIN catalog.suppliers s ON s.id=p.supplier_id
             LEFT JOIN purchasing.purchase_order_snapshots h ON h.purchase_order_id=p.id
             LEFT JOIN purchasing.purchase_order_lines l ON l.purchase_order_id=p.id
@@ -55,6 +56,11 @@ public sealed class PurchaseOrderRepository(FoMartDbContext dbContext)
             LEFT JOIN catalog.products a ON a.id=l.product_id
             LEFT JOIN catalog.product_units u ON u.id=l.unit_id
             LEFT JOIN catalog.product_units b ON b.product_id=l.product_id AND b.is_base=1
+            OUTER APPLY (
+                SELECT SUM(CAST(rl.base_qty AS bigint)) received
+                FROM purchasing.goods_receipts gr JOIN purchasing.receipt_lines rl ON gr.id=rl.receipt_id
+                WHERE gr.purchase_order_id=p.id AND gr.status='completed' AND rl.product_id=l.product_id
+            ) t
             WHERE p.id={id} OR h.request_id={requestId}
             ORDER BY d.line_no,l.id
             """).ToListAsync(ct);

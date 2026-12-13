@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   addReceiptLine,
+  linkReceipt, openOrders, type Completion,
   cancelGoodsReceipt,
   completeGoodsReceipt,
   createGoodsReceipt,
@@ -19,6 +20,22 @@ import {
 } from '../../../api/purchasing'
 import { productKeys } from '../../catalog/hooks/useProducts'
 
+import { useAuthStore } from '../../../stores/useAuthStore'
+
+function useScope() {
+  return useAuthStore(s => String(s.session?.user.id) + '-' + s.session?.user.role)
+}
+
+export function useOpenOrders(supplier: string, page: number) {
+  const scope = useScope()
+  return useQuery({ queryKey: ['open-orders', scope, supplier, page], queryFn: ({ signal }) => openOrders(supplier, page, signal) })
+}
+
+export function useLinkReceipt(id: number) {
+  const apply = useApplyReceipt()
+  return useMutation({ mutationFn: (orderId: number | null) => linkReceipt(id, orderId), onSuccess: apply })
+}
+
 // Query key của chủ đề GoodsReceipt.
 export const receiptKeys = {
   all: ['goods-receipts'] as const,
@@ -31,7 +48,7 @@ export const receiptKeys = {
 // Danh sách phiếu nhập (lọc theo trạng thái).
 export function useReceiptList(params: GoodsReceiptSearchParams) {
   return useQuery({
-    queryKey: receiptKeys.list(params),
+    queryKey: [...receiptKeys.list(params), useScope()],
     queryFn: ({ signal }) => searchGoodsReceipts(params, signal),
   })
 }
@@ -39,7 +56,7 @@ export function useReceiptList(params: GoodsReceiptSearchParams) {
 // Chi tiết một phiếu nhập kèm các dòng.
 export function useReceipt(id: number) {
   return useQuery({
-    queryKey: receiptKeys.detail(id),
+    queryKey: [...receiptKeys.detail(id), useScope()],
     queryFn: ({ signal }) => getGoodsReceipt(id, signal),
     enabled: Number.isInteger(id) && id > 0,
   })
@@ -49,7 +66,7 @@ export function useReceipt(id: number) {
 // 404 (chưa nhập lần nào) là kết quả bình thường: không thử lại (cấu hình chung bỏ qua lỗi 4xx).
 export function useLastPrice(unitId: number | null, enabled: boolean) {
   return useQuery({
-    queryKey: receiptKeys.lastPrice(unitId ?? 0),
+    queryKey: [...receiptKeys.lastPrice(unitId ?? 0), useScope()],
     queryFn: ({ signal }) => getLastPurchasePrice(unitId ?? 0, signal),
     enabled: enabled && unitId !== null,
     staleTime: 5 * 60_000,
@@ -60,8 +77,9 @@ export function useLastPrice(unitId: number | null, enabled: boolean) {
 // rồi đánh dấu danh sách là cũ vì tổng tiền, số dòng, trạng thái có thể đã đổi.
 function useApplyReceipt() {
   const queryClient = useQueryClient()
+  const scope = useScope()
   return (receipt: GoodsReceiptResponse) => {
-    queryClient.setQueryData(receiptKeys.detail(receipt.id), receipt)
+    queryClient.setQueryData([...receiptKeys.detail(receipt.id), scope], receipt)
     return queryClient.invalidateQueries({ queryKey: receiptKeys.lists() })
   }
 }
@@ -118,7 +136,7 @@ export function useUpdateReceiptLine(id: number) {
 export function useDeleteReceiptLine(id: number) {
   const queryClient = useQueryClient()
   const apply = useApplyReceipt()
-  const key = receiptKeys.detail(id)
+  const key = [...receiptKeys.detail(id), useScope()]
   return useMutation({
     mutationFn: (lineId: number) => deleteReceiptLine(id, lineId),
     onMutate: async (lineId) => {
@@ -139,14 +157,17 @@ function useApplyStockChange() {
   const queryClient = useQueryClient()
   const apply = useApplyReceipt()
   return (receipt: GoodsReceiptResponse) =>
-    Promise.all([apply(receipt), queryClient.invalidateQueries({ queryKey: productKeys.all }), queryClient.invalidateQueries({ queryKey: ['stock'] }), queryClient.invalidateQueries({ queryKey: ['reports'] })])
+    Promise.all([apply(receipt),
+      ...['open-orders', 'orders', 'order', 'order-lookup'].map(k => queryClient.invalidateQueries({ queryKey: [k] })), queryClient.invalidateQueries({ queryKey: productKeys.all }), queryClient.invalidateQueries({ queryKey: ['stock'] }), queryClient.invalidateQueries({ queryKey: ['reports'] })])
 }
 
 // Hoàn tất phiếu: tạo lô, ghi sổ kho, cộng tồn.
 export function useCompleteReceipt(id: number) {
   const apply = useApplyStockChange()
   return useMutation({
-    mutationFn: (confirmExpiryWarning: boolean) => completeGoodsReceipt(id, confirmExpiryWarning),
+    mutationFn: (body: Completion) => completeGoodsReceipt(id, body),
+    retry: false,
+    networkMode: 'always',
     onSuccess: apply,
   })
 }

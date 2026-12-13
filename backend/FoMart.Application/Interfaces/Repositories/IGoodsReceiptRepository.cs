@@ -16,6 +16,9 @@ public interface IGoodsReceiptRepository : IRepositoryBase<GoodsReceipt>
 
     // Xóa một dòng của phiếu nháp (phiếu đã hoàn tất không bao giờ xóa dòng, BR-03).
     void RemoveLine(ReceiptLine line);
+    Task<PagedResult<OpenOrder>> OpenOrdersAsync(int? supplierId, int page, CancellationToken ct);
+    Task LockOrderAsync(int orderId, CancellationToken ct);
+    Task UpdateProgressAsync(int orderId, string status, CancellationToken ct);
 
     // Giá nhập lần gần nhất của một đơn vị, lấy từ phiếu đã hoàn tất (kể cả đã hủy sau đó thì bỏ qua).
     Task<LastPurchasePriceResponse?> GetLastPriceAsync(int unitId, CancellationToken cancellationToken = default);

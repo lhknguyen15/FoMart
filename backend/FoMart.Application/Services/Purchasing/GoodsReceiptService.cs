@@ -11,7 +11,7 @@ namespace FoMart.Application.Services.Purchasing;
 
 // Nhập hàng (UC-04): phiếu nháp → hoàn tất (tạo lô, ghi sổ kho) → hủy bằng chứng từ đảo ngược.
 // BR-02, BR-03, BR-08, BR-09, BR-11.
-public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
+public sealed partial class GoodsReceiptService(IUnitOfWork unitOfWork, TimeProvider clock)
 {
     private const int MaxLines = 500;
 
@@ -54,7 +54,7 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
         if (receipt is null) return Fail(404, PurchasingResponseMessageDTO.ReceiptNotFound);
 
         var view = await GetViewContextAsync(role, cancellationToken);
-        return HTTPResponse.Success(Map(receipt, view), PurchasingResponseMessageDTO.GetReceiptSuccess);
+        return HTTPResponse.Success(await MapAsync(receipt, view, cancellationToken), PurchasingResponseMessageDTO.GetReceiptSuccess);
     }
 
     // Gợi ý giá nhập lần trước của một đơn vị (UC-04 bước 3). Nhân viên bị ẩn giá thì không xem được (BR-08).
@@ -102,6 +102,7 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
 
         var receipt = new GoodsReceipt
         {
+            PurchaseOrderId = request.PurchaseOrderId,
             SupplierId = request.SupplierId,
             LocationId = locationId,
             Status = GoodsReceiptStatus.Draft,
@@ -120,8 +121,12 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
         }
         receipt.Total = SumTotal(receipt);
 
+        await using var write = await unitOfWork.BeginWriteAsync(cancellationToken);
+        var orderError = await ValidateOrderAsync(receipt, null, cancellationToken);
+        if (orderError != null) return orderError;
         await unitOfWork.GoodsReceiptRepository.AddAsync(receipt, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await write.CommitAsync(cancellationToken);
 
         return await BuildResponseAsync(receipt.Id, view, PurchasingResponseMessageDTO.CreateReceiptSuccess, 201, cancellationToken);
     }
@@ -130,12 +135,14 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
     public async Task<HTTPResponseData<GoodsReceiptResponse?>> UpdateAsync(
         int receiptId, UpdateGoodsReceiptRequest request, string? role, CancellationToken cancellationToken)
     {
+        await using var write = await unitOfWork.BeginWriteAsync(cancellationToken);
         var receipt = await unitOfWork.GoodsReceiptRepository.GetWithLinesAsync(receiptId, cancellationToken);
         if (receipt is null) return Fail(404, PurchasingResponseMessageDTO.ReceiptNotFound);
         if (receipt.Status != GoodsReceiptStatus.Draft) return Fail(409, PurchasingResponseMessageDTO.ReceiptNotDraft);
 
         if (request.SupplierId != receipt.SupplierId)
         {
+            if (receipt.PurchaseOrderId != null) return Fail(400, "Nhà cung cấp phải khớp phiếu đặt.");
             var supplierError = await CheckSupplierAsync(request.SupplierId, cancellationToken);
             if (supplierError is not null) return supplierError;
         }
@@ -149,6 +156,7 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
         receipt.LocationId = request.LocationId;
         receipt.Note = NormalizeText(request.Note);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await write.CommitAsync(cancellationToken);
 
         var view = await GetViewContextAsync(role, cancellationToken);
         return await BuildResponseAsync(receiptId, view, PurchasingResponseMessageDTO.UpdateReceiptSuccess, 200, cancellationToken);
@@ -158,6 +166,7 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
     public async Task<HTTPResponseData<GoodsReceiptResponse?>> AddLineAsync(
         int receiptId, ReceiptLineRequest request, string? role, CancellationToken cancellationToken)
     {
+        await using var write = await unitOfWork.BeginWriteAsync(cancellationToken);
         var receipt = await unitOfWork.GoodsReceiptRepository.GetWithLinesAsync(receiptId, cancellationToken);
         if (receipt is null) return Fail(404, PurchasingResponseMessageDTO.ReceiptNotFound);
         if (receipt.Status != GoodsReceiptStatus.Draft) return Fail(409, PurchasingResponseMessageDTO.ReceiptNotDraft);
@@ -177,7 +186,10 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
         ApplyLine(line, request, unit!, request.UnitPrice);
         receipt.ReceiptLines.Add(line);
         receipt.Total = SumTotal(receipt);
+        var orderError = await ValidateOrderAsync(receipt, null, cancellationToken);
+        if (orderError != null) return orderError;
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await write.CommitAsync(cancellationToken);
 
         return await BuildResponseAsync(receiptId, view, PurchasingResponseMessageDTO.AddLineSuccess, 201, cancellationToken);
     }
@@ -186,6 +198,7 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
     public async Task<HTTPResponseData<GoodsReceiptResponse?>> UpdateLineAsync(
         int receiptId, int lineId, ReceiptLineRequest request, string? role, CancellationToken cancellationToken)
     {
+        await using var write = await unitOfWork.BeginWriteAsync(cancellationToken);
         var receipt = await unitOfWork.GoodsReceiptRepository.GetWithLinesAsync(receiptId, cancellationToken);
         if (receipt is null) return Fail(404, PurchasingResponseMessageDTO.ReceiptNotFound);
         if (receipt.Status != GoodsReceiptStatus.Draft) return Fail(409, PurchasingResponseMessageDTO.ReceiptNotDraft);
@@ -208,7 +221,10 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
                       : null;
         ApplyLine(line, request, unit!, unitPrice);
         receipt.Total = SumTotal(receipt);
+        var orderError = await ValidateOrderAsync(receipt, null, cancellationToken);
+        if (orderError != null) return orderError;
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await write.CommitAsync(cancellationToken);
 
         return await BuildResponseAsync(receiptId, view, PurchasingResponseMessageDTO.UpdateLineSuccess, 200, cancellationToken);
     }
@@ -217,6 +233,7 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
     public async Task<HTTPResponseData<GoodsReceiptResponse?>> DeleteLineAsync(
         int receiptId, int lineId, string? role, CancellationToken cancellationToken)
     {
+        await using var write = await unitOfWork.BeginWriteAsync(cancellationToken);
         var receipt = await unitOfWork.GoodsReceiptRepository.GetWithLinesAsync(receiptId, cancellationToken);
         if (receipt is null) return Fail(404, PurchasingResponseMessageDTO.ReceiptNotFound);
         if (receipt.Status != GoodsReceiptStatus.Draft) return Fail(409, PurchasingResponseMessageDTO.ReceiptNotDraft);
@@ -228,6 +245,7 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
         receipt.ReceiptLines.Remove(line);
         receipt.Total = SumTotal(receipt);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await write.CommitAsync(cancellationToken);
 
         var view = await GetViewContextAsync(role, cancellationToken);
         return await BuildResponseAsync(receiptId, view, PurchasingResponseMessageDTO.DeleteLineSuccess, 200, cancellationToken);
@@ -236,6 +254,7 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
     // Xóa phiếu nháp (chưa từng đổi tồn). Phiếu đã hoàn tất không bao giờ xóa, chỉ hủy (BR-03).
     public async Task<HTTPResponseData<GoodsReceiptResponse?>> DeleteAsync(int receiptId, CancellationToken cancellationToken)
     {
+        await using var write = await unitOfWork.BeginWriteAsync(cancellationToken);
         var receipt = await unitOfWork.GoodsReceiptRepository.GetWithLinesAsync(receiptId, cancellationToken);
         if (receipt is null) return Fail(404, PurchasingResponseMessageDTO.ReceiptNotFound);
         if (receipt.Status != GoodsReceiptStatus.Draft) return Fail(409, PurchasingResponseMessageDTO.ReceiptNotDraft);
@@ -244,6 +263,7 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
             unitOfWork.GoodsReceiptRepository.RemoveLine(line);
         unitOfWork.GoodsReceiptRepository.Delete(receipt);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await write.CommitAsync(cancellationToken);
 
         return HTTPResponse.Success<GoodsReceiptResponse>(null!, PurchasingResponseMessageDTO.DeleteReceiptSuccess);
     }
@@ -260,6 +280,9 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
         if (receipt is null) return Fail(404, PurchasingResponseMessageDTO.ReceiptNotFound);
         if (receipt.Status != GoodsReceiptStatus.Draft) return Fail(409, PurchasingResponseMessageDTO.ReceiptNotDraft);
         if (receipt.ReceiptLines.Count == 0) return Fail(409, PurchasingResponseMessageDTO.ReceiptHasNoLines);
+
+        var orderError = await ValidateOrderAsync(receipt, request, cancellationToken);
+        if (orderError != null) return orderError;
 
         var location = await unitOfWork.LocationRepository.GetByIdAsync(receipt.LocationId, cancellationToken);
         if (location is not { IsActive: true }) return Fail(409, PurchasingResponseMessageDTO.LocationInactive);
@@ -325,6 +348,7 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
         receipt.CompletedAt = now;
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await SaveProgressAsync(receipt, cancellationToken);
         await write.CommitAsync(cancellationToken);
 
         return await BuildResponseAsync(receiptId, view, PurchasingResponseMessageDTO.CompleteReceiptSuccess, 200, cancellationToken);
@@ -341,6 +365,9 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
         var receipt = await unitOfWork.GoodsReceiptRepository.GetWithLinesAsync(receiptId, cancellationToken);
         if (receipt is null) return Fail(404, PurchasingResponseMessageDTO.ReceiptNotFound);
         if (receipt.Status != GoodsReceiptStatus.Completed) return Fail(409, PurchasingResponseMessageDTO.ReceiptNotCompleted);
+
+        var orderError = await ValidateOrderAsync(receipt, null, cancellationToken, cancel: true);
+        if (orderError != null) return orderError;
 
         // Khóa tồn của các lô trước khi kiểm, để một lượt bán đang chạy không trừ vào lô giữa chừng (NFR-06).
         await unitOfWork.StockRepository.LockProductsAsync([.. receipt.ReceiptLines.Select(l => l.ProductId).Distinct()], cancellationToken);
@@ -371,6 +398,7 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
         receipt.CancelReason = request.Reason.Trim();
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await SaveProgressAsync(receipt, cancellationToken);
         await write.CommitAsync(cancellationToken);
 
         return await BuildResponseAsync(receiptId, view, PurchasingResponseMessageDTO.CancelReceiptSuccess, 200, cancellationToken);
@@ -380,6 +408,8 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
     private static HTTPResponseData<GoodsReceiptResponse?>? ValidateLine(ReceiptLineRequest request, ProductUnit? unit)
     {
         if (unit is null) return Fail(404, string.Format(Vietnamese, UnitNotFoundFormat, request.UnitId));
+        if ((long)request.Qty * unit.Factor > int.MaxValue || request.UnitPrice > long.MaxValue / request.Qty)
+            return Fail(400, "Số lượng hoặc thành tiền vượt giới hạn.");
         if (!unit.IsActive) return Fail(400, string.Format(Vietnamese, UnitInactiveFormat, unit.Name));
         if (unit.Product.Status == ProductStatus.Inactive)
             return Fail(400, string.Format(Vietnamese, ProductInactiveFormat, unit.Product.Name));
@@ -434,10 +464,10 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
         int receiptId, ViewContext view, string message, int statusCode, CancellationToken cancellationToken)
     {
         var receipt = await unitOfWork.GoodsReceiptRepository.GetWithLinesAsync(receiptId, cancellationToken);
-        return HTTPResponse.Success(Map(receipt!, view), message, statusCode);
+        return HTTPResponse.Success(await MapAsync(receipt!, view, cancellationToken), message, statusCode);
     }
 
-    private static GoodsReceiptResponse Map(GoodsReceipt receipt, ViewContext view)
+    private GoodsReceiptResponse Map(GoodsReceipt receipt, ViewContext view)
     {
         var today = VietnamToday();
         var isDraft = receipt.Status == GoodsReceiptStatus.Draft;
@@ -479,7 +509,7 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
             receipt.CancelReason,
             !view.CanSeeCost,
             receipt.ReceiptLines.Count(l => l.UnitPrice is null),
-            lines);
+            lines, receipt.PurchaseOrderId, null, null);
     }
 
     private static HTTPResponseData<GoodsReceiptResponse?> Fail(int statusCode, string message) =>
@@ -488,8 +518,8 @@ public sealed class GoodsReceiptService(IUnitOfWork unitOfWork)
     private static string? NormalizeText(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private static DateOnly VietnamToday() =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, VietnamTimeZone));
+    private DateOnly VietnamToday() =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(clock.GetUtcNow().UtcDateTime, VietnamTimeZone));
 
     // 00:00 giờ Việt Nam của ngày đó, đổi ra UTC.
     private static DateTime? StartOfDayUtc(DateOnly? date) =>
