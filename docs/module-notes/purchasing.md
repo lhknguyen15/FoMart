@@ -259,3 +259,7 @@ Nhánh feature/purchase-orders. Backend 25a4d78, giao diện fcd6656, bổ sung 
 | Tài liệu | — | README.md, CLAUDE.md, docs/database.md, docs/module-workflows.md, docs/adr/0009-purchase-order-confirmation.md, docs/purchase-orders-test-results.md, ghi chú này |
 
 Impeccable Operate, critique/audit/polish qua mã nguồn. Bổ sung xem và bỏ các lựa chọn ngoài trang, thông báo khi danh mục chưa hợp lệ, đưa focus về dòng lỗi. Tách tra cứu khỏi thử gửi lại cùng khóa. Reviewer độc lập kết luận ship cho đúng ba sửa đổi này tại fcd6656. Không có ảnh chụp hoặc nghiệm thu trình duyệt. Giữ PR ở Draft cho chủ dự án xem xét. Không thêm thư mục nguồn hoặc xóa file.
+
+### 13/12/2026 · Kế hoạch nhận hàng theo phiếu đặt
+
+PR #39 đã merge tại `49e04ba`. [Kế hoạch UC-04](../order-receiving-test-plan.md) chờ duyệt sáu quyết định, 32 ca API và dữ liệu cùng 16 ca UI và E2E. Đề xuất đối chiếu bằng lượng cơ sở đã lưu trên phiếu nhập, giữ phần lẻ và tính lại sau khi hủy. Chưa viết test tự động hoặc mã chức năng, chưa chạy các ca mới. Thêm docs/order-receiving-test-plan.md và cập nhật README.md, CLAUDE.md, docs/module-workflows.md cùng ghi chú này. Không thay đổi schema hay database.
