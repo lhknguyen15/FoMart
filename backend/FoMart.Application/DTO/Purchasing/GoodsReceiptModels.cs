@@ -59,7 +59,22 @@ public sealed record GoodsReceiptResponse(
     string? CancelReason,
     bool PricesHidden,
     int MissingPriceLines,
-    IReadOnlyList<ReceiptLineResponse> Lines);
+    IReadOnlyList<ReceiptLineResponse> Lines,
+    int? PurchaseOrderId,
+    string? PurchaseOrderCode,
+    ReceiptReconciliation? Reconciliation);
+
+public sealed record ReceiptReconciliation(string Status, string? ReviewVersion, IReadOnlyList<ReceivingLine> Lines);
+public sealed record ReceivingLine(int ProductId, string ProductName, string UnitName, string BaseUnitName, int Factor,
+    long OrderedBaseQty, long ReceivedBaseQty, long ReceiptBaseQty, long ProjectedBaseQty, long ShortageBaseQty, long ExcessBaseQty);
+
+public sealed record LinkOrderRequest
+{
+    [System.Text.Json.Serialization.JsonRequired, Range(1, int.MaxValue)]
+    public int? PurchaseOrderId { get; init; }
+}
+
+public sealed record OpenOrder(int Id, string Code, int SupplierId, string SupplierName, string Status, DateTime CreatedAt, int LineCount);
 
 // Một dòng phiếu nhập. BaseUnitCost = giá vốn mỗi đơn vị cơ sở (BR-11); LotId có sau khi hoàn tất.
 // ExpiryWarning: null | near_expiry | expired (cảnh báo, phải xác nhận khi hoàn tất).
@@ -93,6 +108,9 @@ public sealed record LastPurchasePriceResponse(
 // POST /api/goods-receipts: tạo phiếu nháp. LocationId bỏ trống = kho sau nếu có, không thì kệ bán mặc định.
 public sealed record CreateGoodsReceiptRequest
 {
+    [Range(1, int.MaxValue)]
+    public int? PurchaseOrderId { get; init; }
+
     public int? SupplierId { get; init; }
 
     public int? LocationId { get; init; }
@@ -141,6 +159,8 @@ public sealed record CompleteGoodsReceiptRequest
 {
     // true = đã xem và chấp nhận cảnh báo hạn dùng (đã qua hoặc còn dưới N ngày).
     public bool ConfirmExpiryWarning { get; init; }
+    public bool ConfirmOverage { get; init; }
+    public string? ReviewVersion { get; init; }
 }
 
 // POST /api/goods-receipts/{id}/cancel: hủy phiếu đã hoàn tất bằng chứng từ đảo ngược (BR-03).

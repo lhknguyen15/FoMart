@@ -1,5 +1,6 @@
 import { CheckCircleIcon, WarningIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
+import { ChangeOrder, Comparison, ReviewReceipt } from './OrderReceiving'
 import { useNavigate } from 'react-router'
 import type { ProductResponse } from '../../../api/catalog'
 import type { GoodsReceiptResponse, ReceiptLineRequest, ReceiptLineResponse } from '../../../api/purchasing'
@@ -49,6 +50,7 @@ const purchaseUnit = (units: ProductResponse['units']) => units.find((unit) => u
 
 // Phiếu nhập đang nháp (UC-04 bước 1-5): chọn nhà cung cấp, quét / tìm hàng, nhập từng dòng, hoàn tất.
 export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
+  const [review, setReview] = useState<GoodsReceiptResponse | null>(null)
   const role = useAuthStore((state) => state.session?.user.role)
   const canSeeCost = !receipt.pricesHidden
   const navigate = useNavigate()
@@ -137,7 +139,7 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
 
   const finish = (confirmExpiryWarning = false) => {
     setNotice(null)
-    complete.mutate(confirmExpiryWarning, {
+    complete.mutate({ confirmExpiryWarning }, {
       onSuccess: () => scanFeedback('ok'),
       onError: (caught) => {
         if (caught instanceof ApiError && caught.status === 409 && caught.message.startsWith('Cảnh báo hạn dùng')) setExpiryPrompt(forPeople(caught.message))
@@ -157,6 +159,12 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
       { onError: (caught) => setNotice({ kind: 'bad', text: errorText(caught, failText) }) },
     )
 
+  if (review) return <ReviewReceipt receipt={review} back={message => {
+    setReview(null)
+    if (message) setNotice({ kind: 'bad', text: message })
+    requestAnimationFrame(() => document.getElementById(message ? 'receipt-notice' : 'receipt-finish')?.focus())
+  }} />
+
   return (
     <div className="grid gap-4 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6 lg:pb-4 xl:grid-cols-[minmax(0,1fr)_28rem] 2xl:grid-cols-[minmax(0,1fr)_34rem]">
       <div className="flex min-w-0 flex-col gap-4">
@@ -172,7 +180,7 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
               <select
                 id="receipt-supplier"
                 value={receipt.supplierId ?? ''}
-                disabled={updateHeader.isPending}
+                disabled={updateHeader.isPending || !!receipt.purchaseOrderId}
                 onChange={(event) =>
                   saveHeader({ supplierId: event.target.value ? Number(event.target.value) : null }, 'Không đổi được nhà cung cấp.')
                 }
@@ -212,9 +220,10 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
           </div>
         </div>
 
+        {!receipt.lines.length && !editing && !deleteLine.isPending && <ChangeOrder receipt={receipt} />}
         <ScanPanel onCode={(code) => void handleCode(code)} />
 
-        <div aria-live="polite">
+        <div id="receipt-notice" tabIndex={-1} className="scroll-mt-32" aria-live="polite">
           {notice && (
             <p
               className={`flex items-center gap-2 rounded-xl border-2 px-4 py-3 font-semibold ${notice.kind === 'ok' ? 'border-ok bg-ok/10' : 'border-bad bg-bad/10 text-bad'}`}
@@ -230,7 +239,9 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
         </div>
 
         {unknownCode &&
-          (role === 'owner' ? (
+          (receipt.purchaseOrderId ? (
+            <p role="alert">Mã chưa có trong danh mục. Kiểm tra mặt hàng hoặc nhập riêng nếu ngoài đơn.</p>
+          ) : role === 'owner' ? (
             <QuickProductForm
               barcode={unknownCode}
               defaultSupplierId={receipt.supplierId}
@@ -275,6 +286,12 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
             onPick={(product, unit) => open(product, { unitId: unit.id })}
           />
         )}
+        {receipt.reconciliation && <details className="rounded-xl border border-line bg-surface px-3 pb-2">
+          <summary className="min-h-12 cursor-pointer py-3 font-semibold text-brand-700">
+            Đối chiếu {receipt.purchaseOrderCode} · {receipt.reconciliation.lines.length} mặt hàng
+          </summary>
+          <Comparison receipt={receipt} />
+        </details>}
       </div>
 
       <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
@@ -316,7 +333,9 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
           )}
         </div>
 
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface px-[max(1rem,env(safe-area-inset-left))] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:rounded-xl lg:border lg:p-4">
+        <div className={receipt.purchaseOrderId
+          ? 'rounded-xl border border-line bg-surface p-3 lg:p-4'
+          : 'fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface px-[max(1rem,env(safe-area-inset-left))] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:rounded-xl lg:border lg:p-4'}>
           <div className="mx-auto flex max-w-3xl flex-col gap-2 lg:max-w-none">
             {expiryPrompt && (
               <div role="alert" className="flex flex-col gap-2 rounded-lg border border-warn/50 bg-warn/10 p-2">
@@ -331,21 +350,23 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
                 </div>
               </div>
             )}
+            {!canSeeCost && receipt.missingPriceLines > 0 && <p className="text-warn">Nhờ chủ tiệm bổ sung giá trước khi nhập.</p>}
             {canSeeCost && receipt.missingPriceLines > 0 && (
               <p className="text-sm font-semibold text-warn">Còn {receipt.missingPriceLines} dòng chưa có giá nhập.</p>
             )}
-            <div className="flex items-center gap-3">
-              <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="min-w-0 flex-auto [overflow-wrap:anywhere]">
                 <p className="text-sm text-ink-muted">{receipt.lines.length} dòng</p>
                 {receipt.total !== null && <p className="text-2xl font-bold tabular-nums">{formatMoney(receipt.total)}</p>}
               </div>
               <button
                 type="button"
-                onClick={() => finish()}
-                disabled={complete.isPending || receipt.lines.length === 0 || editing !== null}
-                className="h-12 rounded-lg bg-brand-600 px-5 font-semibold text-white active:bg-brand-700 disabled:opacity-60"
+                id="receipt-finish"
+                onClick={() => receipt.reconciliation ? setReview(receipt) : finish()}
+                disabled={complete.isPending || receipt.lines.length === 0 || editing !== null || updateHeader.isPending || deleteLine.isPending || (!!receipt.purchaseOrderId && (!receipt.reconciliation || receipt.missingPriceLines > 0))}
+                className="min-h-12 rounded-lg bg-brand-600 px-3 font-semibold text-white active:bg-brand-700 disabled:opacity-60"
               >
-                {complete.isPending ? 'Đang nhập kho…' : 'Hoàn tất nhập kho'}
+                {complete.isPending ? 'Đang nhập kho…' : receipt.purchaseOrderId ? 'Xem lại trước khi nhập' : 'Hoàn tất nhập kho'}
               </button>
             </div>
             {editing && <p className="text-sm text-ink-muted">Lưu hoặc bỏ dòng đang nhập trước khi hoàn tất.</p>}

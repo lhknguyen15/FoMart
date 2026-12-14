@@ -27,6 +27,7 @@ export interface OrderDetail extends OrderSummary {
   createdBy: number
   note: string | null
   hasSnapshot: boolean
+  receivingBlockedReason?: string | null
   message: string | null
   lines: (OrderInput & {
     id: number
@@ -36,6 +37,8 @@ export interface OrderDetail extends OrderSummary {
     baseUnitName: string | null
     baseQty: number
     receivedQty: number
+    receivedBaseQty: number | null
+    remainderBaseQty: number | null
   })[]
 }
 
@@ -135,7 +138,28 @@ export interface ReceiptLineResponse {
 }
 
 // Chi tiết phiếu nhập (SC-10). pricesHidden = true thì mọi giá/tiền là null (BR-08).
+export interface ReceiptComparison {
+  status: PurchaseStatus
+  reviewVersion: string | null
+  lines: {
+    productId: number
+    productName: string
+    unitName: string
+    baseUnitName: string
+    factor: number
+    orderedBaseQty: number
+    receivedBaseQty: number
+    receiptBaseQty: number
+    projectedBaseQty: number
+    shortageBaseQty: number
+    excessBaseQty: number
+  }[]
+}
+
 export interface GoodsReceiptResponse {
+  purchaseOrderId: number | null
+  purchaseOrderCode: string | null
+  reconciliation: ReceiptComparison | null
   id: number
   code: string
   supplierId: number | null
@@ -182,6 +206,7 @@ export interface ReceiptLineRequest {
 }
 
 export interface CreateGoodsReceiptRequest {
+  purchaseOrderId?: number
   supplierId?: number | null
   locationId?: number | null
   note?: string | null
@@ -248,8 +273,24 @@ export async function deleteReceiptLine(id: number, lineId: number): Promise<Goo
 }
 
 // Hoàn tất: tạo lô, ghi sổ kho. 409 khi còn cảnh báo hạn dùng chưa xác nhận hoặc còn dòng thiếu giá.
-export async function completeGoodsReceipt(id: number, confirmExpiryWarning: boolean): Promise<GoodsReceiptResponse> {
-  const response = await request<GoodsReceiptResponse>(`${base}/${id}/complete`, { method: 'POST', body: { confirmExpiryWarning } })
+export async function openOrders(supplier: string, page: number, signal: AbortSignal) {
+  const query = new URLSearchParams({ page: String(page) })
+  if (supplier) query.set('supplierId', supplier)
+  return (await request<PagedResult<OrderSummary>>(base + '/open-orders?' + query, { signal })).dataResponse
+}
+
+export async function linkReceipt(id: number, purchaseOrderId: number | null) {
+  return (await request<GoodsReceiptResponse>(base + '/' + id + '/order', { method: 'PUT', body: { purchaseOrderId } })).dataResponse
+}
+
+export interface Completion {
+  confirmExpiryWarning: boolean
+  confirmOverage?: boolean
+  reviewVersion?: string
+}
+
+export async function completeGoodsReceipt(id: number, body: Completion): Promise<GoodsReceiptResponse> {
+  const response = await request<GoodsReceiptResponse>(`${base}/${id}/complete`, { method: 'POST', body })
   return response.dataResponse
 }
 

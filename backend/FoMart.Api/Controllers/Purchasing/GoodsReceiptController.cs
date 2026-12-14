@@ -17,6 +17,21 @@ namespace FoMart.Api.Controllers;
 [ProducesResponseType(typeof(HTTPResponseData<object?>), StatusCodes.Status403Forbidden)]
 public sealed class GoodsReceiptController(GoodsReceiptService goodsReceiptService) : ControllerBase
 {
+    [HttpGet("open-orders")]
+    public async Task<IActionResult> OpenOrders([FromQuery, Range(1,int.MaxValue)] int? supplierId,
+        CancellationToken cancellationToken, [FromQuery, Range(1,int.MaxValue)] int page = 1)
+    {
+        var response = await goodsReceiptService.OpenOrdersAsync(supplierId, page, cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    [HttpPut("{id:int}/order")]
+    public async Task<IActionResult> LinkOrder(int id, [FromBody] LinkOrderRequest request, CancellationToken cancellationToken)
+    {
+        var response = await goodsReceiptService.LinkAsync(id, request, GetCurrentUserRole(), cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
     // Tìm phiếu nhập theo mã, trạng thái, nhà cung cấp, khoảng ngày tạo; có phân trang.
     [HttpGet]
     [ProducesResponseType(typeof(HTTPResponseData<PagedResult<GoodsReceiptListItemResponse>?>), StatusCodes.Status200OK)]

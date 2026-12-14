@@ -1,6 +1,8 @@
 import { CaretRightIcon, PlusIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { OrderPicker } from '../components/OrderReceiving'
+import { action } from '../hooks/usePurchaseOrders'
 import type { GoodsReceiptListItemResponse, GoodsReceiptSearchParams } from '../../../api/purchasing'
 import { ApiError } from '../../../api/types'
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable'
@@ -21,10 +23,12 @@ export function ReceiptListPage() {
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
 
-  const startNew = () => {
+  const [params, setParams] = useSearchParams()
+  const [picker, show] = useState(params.has('orderId'))
+  const startNew = (purchaseOrderId?: number, locationId?: number) => {
     setError(null)
     create.mutate(
-      {},
+      purchaseOrderId ? { purchaseOrderId, locationId } : {},
       {
         onSuccess: (receipt) => void navigate(`/nhap-hang/${receipt.id}`),
         onError: (caught) => setError(caught instanceof ApiError ? caught.message : 'Không tạo được phiếu nhập.'),
@@ -36,18 +40,26 @@ export function ReceiptListPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 lg:max-w-none">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Nhập hàng</h1>
         <button
           type="button"
-          onClick={startNew}
+          onClick={() => startNew()}
           disabled={create.isPending}
           className="flex h-12 items-center gap-2 rounded-lg bg-brand-600 px-4 font-semibold text-white active:bg-brand-700 disabled:opacity-60"
         >
           <PlusIcon size="1.25em" weight="bold" aria-hidden="true" />
-          Phiếu nhập mới
+          Nhập trực tiếp
         </button>
       </div>
+      <div>
+        <button className={action} aria-expanded={picker} onClick={() => {
+          if (picker) setParams({}, { replace: true })
+          show(!picker)
+        }}>{picker ? 'Đóng lựa chọn' : 'Theo phiếu đặt'}</button>
+      </div>
+      {picker && <OrderPicker initialOrder={params.get('orderId') ?? ''} initialSupplier={params.get('supplierId') ?? ''}
+        busy={create.isPending} choose={startNew} />}
       {error && (
         <p role="alert" className="font-semibold text-bad">
           {error}

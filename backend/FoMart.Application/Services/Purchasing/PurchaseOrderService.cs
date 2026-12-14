@@ -100,12 +100,19 @@ public sealed class PurchaseOrderService(IUnitOfWork work, TimeProvider clock)
         var lines = rows.Where(r => r.LineId.HasValue).Select((r, i) => new PurchaseOrderItem(
             r.LineId!.Value, r.LineNo ?? i + 1, r.ProductId!.Value, r.ProductName!, r.UnitId!.Value,
             r.UnitName!, r.BaseUnitName, r.Factor!.Value, r.Qty!.Value, (long)r.Factor.Value * r.Qty.Value,
-            r.ReceivedQty!.Value)).ToArray();
+            r.ReceivedQty!.Value, complete ? r.ReceivedBaseQty : null,
+            complete ? r.ReceivedBaseQty % r.Factor.Value : null)).ToArray();
         var message = complete && header.Status != "cancelled"
             ? BuildMessage(header.SupplierName, header.Code, lines) : null;
+        var blocked = !complete ? "Thiếu dữ liệu chốt lúc đặt."
+            : !header.SupplierActive ? "Nhà cung cấp đã ngừng hoạt động."
+            : rows.DistinctBy(x => x.ProductId).Count() != rows.Count
+              || rows.Any(x => x.ReceivedBaseQty / x.Factor != x.ReceivedQty)
+              || ReceivingRules.Status(lines.Select(l => (l.BaseQty, l.ReceivedBaseQty!.Value))) != header.Status
+                ? "Tiến độ nhận chưa khớp chứng từ." : null;
         return new(header.Id, header.Code, header.SupplierId, header.SupplierName, header.Status,
             DateTime.SpecifyKind(header.CreatedAt, DateTimeKind.Utc), lines.Length, header.CreatedBy,
-            header.Note, complete, message, lines);
+            header.Note, complete, message, lines, blocked);
     }
 
     private static string BuildMessage(string supplier, string code, PurchaseOrderItem[] lines)

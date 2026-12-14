@@ -42,20 +42,25 @@ flowchart TD
 
 ## 13.2. Đặt hàng và nhập hàng (UC-03, UC-04)
 
-Đã có lập phiếu đặt và nhập trực tiếp. [Kế hoạch nhận theo phiếu](order-receiving-test-plan.md) đề xuất xem chênh lệch trước khi hoàn tất và cập nhật tiến độ cùng giao dịch kho. Phần nối hai luồng đang chờ duyệt.
+[Nhận hàng theo phiếu](order-receiving-test-results.md) trên feature/order-receiving dùng [ADR-0010](adr/0010-order-receiving.md). Nháp không giữ chỗ. Hủy hợp lệ tính lại lượng đã nhận cùng lúc đảo kho.
 
 ```mermaid
 flowchart TD
   A[Gợi ý đặt hàng] --> B[Lập phiếu đặt - chưa đổi tồn]
   B --> C[Gửi NCC qua Zalo]
   C --> D[Nhà cung cấp giao]
-  D --> E[Quét mã, nhập số lượng, giá]
+  D --> D1{Nhận theo phiếu?}
+  D1 -->|Có| D2[Chọn đơn mở và vị trí nhận]
+  D1 -->|Không| E[Quét mã, nhập số lượng, giá]
+  D2 --> E
   E --> F{Có quản lý hạn dùng?}
   F -->|có| G[Nhập hạn dùng, số lô]
-  F -->|không| H[Hoàn tất phiếu nhập]
+  F -->|không| H{Có đơn đặt?}
   G --> H
-  H --> I[Đối chiếu phiếu đặt - nếu có]
-  I --> J[Tạo lô, cộng tồn, ghi stock_moves - đổi tồn]
+  H -->|Có| I[Xem lại từng mặt hàng, xác nhận phần thừa]
+  H -->|Không| K[Hoàn tất và kiểm tra cảnh báo hạn]
+  I --> K
+  K --> J[Tạo lô, cộng tồn, ghi stock_moves và cập nhật đơn nếu có trong một giao dịch]
 ```
 
 Có thể bắt đầu thẳng từ "Nhà cung cấp giao" mà không cần phiếu đặt. Giá vốn quy về đơn vị cơ sở (BR-11).
