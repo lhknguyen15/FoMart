@@ -20,7 +20,7 @@ Khi code một tính năng, luôn dẫn chiếu UC/BR liên quan trong spec. N�
 - Database: SQL Server 2022 chạy bằng Docker khi dev: `docker-compose.yml` (container `fomart-sqlserver`, cổng 14330, collation server `Latin1_General_100_CI_AI`), mật khẩu SA trong `.env` (không commit). Dựng database: `./database/migrate.ps1 -Docker -Seed`. KHÔNG dùng container `azuresqledge` của khóa học cũ.
 - Frontend: Vite + React + TypeScript + Tailwind CSS v4, React Router, TanStack Query (dữ liệu server), Zustand (state trên máy), React Hook Form + Zod (form), Dexie (IndexedDB, ngoại tuyến), `vite-plugin-pwa`, `uuid` (v7), quét mã bằng zxing-cpp WebAssembly qua `barcode-detector/ponyfill`, file `.wasm` tự phục vụ (ADR-0003; đã loại `html5-qrcode`, `@zxing/browser`). Chi tiết: mục "Kiến trúc frontend".
 - App mobile riêng (27/11/2026): sau khi web hoàn thiện sẽ làm thêm một app cho điện thoại, dùng chung backend và database, quét mã bằng camera native (ML Kit / Apple). Làm **sau cùng**; công nghệ chốt khi bắt đầu (ứng viên: React Native + Expo, dùng lại TanStack Query, Zustand, React Hook Form + Zod). Đến lúc đó web vẫn phải dùng được trên điện thoại, và ở quầy dùng máy quét cầm tay dạng bàn phím.
-- Test: xUnit + SQL Server Testcontainers trong `FoMart.Tests`; frontend Vitest/jsdom và source Playwright (browser chỉ chạy qua công cụ được phép). CI GitHub Actions chạy API/component/build/lint. Coverage thực tế xem docs/gross-profit-test-results.md.
+- Test dùng xUnit + SQL Server Testcontainers, Vitest/jsdom và Playwright Test. CI chạy API, component, build, lint và browser. Xem [cách chạy E2E và phạm vi](docs/browser-testing.md). Dùng Chrome DevTools MCP để chẩn đoán và Computer Use để đánh giá UX khi cần.
 
 ## Cấu trúc repo
 

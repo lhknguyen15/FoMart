@@ -9,6 +9,7 @@
   "scripts": {
     "test": "vitest run",
     "test:browser": "playwright test",
+    "test:e2e": "dotnet test ../backend/FoMart.Tests --filter Category=Browser --environment FOMART_BROWSER=1",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",

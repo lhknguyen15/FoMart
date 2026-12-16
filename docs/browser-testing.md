@@ -1,0 +1,32 @@
+# Kiểm thử trình duyệt FoMart
+
+## Chạy tại máy phát triển
+
+Cần Docker chạy Linux containers, .NET SDK 10 và Node theo `frontend/package.json`. CI dùng Node 24. Từ thư mục gốc, khi cài mới, chạy các lệnh sau.
+
+```powershell
+Set-Location frontend
+npm ci --legacy-peer-deps
+npx playwright install chromium
+npm run test:e2e
+```
+
+Nếu đã có Chrome, có thể đặt `$env:FOMART_BROWSER_CHANNEL = 'chrome'` trong PowerShell thay cho bước cài Chromium. Chỉ cần chạy lại `npm run test:e2e` khi đã có đủ phụ thuộc. Không cần mở cửa sổ Chrome, chạy API hoặc Vite thủ công.
+
+## Phạm vi
+
+| Nhóm | Bằng chứng |
+|---|---|
+| E2E-01 | Tại 320, 390, 768, 1024 và 1440 px, mở Tổng quan khi chưa đăng nhập, kiểm tra chuyển trang và độ rộng trang đăng nhập, xác minh đúng cửa hàng tạm, gửi form bằng Enter, nhận HTTP 200, quay lại Tổng quan và tải lại thành công. |
+| Lãi gộp với API mô phỏng | 15 ca Playwright gồm phân quyền, ngày, trạng thái lỗi, phân trang, bàn phím và kích thước màn hình. |
+| Lãi gộp F1 với SQL và API thật | Kiểm tra lãi đã biết 8.000đ, trạng thái thiếu vốn, nhóm Đồ uống, doanh thu 61.000đ và làm mới. |
+
+`npm run test:browser` chạy riêng các ca mô phỏng và bỏ qua F1 thật khi thiếu API. Hai tệp đặt hàng và nhận hàng vẫn cần `ServePurchaseOrders`, `FOMART_PO_REVIEW=1` và `FOMART_TEST_API_URL` trùng host tạm. Chúng nằm ngoài số ca của job browser. Không dùng kết quả trên để kết luận đã nghiệm thu toàn bộ UC-03, UC-04, zoom 200%, trình đọc màn hình hoặc camera.
+
+## Cách ly và bằng chứng
+
+- `BrowserTests` dùng lại `GrossProfitFixture` để tạo SQL Server Testcontainers, chạy migration và seed trên database tạm, mở API loopback cổng ngẫu nhiên và dọn sau khi chạy. Vite chỉ nghe trên 127.0.0.1 cổng 5187 và từ chối dùng chung máy chủ đang chạy. Giữ cổng này trống. Không truyền chuỗi kết nối hay token cá nhân.
+- Các ca trong lượt chạy dùng chung dữ liệu F1 và có browser context riêng. Với module ghi dữ liệu, bổ sung fixture tách biệt hoặc khôi phục trạng thái trước từng ca. Xác minh mã cửa hàng tạm trước khi đăng nhập hoặc ghi dữ liệu. Không dựa vào thứ tự test.
+- Xem `frontend/test-results/browser.xml` và `frontend/playwright-report/index.html` sau khi chạy. Một test xUnit điều phối nhiều ca browser. Đọc số ca từ JUnit. Job browser tải báo cáo lên GitHub Actions trong 7 ngày. Không commit artifact.
+- Chạy mô phỏng riêng để giữ trace, video và ảnh khi lỗi. Lượt tích hợp tắt trace và video để tránh ghi token. Ca đăng nhập cũng tắt ảnh tự động. Chỉ chia sẻ bằng chứng đã kiểm tra và loại thông tin nhạy cảm.
+- Khi cần điều tra tương tác, dùng Chrome DevTools MCP với trang FoMart cô lập và kiểm tra đúng mã cửa hàng. Đối chiếu phản hồi API, lỗi console và phần tử đang hiển thị. Đánh giá trực quan qua Computer Use và lưu kết quả theo test plan. CI chạy độc lập với hai công cụ này.

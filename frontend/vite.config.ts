@@ -21,7 +21,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': { target: process.env.FOMART_TEST_API_URL ?? 'http://localhost:5224', changeOrigin: true },
-      '/health': { target: 'http://localhost:5224', changeOrigin: true },
+      '/health': { target: process.env.FOMART_TEST_API_URL ?? 'http://localhost:5224', changeOrigin: true },
     },
   },
 })
