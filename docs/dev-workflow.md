@@ -5,7 +5,7 @@
 1. Tạo repo GitHub theo cấu trúc trong `CLAUDE.md`.
 2. ~~`docker-compose.yml` chạy SQL Server~~ (đã có): `docker compose up -d` rồi `./database/migrate.ps1 -Docker -Seed`. Mật khẩu SA trong `.env` (mẫu `.env.example`), cổng 14330.
 3. GitHub Project: mỗi giai đoạn là một milestone, mỗi việc nhỏ là một issue, ghi rõ UC/BR liên quan (ví dụ "UC-01, BR-09, BR-20").
-4. CI tối thiểu bằng GitHub Actions: build + test mỗi lần push.
+4. CI GitHub Actions chạy build, lint, test backend, component và [Playwright](browser-testing.md) mỗi lần push hoặc mở/cập nhật PR.
 
 ## Vòng lặp cho mỗi tính năng
 
@@ -15,6 +15,8 @@
 4. Khóa phiên bản đã duyệt; chốt contract API và schema. Viết test tự động trong repo trước code tính năng, commit riêng và chạy red có bằng chứng: lỗi do hành vi còn thiếu, không do hạ tầng hoặc test không được discover. Khai báo thư mục test trong CLAUDE.md trước khi tạo.
 5. Implement để đạt test đã khóa: domain thuần → repository/service/controller, migration mới nếu cần, rồi frontend. Không đổi expected để hợp thức hóa code; thay yêu cầu/test phải trình lý do và được người dùng duyệt lại trước khi tiếp tục phần phụ thuộc.
 6. Chạy green và hồi quy, lưu bằng chứng gắn commit. Frontend cần component/E2E với môi trường kiểm thử riêng và nghiệm thu trực quan theo wireframe đã duyệt trên các kích thước đã chốt; thử điện thoại thật khi có. Build/lint hoặc review source không thay thế kiểm thử UI. Case chưa kiểm chứng ghi Not run.
+   - Lưu case E2E đã duyệt trong `frontend/tests/*.e2e.spec.ts` trước khi viết code tính năng. Chạy `npm run test:e2e` trong frontend và đối chiếu từng ID với JUnit.
+   - Dùng Chrome DevTools MCP để điều tra lỗi console, network, CSS hoặc hiệu năng trên fixture riêng. Dùng Computer Use để đánh giá bố cục và thao tác. Ghi bằng chứng riêng cho từng bước đã thực hiện.
 7. PR ghi trace yêu cầu → test → kết quả và giới hạn. Người dùng tự review/merge; không lấy tự review code sau implement làm căn cứ nghiệm thu duy nhất. Nhánh feature → develop; cuối giai đoạn develop → main và tag theo Git flow trong CLAUDE.md.
 8. Cập nhật spec/ADR sau khi quyết định được duyệt; giữ lịch sử test plan và kết quả, không viết lại kế hoạch cũ như thể đã có trước code.
 

@@ -45,7 +45,7 @@ test('UI-08 zero cost is known; zero revenue with NULL is unknown', async ({ pag
 test('UI-09 category buckets; UI-17 rounding adjustment', async ({ page }) => {
   await login(page); await page.route('**/api/reports/gross-profit?**', route => route.fulfill({ json: envelope({ ...fixture, categoryAdjustment: { cost: -1, profit: 1 } }) }))
   await page.goto(url); await page.getByRole('button', { name: 'Theo nhóm hàng', exact: true }).click()
-  await expect(page.getByText('Chưa phân nhóm', { exact: true }).first()).toBeVisible(); await expect(page.getByText('Hàng chưa khai báo', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('Chưa phân nhóm', { exact: true }).filter({ visible: true })).toBeVisible(); await expect(page.getByText('Hàng chưa khai báo', { exact: true }).filter({ visible: true })).toBeVisible()
   await expect(page.getByTestId('rounding')).toContainText('-1đ'); await expect(page.getByTestId('rounding')).toContainText('1đ')
 })
 test('UI-10 loss and long names remain readable', async ({ page }) => {
@@ -71,7 +71,7 @@ test('UI-12 error and retry; UI-13 empty; UI-14 live status', async ({ page }) =
 test('UI-15 thirty rows per page; range resets paging', async ({ page }) => {
   await login(page); await page.route('**/api/reports/gross-profit?**', route => route.fulfill({ json: envelope({ ...fixture, products: Array.from({ length: 61 }, (_, i) => ({ kind: 'product', id: i, name: `Nhóm ${i}`, totals: complete })) }) }))
   await page.goto(url); await expect(page.getByRole('cell', { name: 'Nhóm 30', exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Trang sau' }).click(); await expect(page.getByText('Nhóm 30', { exact: true }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Trang sau' }).click(); await expect(page.getByText('Nhóm 30', { exact: true }).filter({ visible: true })).toBeVisible()
   await page.getByRole('button', { name: '7 ngày qua', exact: true }).click(); await expect(page.getByRole('button', { name: 'Trang trước' })).toBeDisabled()
 })
 for (const [width, height] of [[320,800],[390,844],[768,1024],[1024,768],[1440,900]]) {
@@ -87,7 +87,7 @@ test('E2E real SQL/API: F1 and revenue agree, refresh and grouping', async ({ pa
   test.skip(!process.env.FOMART_TEST_API_URL, 'Run via dotnet Browser category with Testcontainers')
   await login(page, 'owner', true); await page.goto(url)
   await expect(page.getByTestId('full-profit')).toHaveText('Chưa xác định đầy đủ'); await expect(page.getByTestId('known-profit')).toHaveText('8.000đ')
-  await page.getByRole('button', { name: 'Theo nhóm hàng', exact: true }).click(); await expect(page.getByText('Đồ uống', { exact: true }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Theo nhóm hàng', exact: true }).click(); await expect(page.getByText('Đồ uống', { exact: true }).filter({ visible: true })).toBeVisible()
   const response = await page.request.get(`${process.env.FOMART_TEST_API_URL}/api/reports/revenue?from=2026-11-29&to=2026-11-30`, { headers: { Authorization: `Bearer ${process.env.FOMART_TEST_OWNER_TOKEN}` } })
   expect((await response.json()).dataResponse.summary.revenue).toBe(61000)
   await page.getByRole('button', { name: 'Làm mới', exact: true }).click(); await expect(page.getByTestId('known-profit')).toHaveText('8.000đ')
