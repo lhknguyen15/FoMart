@@ -42,7 +42,7 @@ public sealed class StaffManagementTests(GrossProfitFixture db) : IClassFixture<
     }
 
     [Fact]
-    public async Task A01_A02_A07_A08_A10_PermissionsAndHistory()
+    public async Task A01_A02_A06_A07_A08_A10_PermissionsAndHistory()
     {
         const string phone = "0901100001";
         var a = await Create(phone);
@@ -67,6 +67,10 @@ public sealed class StaffManagementTests(GrossProfitFixture db) : IClassFixture<
         Assert.Equal("staff", renamed["role"]!.ToString());
         Assert.Equal(phone, renamed["phone"]!.ToString());
         Assert.Equal("An Mai", renamed["name"]!.ToString());
+        var report = (await db.SendAsync("/api/reports/revenue?from=2026-11-29&to=2026-11-30"))!;
+        var employee = report["employees"]!.AsArray().Single(e => e!["userId"]!.ToString() == a["id"]!.ToString())!;
+        Assert.Equal("An Mai", employee["userName"]!.ToString());
+        Assert.Equal(37000, employee["totals"]!["revenue"]!.GetValue<int>());
         await db.SendAsync("/api/sales", token: session["accessToken"]!.ToString());
         var locked = (await db.SendAsync(path, HttpMethod.Put, Change(renamed, false)))!;
         Assert.False(locked["isActive"]!.GetValue<bool>());
@@ -112,7 +116,7 @@ public sealed class StaffManagementTests(GrossProfitFixture db) : IClassFixture<
         foreach (var phone in new[] { "0900000001", "0901100002", "0901100004" })
             await db.SendAsync(Users, HttpMethod.Post, Staff(phone), 409);
         var both = await Task.WhenAll(Call(HttpMethod.Post, Users, Staff(p)), Call(HttpMethod.Post, Users, Staff(p)));
-        Assert.Equal(new[] { 201, 409 }, both.Select(r => r.Status).Order());
+        Assert.Equal<int>([201, 409], both.Select(r => r.Status).Order());
         Assert.Equal("1", await Scalar($"SELECT COUNT(*) FROM auth.users WHERE phone='{p}'"));
     }
 
@@ -138,7 +142,7 @@ public sealed class StaffManagementTests(GrossProfitFixture db) : IClassFixture<
         var refresh = Call(HttpMethod.Post, Refresh, new { refreshToken = one["refreshToken"]!.ToString() }, "");
         await db.SendAsync(PathOf(a) + (reset ? "/pin" : ""), HttpMethod.Put, reset ? Reset(a) : Change(a, false));
         var result = await refresh;
-        Assert.Contains(result.Status, new[] { 200, 401 });
+        Assert.True(result.Status is 200 or 401);
         Assert.Equal("0", await Scalar($"SELECT COUNT(*) FROM auth.refresh_tokens WHERE user_id={a["id"]} AND revoked_at IS NULL"));
         await Denied(two);
         await Denied(one);
@@ -159,7 +163,7 @@ public sealed class StaffManagementTests(GrossProfitFixture db) : IClassFixture<
         await db.SendAsync(path, HttpMethod.Put, new { name = "New", isActive = false }, 409);
         await db.SendAsync(path + "/pin", HttpMethod.Put, new { pin = "1234" }, 409);
         var results = await Task.WhenAll(Call(HttpMethod.Put, path, Change(a, false)), Call(HttpMethod.Put, path, Change(a, false)));
-        Assert.Equal(new[] { 200, 409 }, results.Select(r => r.Status).Order());
+        Assert.Equal<int>([200, 409], results.Select(r => r.Status).Order());
         await db.SendAsync(path, HttpMethod.Put, Change(a, true), 409);
         await db.SendAsync(path + "/pin", HttpMethod.Put, Reset(a), 409);
         var b = await Find("0901100031");

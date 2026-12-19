@@ -24,7 +24,7 @@ public sealed class UserService(IUnitOfWork unitOfWork, IPasswordHasher password
             return HTTPResponse.Fail<UserResponse>(400, AuthResponseMessageDTO.InvalidRole);
         if (request.Role == UserRole.Owner && request.Password is null)
             return HTTPResponse.Fail<UserResponse>(400, AuthResponseMessageDTO.OwnerNeedsPassword);
-        if (request.Role == UserRole.Staff && request.Pin is null)
+        if (request.Role == UserRole.Staff && string.IsNullOrWhiteSpace(request.Pin))
             return HTTPResponse.Fail<UserResponse>(400, AuthResponseMessageDTO.StaffNeedsPin);
 
         var phone = request.Phone.Trim();
@@ -49,9 +49,18 @@ public sealed class UserService(IUnitOfWork unitOfWork, IPasswordHasher password
     // Đổi tên, khóa/mở khóa tài khoản. Khóa tài khoản thì thu hồi mọi phiên của tài khoản đó.
     public async Task<HTTPResponseData<UserResponse?>> UpdateAsync(int userId, UpdateUserRequest request, CancellationToken cancellationToken)
     {
+        await using var scope = await unitOfWork.BeginWriteAsync(cancellationToken);
         var user = await unitOfWork.UserRepository.GetByIdAsync(userId, cancellationToken);
         if (user is null)
             return HTTPResponse.Fail<UserResponse>(404, AuthResponseMessageDTO.UserNotFound);
+
+        if (user.Role == UserRole.Staff)
+        {
+            if (request.Version != Convert.ToBase64String(user.RowVersion))
+                return HTTPResponse.Fail<UserResponse>(409, AuthResponseMessageDTO.UserConflict);
+            if (!user.IsActive && (!request.IsActive || request.Name.Trim() != user.Name))
+                return HTTPResponse.Fail<UserResponse>(409, AuthResponseMessageDTO.LockedStaff);
+        }
 
         var deactivating = user.IsActive && !request.IsActive;
         if (deactivating && user.Role == UserRole.Owner
@@ -67,24 +76,38 @@ public sealed class UserService(IUnitOfWork unitOfWork, IPasswordHasher password
         if (deactivating)
             await unitOfWork.UserRepository.RevokeActiveRefreshTokensAsync(userId, now, cancellationToken);
 
+        await scope.CommitAsync(cancellationToken);
         return HTTPResponse.Success(Map(user), AuthResponseMessageDTO.UpdateUserSuccess);
     }
 
     // Chủ tiệm đặt lại PIN cho một tài khoản.
     public async Task<HTTPResponseData<UserResponse?>> ResetPinAsync(int userId, ResetPinRequest request, CancellationToken cancellationToken)
     {
+        await using var scope = await unitOfWork.BeginWriteAsync(cancellationToken);
         var user = await unitOfWork.UserRepository.GetByIdAsync(userId, cancellationToken);
         if (user is null)
             return HTTPResponse.Fail<UserResponse>(404, AuthResponseMessageDTO.UserNotFound);
 
+        if (user.Role == UserRole.Staff)
+        {
+            if (request.Version != Convert.ToBase64String(user.RowVersion))
+                return HTTPResponse.Fail<UserResponse>(409, AuthResponseMessageDTO.UserConflict);
+            if (!user.IsActive)
+                return HTTPResponse.Fail<UserResponse>(409, AuthResponseMessageDTO.LockedStaff);
+        }
+
         user.PinHash = passwordHasher.Hash(request.Pin);
-        user.UpdatedAt = DateTime.UtcNow;
+        var now = DateTime.UtcNow;
+        user.UpdatedAt = now;
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        if (user.Role == UserRole.Staff)
+            await unitOfWork.UserRepository.RevokeActiveRefreshTokensAsync(userId, now, cancellationToken);
+        await scope.CommitAsync(cancellationToken);
 
         return HTTPResponse.Success(Map(user), AuthResponseMessageDTO.ResetPinSuccess);
     }
 
     private static UserResponse Map(User user) =>
         new(user.Id, user.Name, user.Phone, user.Role, user.IsActive,
-            user.PasswordHash is not null, user.PinHash is not null, user.LastLoginAt, user.CreatedAt);
+            user.PasswordHash is not null, user.PinHash is not null, user.LastLoginAt, user.CreatedAt, user.RowVersion);
 }

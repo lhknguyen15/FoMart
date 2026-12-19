@@ -12,7 +12,8 @@ public sealed record UserResponse(
     bool HasPassword,
     bool HasPin,
     DateTime? LastLoginAt,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    byte[] Version);
 
 // POST /api/users: chủ tiệm tạo tài khoản. Chủ tiệm bắt buộc có mật khẩu; nhân viên bắt buộc có PIN.
 public sealed record CreateUserRequest
@@ -37,6 +38,8 @@ public sealed record CreateUserRequest
 // PUT /api/users/{id}: đổi tên, khóa/mở khóa tài khoản.
 public sealed record UpdateUserRequest
 {
+    public string? Version { get; init; }
+
     [Required, StringLength(100)]
     public string Name { get; init; } = "";
 
@@ -46,6 +49,8 @@ public sealed record UpdateUserRequest
 // PUT /api/users/{id}/pin: chủ tiệm đặt lại PIN.
 public sealed record ResetPinRequest
 {
+    public string? Version { get; init; }
+
     [Required, RegularExpression(AuthValidation.PinPattern, ErrorMessage = AuthValidation.PinMessage)]
     public string Pin { get; init; } = "";
 }

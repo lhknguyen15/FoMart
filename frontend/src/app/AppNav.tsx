@@ -1,5 +1,6 @@
-import { ChartLineIcon, ChartBarIcon, ClipboardTextIcon, CalendarXIcon, PackageIcon, TrashIcon, ReceiptIcon, ShoppingCartIcon, WarehouseIcon, TruckIcon, type Icon } from '@phosphor-icons/react'
-import { NavLink } from 'react-router'
+import { ChartLineIcon, ChartBarIcon, ClipboardTextIcon, CalendarXIcon, PackageIcon, TrashIcon, ReceiptIcon, ShoppingCartIcon, WarehouseIcon, TruckIcon, UsersIcon, type Icon } from '@phosphor-icons/react'
+import { useEffect, useRef } from 'react'
+import { NavLink, useLocation } from 'react-router'
 import type { UserRole } from '../api/auth'
 import { useAuthStore } from '../stores/useAuthStore'
 
@@ -29,6 +30,7 @@ const items: NavItem[] = [
   { to: '/han-dung', label: 'Hạn dùng', Icon: CalendarXIcon, sidebarOnly: true },
   { to: '/xuat-huy', label: 'Xuất hủy', Icon: TrashIcon, sidebarOnly: true },
   { to: '/kiem-ke', label: 'Kiểm kê', Icon: ClipboardTextIcon, sidebarOnly: true },
+  { to: '/cai-dat/nhan-vien', label: 'Nhân viên', Icon: UsersIcon, ownerOnly: true },
 ]
 
 const visibleFor = (role: UserRole | undefined) => items.filter((item) => !item.ownerOnly || role === 'owner')
@@ -38,10 +40,25 @@ const visibleFor = (role: UserRole | undefined) => items.filter((item) => !item.
 export function AppNav({ variant }: { variant: 'tabs' | 'sidebar' }) {
   const role = useAuthStore((state) => state.session?.user.role)
   const visible = visibleFor(role)
+  const nav = useRef<HTMLElement>(null)
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const active = nav.current?.querySelector('a[aria-current="page"]')
+    if (!active) return
+    const reveal = () => active.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+    reveal()
+    window.addEventListener('resize', reveal)
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reveal)
+    observer?.observe(active)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', reveal)
+    }
+  }, [pathname])
 
   if (variant === 'tabs') {
     return (
-      <nav aria-label="Màn hình chính" className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-2 scrollbar-none">
+      <nav ref={nav} aria-label="Màn hình chính" className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-2 scrollbar-none">
         {visible.filter((item) => !item.sidebarOnly).map(({ to, label, Icon }) => (
           <NavLink
             key={to}
@@ -59,7 +76,7 @@ export function AppNav({ variant }: { variant: 'tabs' | 'sidebar' }) {
 
   return (
     // 1024-1279px: thanh icon (tên hiện khi rê chuột, trình đọc màn hình vẫn đọc tên). Từ 1280px: icon + tên.
-    <nav aria-label="Màn hình chính" className="flex flex-col gap-1 px-3">
+    <nav ref={nav} aria-label="Màn hình chính" className="flex flex-col gap-1 px-3">
       {visible.map(({ to, label, Icon }) => (
         <NavLink
           key={to}

@@ -25,13 +25,17 @@ export interface RequestOptions {
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<HTTPResponseData<T>> {
   if (options.anonymous) return requestOnce<T>(path, options, undefined)
 
+  const original = useAuthStore.getState().session
   if (isExpiringSoon()) await refreshSession()
+  const current = useAuthStore.getState().session
+  if (original?.user.id !== current?.user.id) throw new ApiError(401, 'Phiên đăng nhập đã thay đổi.')
   try {
-    return await requestOnce<T>(path, options, useAuthStore.getState().session?.accessToken)
+    return await requestOnce<T>(path, options, current?.accessToken)
   } catch (error) {
     // Token bị từ chối (hết hạn sớm, bị thu hồi): làm mới một lần rồi thử lại đúng một lần.
-    if (error instanceof ApiError && error.status === 401 && useAuthStore.getState().session && (await refreshSession())) {
-      return requestOnce<T>(path, options, useAuthStore.getState().session?.accessToken)
+    if (error instanceof ApiError && error.status === 401 && current && useAuthStore.getState().session === current && (await refreshSession())) {
+      const next = useAuthStore.getState().session
+      if (next?.user.id === current.user.id) return requestOnce<T>(path, options, next.accessToken)
     }
     throw error
   }
@@ -58,11 +62,12 @@ async function doRefresh(): Promise<boolean> {
       { method: 'POST', body: { refreshToken: session.refreshToken } },
       undefined,
     )
+    if (useAuthStore.getState().session !== session) return false
     useAuthStore.getState().replaceTokens(response.dataResponse)
     return true
   } catch (error) {
     // Mất mạng: giữ phiên, lần sau thử lại. Server từ chối (hết hạn, bị thu hồi): đăng xuất.
-    if (error instanceof ApiError && !error.isNetworkError) useAuthStore.getState().signOut()
+    if (error instanceof ApiError && !error.isNetworkError && useAuthStore.getState().session === session) useAuthStore.getState().signOut()
     return false
   }
 }

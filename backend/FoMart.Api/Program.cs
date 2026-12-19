@@ -12,6 +12,7 @@ using FoMart.Application.Services.Purchasing;
 using FoMart.Application.Services.Report;
 using FoMart.Application.Services.Sales;
 using FoMart.Application.Services.Store;
+using FoMart.Domain.Enums;
 using FoMart.Infrastructure;
 using FoMart.Infrastructure.Authentication;
 using FoMart.Infrastructure.UnitOfWork;
@@ -75,6 +76,16 @@ try
             // 401/403 cũng trả HTTPResponseData như mọi API khác.
             options.Events = new JwtBearerEvents
             {
+                OnTokenValidated = async context =>
+                {
+                    var principal = context.Principal!;
+                    if (!principal.IsInRole(UserRole.Staff)) return;
+                    var users = context.HttpContext.RequestServices.GetRequiredService<IUnitOfWork>().UserRepository;
+                    if (!int.TryParse(principal.FindFirst("sub")?.Value, CultureInfo.InvariantCulture, out var userId)
+                        || !long.TryParse(principal.FindFirst("sid")?.Value, CultureInfo.InvariantCulture, out var sessionId)
+                        || !await users.IsSessionActiveAsync(userId, sessionId, context.HttpContext.RequestAborted))
+                        context.Fail(AuthResponseMessageDTO.Unauthorized);
+                },
                 OnChallenge = context =>
                 {
                     context.HandleResponse();

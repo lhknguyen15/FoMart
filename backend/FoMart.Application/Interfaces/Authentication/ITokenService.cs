@@ -12,7 +12,7 @@ public sealed record IssuedRefreshToken(string Token, string TokenHash, DateTime
 public interface ITokenService
 {
     // Tạo access token chứa claim sub (id), name, role.
-    IssuedAccessToken CreateAccessToken(User user);
+    IssuedAccessToken CreateAccessToken(User user, long sessionId);
 
     // Tạo refresh token ngẫu nhiên kèm bản băm để lưu.
     IssuedRefreshToken CreateRefreshToken();

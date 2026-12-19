@@ -52,6 +52,7 @@ public sealed class UserController(UserService userService) : ControllerBase
     [HttpPut("{id:int}/pin")]
     [ProducesResponseType(typeof(HTTPResponseData<UserResponse?>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(HTTPResponseData<UserResponse?>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(HTTPResponseData<UserResponse?>), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<HTTPResponseData<UserResponse?>>> ResetPin(
         int id, [FromBody] ResetPinRequest request, CancellationToken cancellationToken)
     {
