@@ -362,6 +362,7 @@ Bán hàng luôn trừ ở kệ bán; tiệm chỉ có một vị trí thì kho 
 **Tác nhân:** chủ tiệm.
 
 - Tạo, khóa tài khoản nhân viên. Nhân viên đăng nhập bằng số điện thoại và mã PIN 4–6 số để đổi ca nhanh.
+- SC-15 tại `/cai-dat/nhan-vien` dành cho chủ tiệm. Tìm nhân viên theo tên, điện thoại và trạng thái. Thêm, đổi tên, đặt lại PIN, khóa và mở khóa. Tài khoản đã khóa chỉ được mở lại. Sửa nhân viên phải gửi phiên bản hiện tại. Khi khóa hoặc đặt lại PIN, mọi phiên cũ của nhân viên mất hiệu lực từ yêu cầu kế tiếp. Đổi tên giữ nguyên phiên và người lập chứng từ. Xem [ADR-0011](adr/0011-staff-sessions.md).
 - Cấu hình cửa hàng: tên, tài khoản ngân hàng nhận VietQR, số ngày cảnh báo hạn dùng, số ngày dự trữ khi gợi ý đặt hàng, nhân viên có được xem giá nhập hay không.
 
 ## 6. Quy tắc nghiệp vụ
