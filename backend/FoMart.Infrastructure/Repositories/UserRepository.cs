@@ -32,8 +32,24 @@ public sealed class UserRepository(FoMartDbContext dbContext)
             .OrderBy(u => u.Role == UserRole.Owner ? 0 : 1).ThenBy(u => u.Name)
             .Select(u => new UserResponse(
                 u.Id, u.Name, u.Phone, u.Role, u.IsActive,
-                u.PasswordHash != null, u.PinHash != null, u.LastLoginAt, u.CreatedAt))
+                u.PasswordHash != null, u.PinHash != null, u.LastLoginAt, u.CreatedAt, u.RowVersion))
             .ToListAsync(cancellationToken);
+
+    public Task<bool> IsSessionActiveAsync(int userId, long sessionId, CancellationToken cancellationToken) =>
+        DbContext.RefreshTokens.AnyAsync(t => t.Id == sessionId && t.UserId == userId
+            && t.RevokedAt == null && t.ExpiresAt > DateTime.UtcNow && t.User.IsActive, cancellationToken);
+
+    // Cùng thứ tự khóa với thao tác quản trị: user trước, refresh token sau.
+    // Đọc lại token sau khi lấy khóa để thấy giao dịch vừa hoàn tất dưới RCSI.
+    public async Task<RefreshToken?> GetForRotationAsync(string tokenHash, CancellationToken cancellationToken)
+    {
+        var userId = await DbContext.RefreshTokens.Where(t => t.TokenHash == tokenHash)
+            .Select(t => (int?)t.UserId).SingleOrDefaultAsync(cancellationToken);
+        if (userId is null) return null;
+        await DbContext.Users.FromSqlInterpolated($"SELECT * FROM auth.users WITH (UPDLOCK, ROWLOCK) WHERE id={userId.Value}")
+            .LoadAsync(cancellationToken);
+        return await GetRefreshTokenAsync(tokenHash, cancellationToken);
+    }
 
     // Tra refresh token theo bản băm (UQ_refresh_tokens_token_hash), kèm người dùng.
     public Task<RefreshToken?> GetRefreshTokenAsync(string tokenHash, CancellationToken cancellationToken = default) =>

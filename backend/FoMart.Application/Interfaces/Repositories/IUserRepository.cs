@@ -6,6 +6,9 @@ namespace FoMart.Application.Interfaces.Repositories;
 // Người dùng cùng bảng con: refresh_tokens.
 public interface IUserRepository : IRepositoryBase<User>
 {
+    Task<bool> IsSessionActiveAsync(int userId, long sessionId, CancellationToken cancellationToken);
+    Task<RefreshToken?> GetForRotationAsync(string tokenHash, CancellationToken cancellationToken);
+
     // Tìm người dùng theo số điện thoại (được theo dõi để sửa).
     Task<User?> GetByPhoneAsync(string phone, CancellationToken cancellationToken = default);
 

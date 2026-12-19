@@ -68,13 +68,15 @@ public sealed class AuthService(IUnitOfWork unitOfWork, IPasswordHasher password
     public async Task<HTTPResponseData<AuthResponse?>> RefreshAsync(RefreshTokenRequest request, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
-        var stored = await unitOfWork.UserRepository.GetRefreshTokenAsync(tokenService.HashRefreshToken(request.RefreshToken), cancellationToken);
+        await using var scope = await unitOfWork.BeginWriteAsync(cancellationToken);
+        var stored = await unitOfWork.UserRepository.GetForRotationAsync(tokenService.HashRefreshToken(request.RefreshToken), cancellationToken);
         if (stored is null)
             return HTTPResponse.Fail<AuthResponse>(401, AuthResponseMessageDTO.InvalidRefreshToken);
 
         if (stored.RevokedAt is not null)
         {
             await unitOfWork.UserRepository.RevokeActiveRefreshTokensAsync(stored.UserId, now, cancellationToken);
+            await scope.CommitAsync(cancellationToken);
             return HTTPResponse.Fail<AuthResponse>(401, AuthResponseMessageDTO.InvalidRefreshToken);
         }
         if (stored.ExpiresAt <= now || !stored.User.IsActive)
@@ -82,6 +84,7 @@ public sealed class AuthService(IUnitOfWork unitOfWork, IPasswordHasher password
 
         stored.RevokedAt = now;
         var response = await IssueTokensAsync(stored.User, isLogin: false, cancellationToken, replacing: stored);
+        await scope.CommitAsync(cancellationToken);
         return HTTPResponse.Success(response, AuthResponseMessageDTO.RefreshSuccess);
     }
 
@@ -129,7 +132,6 @@ public sealed class AuthService(IUnitOfWork unitOfWork, IPasswordHasher password
     // Cấp access token + refresh token mới và lưu refresh token (bản băm).
     private async Task<AuthResponse> IssueTokensAsync(User user, bool isLogin, CancellationToken cancellationToken, RefreshToken? replacing = null)
     {
-        var access = tokenService.CreateAccessToken(user);
         var refresh = tokenService.CreateRefreshToken();
 
         var entity = new RefreshToken { TokenHash = refresh.TokenHash, ExpiresAt = refresh.ExpiresAt };
@@ -138,6 +140,7 @@ public sealed class AuthService(IUnitOfWork unitOfWork, IPasswordHasher password
         if (isLogin) user.LastLoginAt = DateTime.UtcNow;
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        var access = tokenService.CreateAccessToken(user, entity.Id);
         return new AuthResponse(access.Token, access.ExpiresAt, refresh.Token, refresh.ExpiresAt, Map(user));
     }
 

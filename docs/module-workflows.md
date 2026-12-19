@@ -1,6 +1,20 @@
 # Sơ đồ workflow theo module
 
-**20/12/2026 · UC-11 đang chờ duyệt.** Sau khi PR #42 đưa Playwright vào `develop` tại `f73ce85`, bước tiếp theo là [kế hoạch quản lý nhân viên và đổi ca](staff-management-test-plan.md). Chưa triển khai màn hình SC-15. Các mốc dưới đây ghi lại tiến độ trước đó.
+**20/12/2026 · UC-11, phần nhân viên.** Đã duyệt [kế hoạch](staff-management-test-plan.md) tại `8aa9340`. Xem [quyết định về phiên](adr/0011-staff-sessions.md) và [kết quả kiểm thử](staff-management-test-results.md). Cấu hình cửa hàng và tự khóa khi không dùng thuộc phần sau.
+
+```mermaid
+flowchart TD
+  O[Chủ tiệm mở Nhân viên] --> L[Tìm theo tên, điện thoại và trạng thái]
+  L --> N[Thêm bằng tên, SĐT và PIN]
+  N --> S[Nhân viên đăng nhập hoặc đổi ca]
+  L --> V{Phiên bản còn đúng?}
+  V -->|Không| R[409, tải lại trước khi sửa]
+  V -->|Có| C{Thao tác}
+  C -->|Đổi tên| K[Giữ phiên và chứng từ]
+  C -->|Khóa hoặc đặt lại PIN| X[Thu hồi phiên trong cùng giao dịch]
+  C -->|Mở khóa| S
+  X --> A[Máy cũ phải đăng nhập lại khi gọi API]
+```
 
 Từ 01/12/2026, module mới phải được duyệt test case/fixture/expected trước implementation theo [quy trình phát triển](dev-workflow.md). Lãi gộp PR #25, Bán chạy PR #27 và Hàng tồn lâu PR #29 đã merge; develop xác minh tại `d487318`. Giá trị tồn kho được duyệt bằng yêu cầu “Hãy thực hiện” ngày 09/12/2026, khóa [IV-D1…D5/expected/wireframe](inventory-value-test-plan.md) tại `72810e3`; triển khai trên `feature/report-inventory-value`. Xem [bằng chứng API/component/CUA/E2E và giới hạn](inventory-value-test-results.md). Đã xác minh ngày 09/12/2026: PR #30 merge `ac86051`, PR #31 merge vào develop `7fede87`; CI push/PR head `7a86f28` success. Local develop đã đồng bộ; giữ nguyên các giới hạn nghiệm thu browser. Hoàn tất module mới trước khi bổ sung test toàn bộ module cũ; chỉ hồi quy trực tiếp liên quan. Module mới sau Giá trị tồn kho là Tổn thất, phải lập bộ test để duyệt trước code.
 

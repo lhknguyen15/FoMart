@@ -2,6 +2,13 @@
 
 Đăng nhập, phiên, quản lý tài khoản. UC-11 · SC-01 · BR-15 · NFR-09.
 
+### 20/12/2026 – Quản lý nhân viên và thu hồi phiên
+
+- Kế hoạch `8aa9340`, test trước code `ad21a43`, triển khai `2c4c554`. [ADR-0011](../adr/0011-staff-sessions.md) thay thế giới hạn token staff còn dùng được sau khi khóa ở ghi chú cũ. Xem [bằng chứng và phạm vi](../staff-management-test-results.md).
+- Backend dùng UserController, UserService, AuthService, UserRepository và sự kiện xác thực JWT trong Program. Dùng row_version của user và ID refresh token hiện có. Không sửa entity scaffold hoặc migration.
+- Frontend thêm api/users.ts và StaffPage, StaffDialog, useStaff, staffSchema trong features/auth. Route và AppNav dùng quyền owner. Khi nhận 401 và refresh bị từ chối, xóa phiên cùng query cache. Không lưu PIN trong mutation cache.
+- Chạy `dotnet test backend/FoMart.Tests --filter FullyQualifiedName~StaffManagementTests`. Trong frontend chạy `npm test -- staff-management` và `npm run test:e2e` với Docker. Không thao tác dữ liệu kinh doanh.
+
 ### 25/11/2026 – JWT, PIN, refresh token, quản lý tài khoản
 
 Nhánh `feature/auth-jwt`.

@@ -15,7 +15,7 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : ITokenServic
     private readonly JsonWebTokenHandler _handler = new();
 
     // Tạo access token HMAC-SHA256 chứa sub (id), name, role, jti.
-    public IssuedAccessToken CreateAccessToken(User user)
+    public IssuedAccessToken CreateAccessToken(User user, long sessionId)
     {
         var now = DateTime.UtcNow;
         var expiresAt = now.AddMinutes(_options.AccessTokenMinutes);
@@ -31,6 +31,7 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : ITokenServic
                 [JwtRegisteredClaimNames.Sub] = user.Id.ToString(CultureInfo.InvariantCulture),
                 [JwtRegisteredClaimNames.Name] = user.Name,
                 ["role"] = user.Role,
+                ["sid"] = sessionId.ToString(CultureInfo.InvariantCulture),
                 [JwtRegisteredClaimNames.Jti] = Guid.NewGuid().ToString(),
             },
             SigningCredentials = new SigningCredentials(CreateSigningKey(_options.SigningKey), SecurityAlgorithms.HmacSha256),

@@ -8,7 +8,13 @@ import '@fontsource/be-vietnam-pro/700.css'
 import { RouterProvider } from 'react-router'
 import { queryClient } from './app/queryClient'
 import { router } from './app/router'
+import { useAuthStore } from './stores/useAuthStore'
 import './index.css'
+
+// Bao gồm cả phiên bị thu hồi trên thiết bị khác.
+useAuthStore.subscribe((state, previous) => {
+  if (previous.session && !state.session) queryClient.clear()
+})
 
 // Điểm vào duy nhất: gắn TanStack Query và router cho toàn ứng dụng.
 createRoot(document.getElementById('root')!).render(

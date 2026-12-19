@@ -23,6 +23,8 @@ public static class AuthResponseMessageDTO
     public const string WrongCurrentPassword = "Mật khẩu hiện tại không đúng.";
     public const string NoPasswordSet = "Tài khoản này đăng nhập bằng PIN, chưa có mật khẩu.";
     public const string ResetPinSuccess = "Đặt lại PIN thành công.";
+    public const string UserConflict = "Tài khoản đã thay đổi. Vui lòng tải lại danh sách.";
+    public const string LockedStaff = "Chỉ có thể mở khóa tài khoản này.";
 
     // Quản lý tài khoản
     public const string GetUsersSuccess = "Lấy danh sách tài khoản thành công.";
