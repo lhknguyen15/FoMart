@@ -9,7 +9,8 @@
 - Triển khai `2c4c554`. xUnit UC-11 đạt 7/7 trên SQL Server Testcontainers, gồm kiểm chứng người lập và 37.000đ sau đổi tên. Đã bổ sung chờ xác thực form bất đồng bộ trước thao tác kế tiếp trong U04, giữ nguyên kết quả mong đợi.
 - Lượt Playwright đầu sau khi nối UI đạt 25/30. E05 phát hiện Escape không trả focus ở cả năm kích thước. Sau khi đóng dialog trước lúc gỡ khỏi DOM, Chrome headless đạt 30/30, không bỏ qua. Sau lượt này đã mở rộng E01 với đổi người trên cùng máy và E05 với vị trí liên kết trong viewport.
 - Vitest mở rộng đạt 209/212 trước khi sửa điều hướng. Ba ca bảo vệ hợp đồng bốn tab tác vụ phát hiện tab mới. `b25ce5b` chuyển Nhân viên lên thanh đầu trang cho owner trên mobile, giữ menu bên trên desktop. Không thay đổi test hồi quy cũ.
-- Đối chiếu trạng thái bản cuối qua job backend, frontend và browser tại commit mới nhất của PR. Đọc JUnit browser để kiểm tra từng ca, không dùng số bài điều phối xUnit làm số ca Playwright.
+- Sau khi giữ bốn tab, Vitest 212/212, build và lint đạt. Chrome DevTools kiểm tra lối vào ở 320 và 1024 px. Tab đi từ Họ tên sang Số điện thoại, Shift+Tab quay lại và Escape trả focus về nút mở. Console không có lỗi hoặc cảnh báo trong lượt kiểm tra này.
+- Tại `f60dd2f`, E01 mở rộng đạt. E05 ở 1440 px phát hiện chỉ 98,958% liên kết nằm trong vùng nhìn thấy, cả local và CI đạt 29/30. Thêm khoảng đệm cuộn và giữ nguyên ngưỡng 99%. Đối chiếu bản cuối qua JUnit trong job browser tại commit mới nhất của PR.
 
 ## Phạm vi bằng chứng
 

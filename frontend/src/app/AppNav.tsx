@@ -76,7 +76,7 @@ export function AppNav({ variant }: { variant: 'tabs' | 'sidebar' }) {
 
   return (
     // 1024-1279px: thanh icon (tên hiện khi rê chuột, trình đọc màn hình vẫn đọc tên). Từ 1280px: icon + tên.
-    <nav ref={nav} aria-label="Màn hình chính" className="flex flex-col gap-1 px-3">
+    <nav ref={nav} aria-label="Màn hình chính" className="flex flex-col gap-1 px-3 py-2 [&>a]:scroll-my-2">
       {visible.map(({ to, label, Icon }) => (
         <NavLink
           key={to}
