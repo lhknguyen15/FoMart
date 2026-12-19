@@ -30,7 +30,7 @@ const items: NavItem[] = [
   { to: '/han-dung', label: 'Hạn dùng', Icon: CalendarXIcon, sidebarOnly: true },
   { to: '/xuat-huy', label: 'Xuất hủy', Icon: TrashIcon, sidebarOnly: true },
   { to: '/kiem-ke', label: 'Kiểm kê', Icon: ClipboardTextIcon, sidebarOnly: true },
-  { to: '/cai-dat/nhan-vien', label: 'Nhân viên', Icon: UsersIcon, ownerOnly: true },
+  { to: '/cai-dat/nhan-vien', label: 'Nhân viên', Icon: UsersIcon, ownerOnly: true, sidebarOnly: true },
 ]
 
 const visibleFor = (role: UserRole | undefined) => items.filter((item) => !item.ownerOnly || role === 'owner')
@@ -58,7 +58,7 @@ export function AppNav({ variant }: { variant: 'tabs' | 'sidebar' }) {
 
   if (variant === 'tabs') {
     return (
-      <nav ref={nav} aria-label="Màn hình chính" className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-2 scrollbar-none">
+      <nav aria-label="Màn hình chính" className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-2 scrollbar-none">
         {visible.filter((item) => !item.sidebarOnly).map(({ to, label, Icon }) => (
           <NavLink
             key={to}

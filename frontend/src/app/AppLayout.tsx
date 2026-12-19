@@ -1,4 +1,4 @@
-import { ChartBarIcon, SignOutIcon } from '@phosphor-icons/react'
+import { ChartBarIcon, SignOutIcon, UsersIcon } from '@phosphor-icons/react'
 import { NavLink, Outlet } from 'react-router'
 import { useLogout } from '../features/auth/hooks/useAuth'
 import { useStoreSettings } from '../features/store/hooks/useStore'
@@ -62,6 +62,10 @@ export function AppLayout() {
             {user?.role === 'owner' && <NavLink to="/tong-quan" title="Tổng quan" aria-label="Tổng quan"
               className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-brand-700 aria-[current=page]:bg-brand-700 focus-visible:outline-2 focus-visible:outline-white">
               <ChartBarIcon size="1.5rem" aria-hidden="true" />
+            </NavLink>}
+            {user?.role === 'owner' && <NavLink to="/cai-dat/nhan-vien" title="Nhân viên" aria-label="Nhân viên"
+              className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-brand-700 aria-[current=page]:bg-brand-700 focus-visible:outline-2 focus-visible:outline-white">
+              <UsersIcon size="1.5rem" aria-hidden="true" />
             </NavLink>}
             {user && (
               <span className="hidden max-w-40 truncate text-sm text-brand-50 sm:inline" title={user.name}>
