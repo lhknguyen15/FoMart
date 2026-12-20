@@ -11,6 +11,8 @@ obj/
 TestResults/
 test-results/
 playwright-report/
+settings-report/
+settings-results/
 
 # Node / Vite
 node_modules/

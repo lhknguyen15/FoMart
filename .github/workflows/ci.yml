@@ -64,3 +64,5 @@ jobs:
           path: |
             frontend/test-results/browser.xml
             frontend/playwright-report/
+            frontend/settings-results/browser.xml
+            frontend/settings-report/
