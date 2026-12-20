@@ -145,6 +145,9 @@ for (const width of [320,390,768,1024,1440]) {
     await field.fill('Chưa lưu')
     await page.getByRole('button', { name: 'Hủy thay đổi' }).press('Enter')
     await expect(field).toHaveValue(old)
+    for (const name of ['Bán hàng', 'Hóa đơn', 'Nhập hàng', 'Tồn kho']) {
+      await expect(page.getByRole('link', { name, exact: true })).toBeInViewport({ ratio: 0.99 })
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     expect((await save(page).boundingBox())!.height).toBeGreaterThanOrEqual(48)
   })
