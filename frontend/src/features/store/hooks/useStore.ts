@@ -16,12 +16,15 @@ export function useStoreSettings() {
   })
 }
 
-// Tài khoản nhận chuyển khoản để vẽ mã VietQR (UC-05). Chỉ tải khi cần (enabled), giữ "tươi" 5 phút.
+// Tải lại khi mở mã vì chủ tiệm có thể đã đổi tài khoản ở máy khác.
 export function useStorePayment(enabled = true) {
   return useQuery({
     queryKey: storeKeys.payment(),
     queryFn: ({ signal }) => getStorePayment(signal),
-    staleTime: 5 * 60_000,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: 'always',
+    retry: false,
     enabled,
   })
 }

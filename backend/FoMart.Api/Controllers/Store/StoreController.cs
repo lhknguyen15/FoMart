@@ -1,4 +1,8 @@
+using System.Globalization;
 using FoMart.Application.DTO;
+using FoMart.Domain.Enums;
+using FoMart.Application.DTO.Auth;
+using Microsoft.IdentityModel.JsonWebTokens;
 using FoMart.Application.DTO.Store;
 using FoMart.Application.Services.Store;
 using Microsoft.AspNetCore.Authorization;
@@ -7,9 +11,31 @@ using Microsoft.AspNetCore.Mvc;
 namespace FoMart.Api.Controllers;
 
 [ApiController]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("api/stores")]
 public sealed class StoreController(StoreService storeService) : ControllerBase
 {
+    [HttpGet("settings")]
+    [Authorize(Roles = UserRole.Owner)]
+    public async Task<ActionResult<HTTPResponseData<StoreSettingsResponse?>>> GetSettings(CancellationToken cancellationToken)
+    {
+        var result = await storeService.GetSettingsAsync(cancellationToken);
+        return StatusCode(result.StatusCode, result);
+    }
+
+    [HttpPut("settings")]
+    [Authorize(Roles = UserRole.Owner)]
+    [ProducesResponseType(typeof(HTTPResponseData<StoreSettingsResponse?>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HTTPResponseData<StoreSettingsResponse?>), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<HTTPResponseData<StoreSettingsResponse?>>> SaveSettings(
+        [FromBody] SaveStoreSettingsRequest request, CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, CultureInfo.InvariantCulture, out var userId))
+            return Unauthorized(HTTPResponse.Fail<object>(401, AuthResponseMessageDTO.Unauthorized));
+        var result = await storeService.SaveSettingsAsync(request, userId, cancellationToken);
+        return StatusCode(result.StatusCode, result);
+    }
+
     // Lấy thông tin cửa hàng (tên, địa chỉ, đã có tài khoản VietQR chưa).
     [HttpGet]
     [AllowAnonymous] // màn hình đăng nhập cần hiện tên tiệm

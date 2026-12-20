@@ -69,7 +69,7 @@ export function useLastPrice(unitId: number | null, enabled: boolean) {
     queryKey: [...receiptKeys.lastPrice(unitId ?? 0), useScope()],
     queryFn: ({ signal }) => getLastPurchasePrice(unitId ?? 0, signal),
     enabled: enabled && unitId !== null,
-    staleTime: 5 * 60_000,
+    staleTime: 0,
   })
 }
 

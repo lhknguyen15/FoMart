@@ -30,6 +30,7 @@ export function OverviewPage() {
         </div>
         <span className="flex flex-wrap gap-4"><Link to="/bao-cao/ty-le-ghi-nhan" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Tỷ lệ ghi nhận</Link><Link to="/bao-cao/ton-that" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Tổn thất</Link><Link to="/bao-cao/gia-tri-ton" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Giá trị tồn</Link><Link to="/bao-cao/doanh-thu" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Báo cáo doanh thu</Link>
           <Link to="/bao-cao/lai-gop" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Lãi gộp</Link>
+          <Link to="/cai-dat/cua-hang" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline lg:hidden">Cửa hàng</Link>
           <Link to="/bao-cao/ban-chay" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Bán chạy</Link>
           <Link to="/bao-cao/ton-lau" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Tồn lâu</Link></span>
         <button type="button" onClick={() => {

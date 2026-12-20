@@ -16,13 +16,22 @@ public sealed class BrowserFactAttribute : FactAttribute
 public sealed class BrowserTests
 {
     [BrowserFact, Trait("Category", "Browser")]
-    public async Task RunPlaywright()
+    public Task RunPlaywright() => RunAsync(null);
+
+    [BrowserFact, Trait("Category", "Browser")]
+    public Task StoreBrowser() => RunAsync(new SettingsFixture());
+
+    private static async Task RunAsync(SettingsFixture? settings)
     {
-        var db = new GrossProfitFixture();
+        var db = settings?.Db ?? new GrossProfitFixture();
         try
         {
-            await db.InitializeAsync();
-            await db.F1Async();
+            if (settings is null)
+            {
+                await db.InitializeAsync();
+                await db.F1Async();
+            }
+            else await settings.InitializeAsync();
             var store = "E2E-" + Guid.NewGuid().ToString("N");
             await db.SqlAsync($"UPDATE core.stores SET name=N'{store}';");
             var start = new ProcessStartInfo("node")
@@ -37,7 +46,13 @@ public sealed class BrowserTests
             start.Environment["FOMART_TEST_API_URL"] = db.ApiUrl;
             start.Environment["FOMART_E2E_STORE"] = store;
             start.Environment["FOMART_TEST_OWNER_TOKEN"] = db.OwnerToken;
-            var report = Path.Combine(start.WorkingDirectory, "test-results", "browser.xml");
+            start.Environment["FOMART_SETTINGS_ONLY"] = settings is null ? "0" : "1";
+            if (settings is not null)
+            {
+                start.Environment["FOMART_PENDING_ID"] = settings.Pending.ToString();
+                start.Environment["FOMART_RECEIPT_ID"] = settings.Receipt.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+            var report = Path.Combine(start.WorkingDirectory, settings is null ? "test-results" : "settings-results", "browser.xml");
             var started = DateTime.UtcNow;
             using var runner = Process.Start(start) ?? throw new InvalidOperationException("Cannot start Playwright");
             using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(10));
@@ -50,8 +65,9 @@ public sealed class BrowserTests
             Assert.True(File.GetLastWriteTimeUtc(report) >= started, "Missing current Playwright report");
             var results = XDocument.Load(report).Root!;
             Assert.Equal("0", (string?)results.Attribute("skipped"));
+            var prefix = settings is null ? "E2E-01 " : "Store-E06 ";
             Assert.Equal(5, results.Descendants("testcase").Count(test =>
-                ((string?)test.Attribute("name"))?.StartsWith("E2E-01 ", StringComparison.Ordinal) == true));
+                ((string?)test.Attribute("name"))?.StartsWith(prefix, StringComparison.Ordinal) == true));
         }
         finally { await db.DisposeAsync(); }
     }
