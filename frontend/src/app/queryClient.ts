@@ -17,3 +17,8 @@ export const queryClient = new QueryClient({
     },
   },
 })
+
+// Quyền xem giá vốn có thể bị thu hồi tại máy khác giữa hai lần mở màn hình.
+for (const key of ['stock', 'goods-receipts', 'disposals']) {
+  queryClient.setQueryDefaults([key], { gcTime: 0, staleTime: 0, refetchOnMount: 'always' })
+}

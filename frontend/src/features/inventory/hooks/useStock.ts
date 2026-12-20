@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { getExpirySummary, getExpiringLots, getProductStock, getStockMoves, type StockExpiryFilter } from '../../../api/inventory'
 
 // Query key của chủ đề Stock. Bán / nhập / hủy chứng từ làm mới ['stock'] nên mọi key ở đây tự cập nhật.
@@ -37,7 +37,6 @@ export function useExpiringLots(filter: StockExpiryFilter) {
     queryFn: ({ pageParam, signal }) => getExpiringLots(filter, pageParam, signal),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
-    placeholderData: keepPreviousData,
   })
 }
 

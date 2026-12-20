@@ -1,4 +1,4 @@
-import { ChartLineIcon, ChartBarIcon, ClipboardTextIcon, CalendarXIcon, PackageIcon, TrashIcon, ReceiptIcon, ShoppingCartIcon, WarehouseIcon, TruckIcon, UsersIcon, type Icon } from '@phosphor-icons/react'
+import { ChartLineIcon, ChartBarIcon, ClipboardTextIcon, CalendarXIcon, PackageIcon, TrashIcon, ReceiptIcon, ShoppingCartIcon, WarehouseIcon, TruckIcon, UsersIcon, StorefrontIcon, type Icon } from '@phosphor-icons/react'
 import { useEffect, useRef } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import type { UserRole } from '../api/auth'
@@ -31,6 +31,7 @@ const items: NavItem[] = [
   { to: '/xuat-huy', label: 'Xuất hủy', Icon: TrashIcon, sidebarOnly: true },
   { to: '/kiem-ke', label: 'Kiểm kê', Icon: ClipboardTextIcon, sidebarOnly: true },
   { to: '/cai-dat/nhan-vien', label: 'Nhân viên', Icon: UsersIcon, ownerOnly: true, sidebarOnly: true },
+  { to: '/cai-dat/cua-hang', label: 'Cửa hàng', Icon: StorefrontIcon, ownerOnly: true, sidebarOnly: true },
 ]
 
 const visibleFor = (role: UserRole | undefined) => items.filter((item) => !item.ownerOnly || role === 'owner')

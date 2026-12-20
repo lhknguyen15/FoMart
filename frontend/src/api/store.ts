@@ -15,6 +15,25 @@ export interface StorePaymentResponse {
   accountName: string
 }
 
+export interface StoreSettings {
+  name: string
+  address: string | null
+  phone: string | null
+  payment: StorePaymentResponse | null
+  expiryWarnDays: number
+  reorderCoverDays: number
+  staffCanSeeCost: boolean
+  version: string
+}
+
+export async function getSettings(signal?: AbortSignal): Promise<StoreSettings> {
+  return (await request<StoreSettings>('/api/stores/settings', { signal })).dataResponse
+}
+
+export async function saveSettings(input: StoreSettings): Promise<StoreSettings> {
+  return (await request<StoreSettings>('/api/stores/settings', { method: 'PUT', body: input })).dataResponse
+}
+
 export async function getStorePayment(signal?: AbortSignal): Promise<StorePaymentResponse> {
   const response = await request<StorePaymentResponse>('/api/stores/payment', { signal })
   return response.dataResponse

@@ -1,6 +1,6 @@
 # Sơ đồ workflow theo module
 
-**20/12/2026 · UC-11, cấu hình cửa hàng đang chờ duyệt.** Phần nhân viên đã merge qua PR #43 và #44, CI trên `18a6bf2` đã đạt. [Kế hoạch cấu hình cửa hàng](store-settings-test-plan.md) bao gồm thông tin công khai, tài khoản VietQR, hai ngưỡng ngày và quyền xem giá. Luồng đề xuất bên dưới chưa triển khai.
+**20/12/2026 · UC-11, cấu hình cửa hàng.** Chủ tiệm mở `/cai-dat/cua-hang` từ menu bên hoặc Tổng quan. Đã triển khai thông tin công khai, VietQR, hai ngưỡng ngày và quyền xem giá nhập. Xem [kế hoạch](store-settings-test-plan.md), [ADR-0012](adr/0012-store-settings.md) và [kết quả cùng các bước chưa nghiệm thu](store-settings-test-results.md).
 
 ```mermaid
 flowchart TD

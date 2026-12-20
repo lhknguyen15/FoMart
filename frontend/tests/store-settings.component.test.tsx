@@ -81,6 +81,16 @@ it.each([409, 500])('U06 no retry on %d', async status => {
   expect(put).toHaveBeenCalledTimes(1)
   expect(screen.queryByText('Đã lưu thay đổi.')).toBeNull()
 })
+it('U06 discards private fields when save is forbidden', async () => {
+  put.mockResolvedValueOnce(envelope(null, 403))
+  mount()
+  await screen.findByDisplayValue('Mẫu')
+  fill('Tên cửa hàng', 'Mới')
+  fireEvent.click(button('Lưu thay đổi'))
+  await screen.findByRole('alert')
+  expect(screen.queryByLabelText('Tên cửa hàng')).toBeNull()
+  expect(put).toHaveBeenCalledTimes(1)
+})
 it('U07 never reuse an earlier QR while rechecking or after failure', async () => {
   const cache = client()
   const draw = () => render(<QueryClientProvider client={cache}><VietQrPanel code="HD01" total={37000} /></QueryClientProvider>)

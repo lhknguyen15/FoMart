@@ -35,14 +35,59 @@ public sealed class StoreService(IUnitOfWork unitOfWork)
         var store = await unitOfWork.StoreRepository.GetSettingsAsync(cancellationToken);
         if (store is null)
             return HTTPResponse.Fail<StorePaymentResponse>(500, StoreResponseMessageDTO.StoreNotConfigured);
-        if (string.IsNullOrWhiteSpace(store.BankBin) || string.IsNullOrWhiteSpace(store.BankAccountNo) || string.IsNullOrWhiteSpace(store.BankAccountName))
+        var payment = PaymentOf(store);
+        if (!IsReady(payment))
             return HTTPResponse.Fail<StorePaymentResponse>(404, StoreResponseMessageDTO.PaymentNotConfigured);
 
-        return HTTPResponse.Success(
-            new StorePaymentResponse(store.BankBin.Trim(), store.BankAccountNo.Trim(), store.BankAccountName.Trim()),
-            StoreResponseMessageDTO.GetPaymentSuccess);
+        return HTTPResponse.Success(payment!, StoreResponseMessageDTO.GetPaymentSuccess);
     }
 
+    public async Task<HTTPResponseData<StoreSettingsResponse?>> GetSettingsAsync(CancellationToken cancellationToken)
+    {
+        var store = await unitOfWork.StoreRepository.GetSettingsAsync(cancellationToken);
+        return store is null
+            ? HTTPResponse.Fail<StoreSettingsResponse>(500, StoreResponseMessageDTO.StoreNotConfigured)
+            : HTTPResponse.Success(Settings(store), StoreResponseMessageDTO.GetStoreSuccess);
+    }
+
+    public async Task<HTTPResponseData<StoreSettingsResponse?>> SaveSettingsAsync(
+        SaveStoreSettingsRequest input, int userId, CancellationToken cancellationToken)
+    {
+        var store = await unitOfWork.StoreRepository.GetSettingsAsync(cancellationToken);
+        if (store is null)
+            return HTTPResponse.Fail<StoreSettingsResponse>(500, StoreResponseMessageDTO.StoreNotConfigured);
+        if (input.Version != Convert.ToBase64String(store.RowVersion))
+            return HTTPResponse.Fail<StoreSettingsResponse>(409, StoreResponseMessageDTO.Conflict);
+
+        store.Name = input.Name;
+        store.Address = input.Address;
+        store.Phone = input.Phone;
+        store.BankBin = input.Payment?.BankBin;
+        store.BankAccountNo = input.Payment?.AccountNo;
+        store.BankAccountName = input.Payment?.AccountName;
+        store.ExpiryWarnDays = input.ExpiryWarnDays;
+        store.ReorderCoverDays = input.ReorderCoverDays;
+        store.StaffCanSeeCost = input.StaffCanSeeCost;
+        store.UpdatedBy = userId;
+        store.UpdatedAt = DateTime.UtcNow;
+        // One UPDATE with row_version in the predicate. API maps concurrent updates to 409.
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return HTTPResponse.Success(Settings(store), StoreResponseMessageDTO.Saved);
+    }
+
+    private static StoreSettingsResponse Settings(StoreEntity store) =>
+        new(store.Name, store.Address, store.Phone, PaymentOf(store), store.ExpiryWarnDays,
+            store.ReorderCoverDays, store.StaffCanSeeCost, store.RowVersion);
+
+    // Keep partial legacy values for the owner to repair. Never render them as a payment QR.
+    private static StorePaymentResponse? PaymentOf(StoreEntity store) =>
+        store.BankBin is null && store.BankAccountNo is null && store.BankAccountName is null ? null :
+            new(store.BankBin?.Trim() ?? "", store.BankAccountNo?.Trim() ?? "", store.BankAccountName?.Trim() ?? "");
+
+    private static bool IsReady(StorePaymentResponse? payment) =>
+        payment is { BankBin.Length: 6, AccountNo.Length: >= 1 and <= 30, AccountName.Length: >= 1 and <= 100 }
+        && payment.BankBin.All(char.IsAsciiDigit) && payment.AccountNo.All(char.IsAsciiDigit);
+
     private static StoreResponse Map(StoreEntity store) =>
-        new(store.Name, store.Address, store.Phone, store.BankAccountNo is not null);
+        new(store.Name, store.Address, store.Phone, IsReady(PaymentOf(store)));
 }

@@ -15,7 +15,7 @@ interface VietQrPanelProps {
 export function VietQrPanel({ code, total }: VietQrPanelProps) {
   const payment = useStorePayment()
 
-  const payload = payment.data ? buildVietQrPayload({ bankBin: payment.data.bankBin, accountNo: payment.data.accountNo, amount: total, content: code }) : null
+  const payload = payment.data && !payment.isFetching && !payment.isError ? buildVietQrPayload({ bankBin: payment.data.bankBin, accountNo: payment.data.accountNo, amount: total, content: code }) : null
   // Tạo ma trận QR đồng bộ rồi vẽ thành một path SVG: sắc nét ở mọi cỡ, không cần ảnh hay effect.
   const qr = useMemo(() => {
     if (!payload) return null
@@ -26,7 +26,7 @@ export function VietQrPanel({ code, total }: VietQrPanelProps) {
     return { size: modules.size + 8, path } // 4 ô lề trắng mỗi phía theo chuẩn QR
   }, [payload])
 
-  if (payment.isPending) return <p className="text-sm text-ink-muted">Đang tạo mã QR…</p>
+  if (payment.isPending || payment.isFetching) return <p className="text-sm text-ink-muted">Đang tạo mã QR…</p>
   if (payment.isError) {
     const notConfigured = payment.error instanceof ApiError && payment.error.status === 404
     return (
