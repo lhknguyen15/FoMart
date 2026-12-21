@@ -1,4 +1,5 @@
 import { ChartLineIcon, ChartBarIcon, ClipboardTextIcon, CalendarXIcon, PackageIcon, TrashIcon, ReceiptIcon, ShoppingCartIcon, WarehouseIcon, TruckIcon, UsersIcon, StorefrontIcon, type Icon } from '@phosphor-icons/react'
+import { ArrowsLeftRightIcon } from '@phosphor-icons/react'
 import { useEffect, useRef } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import type { UserRole } from '../api/auth'
@@ -27,6 +28,7 @@ const items: NavItem[] = [
   { to: '/nhap-hang', label: 'Nhập hàng', Icon: PackageIcon },
   { to: '/dat-hang/goi-y', label: 'Gợi ý đặt hàng', Icon: TruckIcon, ownerOnly: true, sidebarOnly: true },
   { to: '/ton-kho', label: 'Tồn kho', Icon: WarehouseIcon },
+  { to: '/chuyen-kho', label: 'Chuyển kho', Icon: ArrowsLeftRightIcon, sidebarOnly: true },
   { to: '/han-dung', label: 'Hạn dùng', Icon: CalendarXIcon, sidebarOnly: true },
   { to: '/xuat-huy', label: 'Xuất hủy', Icon: TrashIcon, sidebarOnly: true },
   { to: '/kiem-ke', label: 'Kiểm kê', Icon: ClipboardTextIcon, sidebarOnly: true },
@@ -38,9 +40,9 @@ const visibleFor = (role: UserRole | undefined) => items.filter((item) => !item.
 
 // Menu màn hình chính (DESIGN.md > Navigation): "tabs" là hàng tab dưới thanh đầu trang (< 1024px),
 // "sidebar" là danh sách dọc trong menu bên (≥ 1024px). Mục đang mở có một điểm vàng mái hiên.
-export function AppNav({ variant }: { variant: 'tabs' | 'sidebar' }) {
+export function AppNav({ variant, canTransfer = false }: { variant: 'tabs' | 'sidebar', canTransfer?: boolean }) {
   const role = useAuthStore((state) => state.session?.user.role)
-  const visible = visibleFor(role)
+  const visible = visibleFor(role).filter(item => item.to !== '/chuyen-kho' || canTransfer)
   const nav = useRef<HTMLElement>(null)
   const { pathname } = useLocation()
   useEffect(() => {
@@ -55,7 +57,7 @@ export function AppNav({ variant }: { variant: 'tabs' | 'sidebar' }) {
       observer?.disconnect()
       window.removeEventListener('resize', reveal)
     }
-  }, [pathname])
+  }, [pathname, canTransfer])
 
   if (variant === 'tabs') {
     return (

@@ -138,6 +138,73 @@ public sealed class StockTransferTests(GrossProfitFixture db) : IClassFixture<Gr
         Assert.Equal(7,await Stock(product,1));
     }
 
+    private async Task<(int Product, int Unit)> FreshProduct(string name)
+    {
+        var item = (await db.SendAsync("/api/products",HttpMethod.Post,new {
+            name, trackExpiry=true, minShelfStock=10,
+            units=new[] { new { name="hộp",factor=1,salePrice=10000,isBase=true,isDefaultPurchase=true } }
+        },201))!;
+        var product = item["id"]!.GetValue<int>();
+        return (product,await Unit(product));
+    }
+
+    [Theory]
+    [InlineData(5,1,0)]
+    [InlineData(8,0,-2)]
+    public async Task A13_GlobalFefoAndShortSale(int qty,int remaining,int shelf)
+    {
+        var (product,unitId) = await FreshProduct("F5 "+qty);
+        async Task<int> Place(string type) =>
+            (await db.SendAsync("/api/locations",HttpMethod.Post,new { name=$"F5 {type} {qty}",type },201))!["id"]!.GetValue<int>();
+        int x = await Place("storage"), other = await Place("shelf");
+        await Receive(1,unitId,1,5000,10);
+        await Receive(2,unitId,2,4000,5);
+        await Receive(x,unitId,3,3000,3);
+        await Receive(other,unitId,9,2000,2);
+        var id = Guid.CreateVersion7();
+        await db.SendAsync("/api/sales",HttpMethod.Post,new { id,lines=new[] { new {unitId,qty} } },201);
+        Assert.Equal(2,await Number($"SELECT COUNT(*) FROM inventory.transfers WHERE sale_id='{id}'"));
+        Assert.Equal(remaining,await Stock(product,2));
+        Assert.Equal(0,await Stock(product,x));
+        Assert.Equal(9,await Stock(product,other));
+        Assert.Equal(shelf,await Stock(product,1));
+        if (shelf < 0) Assert.Equal(1,await Number($"SELECT CAST(needs_count AS int) FROM catalog.products WHERE id={product}"));
+    }
+
+    [Fact]
+    public async Task A05_A14_ExpiryAndRollback()
+    {
+        var (product,unitId) = await FreshProduct("F3 hạn");
+        await Receive(2,unitId,2,5000,-1);
+        await Receive(2,unitId,3,6000,0);
+        await Receive(2,unitId,4,7000,1);
+        await db.SendAsync(Api,HttpMethod.Post,Move(unitId,8),409);
+        await db.SendAsync(Api,HttpMethod.Post,Move(unitId,5),201);
+        Assert.Equal(32000,await Number($"SELECT SUM(qty*unit_cost) FROM inventory.stock s JOIN inventory.lots l ON l.id=s.lot_id WHERE s.product_id={product} AND s.location_id=1"));
+        await Receive(1,unitId,1,3000,-1);
+        var id = Guid.CreateVersion7();
+        await db.SendAsync("/api/sales",HttpMethod.Post,new { id,lines=new[] { new { unitId,qty=8 } } },409);
+        Assert.Equal(0,await Number($"SELECT COUNT(*) FROM inventory.transfers WHERE sale_id='{id}'"));
+        Assert.Equal(0,await Number($"SELECT COUNT(*) FROM sales.sales WHERE id='{id}'"));
+        Assert.Equal(4,await Stock(product,2));
+        Assert.Equal(6,await Stock(product,1));
+    }
+
+    [Fact]
+    public async Task A07_SqlFailureRollsBack()
+    {
+        var (product,unit) = await FreshProduct("UC07 rollback");
+        await Receive(2,unit,3,1000,2);
+        var requestId = Guid.NewGuid();
+        await db.SqlAsync("CREATE TRIGGER inventory.fail_transfer ON inventory.stock_moves AFTER INSERT AS THROW 51008,'Test rollback',1;");
+        try { await db.SendAsync(Api,HttpMethod.Post,Move(unit,2,requestId),500); }
+        finally { await db.SqlAsync("DROP TRIGGER inventory.fail_transfer"); }
+        Assert.Equal(0,await Number($"SELECT COUNT(*) FROM inventory.transfers WHERE request_id='{requestId}'"));
+        Assert.Equal(3,await Stock(product,2));
+        Assert.Equal(0,await Stock(product,1));
+        await db.SendAsync(Api,HttpMethod.Post,Move(unit,2,requestId),201);
+    }
+
     [Theory]
     [InlineData("R1","cash")]
     [InlineData("R2","transfer")]

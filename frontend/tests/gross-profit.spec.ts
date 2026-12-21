@@ -11,6 +11,7 @@ function envelope(data: unknown) { return { dataResponse: data, message: 'Test',
 async function login(page: Page, role = 'owner', real = false) {
   await page.addInitScript(({ role, token }) => localStorage.setItem('fomart-auth', JSON.stringify({ version: 1, state: { knownUsers: [], session: { accessToken: token, accessTokenExpiresAt: '2099-01-01T00:00:00Z', refreshToken: 'test', user: { id: 1, name: 'Kiểm thử', role, phone: '0900000001' } } } })), { role, token: real ? process.env.FOMART_TEST_OWNER_TOKEN! : 'fixture-token' })
   if (!real) {
+    await page.route('**/api/locations', route => route.fulfill({ json: envelope([]) }))
     await page.route('**/api/stores', route => route.fulfill({ json: envelope({ name: 'Tiệm test' }) }))
     await page.route('**/api/stores/settings', route => route.fulfill({ json: envelope({ name: 'Tiệm test' }) }))
     await page.route('**/api/reports/gross-profit?**', route => route.fulfill({ json: envelope(fixture) }))

@@ -3,6 +3,7 @@ using System.Text;
 using FoMart.Application.DTO;
 using FoMart.Application.DTO.Sales;
 using FoMart.Application.Interfaces.UnitOfWork;
+using FoMart.Application.Services.Inventory;
 using FoMart.Domain.Entities;
 using FoMart.Domain.Enums;
 using FoMart.Domain.Rules;
@@ -246,9 +247,11 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
         var productIds = lines.Select(l => l.ProductId!.Value).Distinct().Order().ToList();
         await unitOfWork.StockRepository.LockProductsAsync(productIds, cancellationToken);
         var stocks = await unitOfWork.StockRepository.GetLotStocksAsync(productIds, sale.LocationId, cancellationToken);
+        var today = VietnamToday();
+        if (await TransferService.ReplenishAsync(unitOfWork, sale, userId, [.. productIds], stocks, today, cancellationToken))
+            stocks = await unitOfWork.StockRepository.GetLotStocksAsync(productIds, sale.LocationId, cancellationToken);
         var working = productIds.ToDictionary(id => id, id => stocks.TryGetValue(id, out var list) ? list.ToList() : []);
 
-        var today = VietnamToday();
         var now = DateTime.UtcNow;
         var plans = new List<(SaleLine Line, AllocationResult Result)>();
         var needConfirm = new List<SaleLine>();

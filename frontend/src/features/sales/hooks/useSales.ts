@@ -50,6 +50,7 @@ function useInvalidateAfterSale() {
       queryClient.invalidateQueries({ queryKey: saleKeys.all }),
       queryClient.invalidateQueries({ queryKey: ['reports'] }),
       queryClient.invalidateQueries({ queryKey: productKeys.all }),
+      queryClient.invalidateQueries({ queryKey: ['transfers'] }),
       queryClient.invalidateQueries({ queryKey: ['stock'] }),
     ])
 }

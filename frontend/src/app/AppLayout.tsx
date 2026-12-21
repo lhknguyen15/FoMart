@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router'
 import { useLogout } from '../features/auth/hooks/useAuth'
 import { useStoreSettings } from '../features/store/hooks/useStore'
 import { useAuthStore } from '../stores/useAuthStore'
+import { useLocations } from '../features/catalog/hooks/useLocations'
 import { AppNav } from './AppNav'
 
 const roleText = { owner: 'Chủ tiệm', staff: 'Nhân viên' } as const
@@ -11,6 +12,7 @@ const roleText = { owner: 'Chủ tiệm', staff: 'Nhân viên' } as const
 // < 1024px: thanh đầu trang xanh + hàng tab, một cột (khung tác vụ, điện thoại trước).
 // ≥ 1024px: menu bên trái dính toàn chiều cao + vùng nội dung dùng hết chiều rộng (khung quản lý).
 export function AppLayout() {
+  const locations = useLocations()
   const store = useStoreSettings()
   const user = useAuthStore((state) => state.session?.user)
   const logout = useLogout()
@@ -30,7 +32,7 @@ export function AppLayout() {
           </div>
         </div>
         <div className="flex-1 overflow-y-auto">
-          <AppNav variant="sidebar" />
+          <AppNav variant="sidebar" canTransfer={(locations.data?.length ?? 0) >= 2} />
         </div>
         {user && (
           <div className="mx-3 flex items-center justify-center gap-2 border-t border-white/20 pt-4 xl:justify-start xl:px-2">

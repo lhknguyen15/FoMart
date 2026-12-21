@@ -5,6 +5,7 @@ import { useAuthStore } from '../../../stores/useAuthStore'
 import type { ProductListItemResponse, ProductStockFilter } from '../../../api/catalog'
 import { ChoiceChips, type Choice } from '../../../components/ui/ChoiceChips'
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable'
+import { useLocations } from '../../catalog/hooks/useLocations'
 import { useProductBrowse } from '../../catalog/hooks/useProducts'
 import { StockBadges } from '../components/StockBadges'
 import { usePendingDisposalCount } from '../hooks/useDisposals'
@@ -45,6 +46,7 @@ export function StockListPage() {
     else next.delete('stockFilter')
     return next
   })
+  const locations = useLocations()
   const summary = useExpirySummary()
   const pendingDisposals = usePendingDisposalCount().data
   const products = useProductBrowse({ keyword: keyword.trim() || undefined, stockFilter: filter || undefined, pageSize: 30 })
@@ -58,6 +60,7 @@ export function StockListPage() {
         {/* Trên điện thoại các màn hình phụ (Hạn dùng, Xuất hủy) vào từ đây; trên máy tính có thêm ở menu bên. */}
         <span className="flex flex-wrap gap-x-4 text-sm font-semibold">
           {owner && <Link to="/dat-hang/goi-y" className="flex min-h-12 items-center text-brand-700 underline-offset-4 hover:underline">Gợi ý đặt hàng</Link>}
+          {(locations.data?.length ?? 0) >= 2 && <Link to="/chuyen-kho" className="flex min-h-12 items-center text-brand-700 underline-offset-4 hover:underline">Chuyển kho</Link>}
           <Link to="/kiem-ke" className="flex min-h-11 items-center text-brand-700 underline-offset-4 hover:underline">Kiểm kê</Link>
           <Link to="/han-dung" className="flex min-h-11 items-center text-brand-700 underline-offset-4 hover:underline">
             Hạn dùng

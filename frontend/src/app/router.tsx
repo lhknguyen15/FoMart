@@ -18,6 +18,7 @@ export const router = createBrowserRouter([
       </RequireAuth>
     ),
     children: [
+      { path: 'chuyen-kho', lazy: async () => ({ Component: (await import('../features/inventory/pages/StockTransferPage')).StockTransferPage }) },
       { path: 'cai-dat/cua-hang', lazy: async () => ({ Component: (await import('../features/store/pages/StoreSettingsPage')).StoreSettingsPage }) },
       { path: 'cai-dat/nhan-vien', lazy: async () => ({ Component: (await import('../features/auth/pages/StaffPage')).StaffPage }) },
       { path: 'dat-hang', lazy: async () => ({ Component: (await import('../features/purchasing/pages/PurchaseOrdersPage')).PurchaseOrdersPage }) },
