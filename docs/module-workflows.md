@@ -1,5 +1,26 @@
 # Sơ đồ workflow theo module
 
+**21/12/2026 · UC-11, NFR-09, tự khóa phiên.** [Kế hoạch kiểm thử và quyết định D1–D6](idle-lock-test-plan.md) đang chờ duyệt. Luồng dưới đây là đề xuất sau khi PR #45 và #46 đã merge vào `develop` tại `c3b9a8e`.
+
+```mermaid
+flowchart TD
+  A[Đăng nhập thành công] --> B[Nhận hạn từ máy chủ]
+  B --> C{Đến hạn?}
+  C -->|Có| L[Ẩn dữ liệu, xóa phiên và cache riêng]
+  C -->|Chưa| D{Còn tối đa 30 giây?}
+  D -->|Có| W[Cảnh báo mất thay đổi chưa lưu]
+  W -->|Khóa ngay hoặc hết hạn| L
+  W -->|Tiếp tục| V{Máy chủ chấp nhận hoạt động?}
+  D -->|Chưa| E[Theo dõi hoạt động]
+  E -->|Thao tác người dùng| V
+  E -->|Thời gian trôi hoặc tải nền| C
+  V -->|Có| B
+  V -->|Phiên bị từ chối| L
+  V -->|Mất mạng, giữ hạn cũ| C
+  L --> R[Đăng nhập lại hoặc đổi ca]
+  R -->|Xác thực thành công| A
+```
+
 **20/12/2026 · UC-11, cấu hình cửa hàng.** Chủ tiệm mở `/cai-dat/cua-hang` từ menu bên hoặc Tổng quan. Đã triển khai thông tin công khai, VietQR, hai ngưỡng ngày và quyền xem giá nhập. Xem [kế hoạch](store-settings-test-plan.md), [ADR-0012](adr/0012-store-settings.md) và [kết quả cùng các bước chưa nghiệm thu](store-settings-test-results.md).
 
 ```mermaid
