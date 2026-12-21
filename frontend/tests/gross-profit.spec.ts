@@ -17,6 +17,7 @@ async function login(page: Page, role = 'owner', real = false) {
     await page.route('**/api/stores', route => route.fulfill({ json: envelope({ name: 'Tiệm test' }) }))
     await page.route('**/api/stores/settings', route => route.fulfill({ json: envelope({ name: 'Tiệm test' }) }))
     await page.route('**/api/reports/gross-profit?**', route => route.fulfill({ json: envelope(fixture) }))
+    await page.route('**/api/locations', route => route.fulfill({ json: envelope([]) }))
   }
 }
 test('UI-01 staff cannot load report or see menu', async ({ page }) => {

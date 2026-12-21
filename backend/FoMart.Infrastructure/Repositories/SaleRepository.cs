@@ -46,7 +46,8 @@ public sealed class SaleRepository(FoMartDbContext dbContext)
 
     // Hóa đơn được theo dõi kèm dòng, vị trí, người bán, người hủy.
     public Task<Sale?> GetWithLinesAsync(Guid saleId, CancellationToken cancellationToken = default) =>
-        DbContext.Sales
+        (DbContext.Database.CurrentTransaction is null ? DbContext.Sales.AsQueryable() :
+            DbContext.Sales.FromSqlInterpolated($"SELECT * FROM sales.sales WITH (UPDLOCK, ROWLOCK) WHERE id={saleId}"))
             .Include(s => s.SaleLines)
             .Include(s => s.Location)
             .Include(s => s.CreatedByNavigation)

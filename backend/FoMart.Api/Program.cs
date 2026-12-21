@@ -131,6 +131,7 @@ try
     builder.Services.AddScoped<StockCountService>();
     builder.Services.AddScoped<ReportService>();
     builder.Services.AddSingleton(TimeProvider.System);
+    builder.Services.AddScoped<TransferService>();
     builder.Services.AddScoped<StockService>();
     builder.Services.AddScoped<SaleService>();
 

@@ -1,5 +1,7 @@
 # Mảng Sales – ghi chú
 
+**21/12/2026 · BR-18.** Đã tích hợp tự bù khi thanh toán tiền mặt hoặc xác nhận chuyển khoản. Hủy hóa đơn giữ phiếu bù và hoàn hàng ở kệ. Xem [ADR 0014](../adr/0014-stock-transfers.md) và [kết quả UC-07](../stock-transfers-test-results.md) thay cho trạng thái BR-18 trước đây.
+
 Bán hàng, hủy hóa đơn. UC-05, UC-06 · BR-01, BR-03, BR-04, BR-05, BR-06, BR-07, BR-08 · NFR-05, NFR-06.
 
 ### 27/11/2026 – API bán hàng FEFO và hủy hóa đơn

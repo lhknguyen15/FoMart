@@ -22,6 +22,7 @@ public interface IUnitOfWork
     IOrderSuggestionRepository OrderSuggestionRepository { get; }
     IPurchaseOrderRepository PurchaseOrderRepository { get; }
 
+    ITransferRepository TransferRepository { get; }
     IStockRepository StockRepository { get; }
 
     ISaleRepository SaleRepository { get; }
