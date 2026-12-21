@@ -14,6 +14,7 @@ const panel = 'grid min-w-0 gap-4 rounded-2xl border border-line bg-surface p-4 
 const title = 'flex items-center gap-2 text-lg font-bold'
 const note = 'text-sm text-ink-muted'
 const labels = {
+  idleLockMinutes: 'Tự khóa sau (phút)',
   name: 'Tên cửa hàng', address: 'Địa chỉ', phone: 'Số điện thoại',
   bankBin: 'BIN ngân hàng', accountNo: 'Số tài khoản', accountName: 'Tên người nhận',
   expiryWarnDays: 'Số ngày cảnh báo', reorderCoverDays: 'Số ngày dự trữ',
@@ -141,6 +142,11 @@ function Editor({ current, save, reload, saved, clearNotice }: EditorProps) {
             <input type="checkbox" className="size-5 shrink-0 accent-brand-600" {...register('staffCanSeeCost')} />Cho nhân viên xem giá nhập
           </label>
           <p className={note}>Áp dụng cho phiếu nhập, giá lô và giá trị liên quan ở kho và xuất hủy. Báo cáo lãi và giá vốn hóa đơn vẫn chỉ dành cho chủ tiệm.</p>
+        </section>
+        <section className={panel}>
+          <h2 className={title}>Bảo mật</h2>
+          {field('idleLockMinutes', true)}
+          <p className={note}>Chọn từ 1 đến 480 phút không hoạt động. Áp dụng cho mọi người trong cửa hàng. Hệ thống cảnh báo trước 30 giây.</p>
         </section>
       </fieldset>
       {failure && <p role="alert" className="text-bad">{failure}</p>}

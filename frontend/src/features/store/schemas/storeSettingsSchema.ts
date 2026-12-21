@@ -5,6 +5,8 @@ const days = z.string().regex(/^[0-9]+$/, 'Nhập số ngày nguyên từ 1 đ�
   .refine(s => Number(s) >= 1 && Number(s) <= 365, 'Chọn từ 1 đến 365 ngày.')
 
 export const storeSettingsSchema = z.object({
+  idleLockMinutes: z.string().regex(/^[0-9]+$/, 'Nhập số phút nguyên.')
+    .refine(s => Number(s) >= 1 && Number(s) <= 480, 'Chọn từ 1 đến 480 phút.'),
   name: z.string().trim().min(1, 'Nhập tên cửa hàng.').max(150, 'Tối đa 150 ký tự.'),
   address: z.string().trim().max(300, 'Tối đa 300 ký tự.'),
   phone: z.string().trim().refine(s => !s || (s.length >= 8 && s.length <= 15 && /^\+?[0-9]+$/.test(s)),
@@ -26,6 +28,7 @@ export type StoreFields = z.infer<typeof storeSettingsSchema>
 
 export function fieldsOf(store: StoreSettings): StoreFields {
   return {
+    idleLockMinutes: String(store.idleLockMinutes ?? 15),
     name: store.name, address: store.address ?? '', phone: store.phone ?? '', enabled: !!store.payment,
     bankBin: store.payment?.bankBin ?? '', accountNo: store.payment?.accountNo ?? '',
     accountName: store.payment?.accountName ?? '', expiryWarnDays: String(store.expiryWarnDays),
@@ -35,6 +38,7 @@ export function fieldsOf(store: StoreSettings): StoreFields {
 
 export function toSettings(form: StoreFields, version: string): StoreSettings {
   return {
+    idleLockMinutes: Number(form.idleLockMinutes),
     name: form.name, address: form.address || null, phone: form.phone || null,
     payment: form.enabled ? { bankBin: form.bankBin, accountNo: form.accountNo, accountName: form.accountName } : null,
     expiryWarnDays: Number(form.expiryWarnDays), reorderCoverDays: Number(form.reorderCoverDays),

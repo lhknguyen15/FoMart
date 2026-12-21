@@ -20,7 +20,19 @@ export interface CurrentUserResponse {
   role: UserRole
 }
 
-export interface AuthResponse {
+export interface SessionTiming {
+  serverNow: string
+  idleExpiresAt: string
+  idleLockMinutes: number
+}
+
+export function sessionTiming(activity: boolean, signal?: AbortSignal) {
+  return request<SessionTiming>(activity ? '/api/auth/activity' : '/api/auth/session', {
+    method: activity ? 'POST' : 'GET', signal,
+  }).then(result => result.dataResponse)
+}
+
+export interface AuthResponse extends Partial<SessionTiming> {
   accessToken: string
   accessTokenExpiresAt: string
   refreshToken: string

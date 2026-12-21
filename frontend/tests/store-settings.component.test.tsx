@@ -6,7 +6,7 @@ import { router } from '../src/app/router'
 import { useAuthStore } from '../src/stores/useAuthStore'
 import { VietQrPanel } from '../src/features/sales/components/VietQrPanel'
 
-const sample = { name: 'Mẫu', address: null, phone: null, payment: null, version: 'v1',
+const sample = { name: 'Mẫu', address: null, phone: null, payment: null, version: 'v1', idleLockMinutes: 15,
   expiryWarnDays: 7, reorderCoverDays: 7, staffCanSeeCost: false }
 const envelope = (dataResponse: unknown, status = 200) => Response.json({ dataResponse, message: 'Lỗi thử nghiệm', statusCode: status }, { status })
 const get = vi.fn(async () => envelope(sample))

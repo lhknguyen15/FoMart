@@ -105,7 +105,21 @@ public sealed class AuthController(AuthService authService) : ControllerBase
         return StatusCode(response.StatusCode, response);
     }
 
-    // Id người dùng hiện tại lấy từ claim "sub" của JWT; null nếu không có.
+    [HttpGet("session")]
+    public IActionResult SessionStatus() =>
+        HttpContext.Items[typeof(SessionResponse)] is SessionResponse session
+            ? Ok(HTTPResponse.Success(session, "Phiên đang hoạt động.")) : UnauthorizedResponse();
+
+    [HttpPost("activity")]
+    public async Task<IActionResult> Activity(CancellationToken cancellationToken)
+    {
+        if (GetCurrentUserId() is not { } userId ||
+            !long.TryParse(User.FindFirst("sid")?.Value, CultureInfo.InvariantCulture, out var sid))
+            return UnauthorizedResponse();
+        var state = await authService.RecordActivityAsync(userId, sid, cancellationToken);
+        return state is null ? UnauthorizedResponse() : Ok(HTTPResponse.Success(state, "Đã ghi nhận hoạt động."));
+    }
+
     private int? GetCurrentUserId() =>
         int.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)
             ? id

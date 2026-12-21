@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { RequireAuth } from '../src/app/RequireAuth'
 import { useAuthStore } from '../src/stores/useAuthStore'
 import { useCartStore } from '../src/stores/useCartStore'
@@ -18,7 +18,10 @@ async function start() {
   const calls = vi.fn(async () => Response.json({ dataResponse: auth() }))
   vi.stubGlobal('fetch', calls)
   signIn(1)
-  render(<MemoryRouter><RequireAuth><div>Private</div></RequireAuth></MemoryRouter>)
+  render(<MemoryRouter><Routes>
+    <Route path="/" element={<RequireAuth><div>Private</div></RequireAuth>} />
+    <Route path="/dang-nhap" element={<div>Login</div>} />
+  </Routes></MemoryRouter>)
   await tick(0)
   return calls
 }
@@ -60,4 +63,37 @@ it('U06 another cashier cannot inherit the pending cart', () => {
   signIn(1)
   expect(useCartStore.getState().saleId).toBe(old.saleId)
   expect(useCartStore.getState().lines).toEqual(old.lines)
+})
+
+it('U04 preserves work but hides private content during a slow foreground check', async () => {
+  const calls = await start()
+  const original = screen.getByText('Private')
+  let finish!: (r: Response) => void
+  calls.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  const hidden = vi.spyOn(document, 'hidden', 'get')
+  hidden.mockReturnValue(true)
+  fireEvent(document, new Event('visibilitychange'))
+  hidden.mockReturnValue(false)
+  fireEvent(document, new Event('visibilitychange'))
+  await tick(0)
+  expect(original.isConnected).toBe(true)
+  expect(original.closest('[hidden]')).toBeTruthy()
+  finish(Response.json({ dataResponse: auth() }))
+  await tick(0)
+  expect(screen.getByText('Private')).toBe(original)
+  expect(original.closest('[hidden]')).toBeNull()
+})
+
+it('U05 response after sign out does not re-open the old session', async () => {
+  const calls = await start()
+  await tick(30000)
+  let finish!: (r: Response) => void
+  calls.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục làm việc' }))
+  await tick(0)
+  act(() => useAuthStore.getState().signOut())
+  finish(Response.json({ dataResponse: auth() }))
+  await tick(0)
+  expect(useAuthStore.getState().session).toBeNull()
+  expect(screen.queryByText('Private')).toBeNull()
 })

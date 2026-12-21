@@ -12,7 +12,6 @@ using FoMart.Application.Services.Purchasing;
 using FoMart.Application.Services.Report;
 using FoMart.Application.Services.Sales;
 using FoMart.Application.Services.Store;
-using FoMart.Domain.Enums;
 using FoMart.Infrastructure;
 using FoMart.Infrastructure.Authentication;
 using FoMart.Infrastructure.UnitOfWork;
@@ -79,12 +78,17 @@ try
                 OnTokenValidated = async context =>
                 {
                     var principal = context.Principal!;
-                    if (!principal.IsInRole(UserRole.Staff)) return;
+                    if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() != null) return;
                     var users = context.HttpContext.RequestServices.GetRequiredService<IUnitOfWork>().UserRepository;
                     if (!int.TryParse(principal.FindFirst("sub")?.Value, CultureInfo.InvariantCulture, out var userId)
                         || !long.TryParse(principal.FindFirst("sid")?.Value, CultureInfo.InvariantCulture, out var sessionId)
-                        || !await users.IsSessionActiveAsync(userId, sessionId, context.HttpContext.RequestAborted))
+                        || await users.CheckSessionAsync(userId, sessionId, false, context.HttpContext.RequestAborted) is not { } session)
+                    {
+                        context.HttpContext.Response.Headers["X-FoMart-Session"] = "invalid";
                         context.Fail(AuthResponseMessageDTO.Unauthorized);
+                        return;
+                    }
+                    context.HttpContext.Items[typeof(SessionResponse)] = session;
                 },
                 OnChallenge = context =>
                 {
