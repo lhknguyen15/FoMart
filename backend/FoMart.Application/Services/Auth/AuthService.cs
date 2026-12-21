@@ -67,9 +67,9 @@ public sealed class AuthService(IUnitOfWork unitOfWork, IPasswordHasher password
     // thu hồi toàn bộ phiên của người dùng đó.
     public async Task<HTTPResponseData<AuthResponse?>> RefreshAsync(RefreshTokenRequest request, CancellationToken cancellationToken)
     {
-        var now = DateTime.UtcNow;
         await using var scope = await unitOfWork.BeginWriteAsync(cancellationToken);
         var stored = await unitOfWork.UserRepository.GetForRotationAsync(tokenService.HashRefreshToken(request.RefreshToken), cancellationToken);
+        var now = DateTime.UtcNow;
         if (stored is null)
             return HTTPResponse.Fail<AuthResponse>(401, AuthResponseMessageDTO.InvalidRefreshToken);
 
@@ -82,6 +82,16 @@ public sealed class AuthService(IUnitOfWork unitOfWork, IPasswordHasher password
         if (stored.ExpiresAt <= now || !stored.User.IsActive)
             return HTTPResponse.Fail<AuthResponse>(401, AuthResponseMessageDTO.InvalidRefreshToken);
 
+        var store = await unitOfWork.StoreRepository.GetSettingsAsync(cancellationToken);
+        if (store is null || stored.LastActivityAt is not DateTime last || stored.IdleExpiresAt is not DateTime deadline
+            || deadline <= now || last.AddMinutes(store.IdleLockMinutes) <= now)
+        {
+            // Giữ trạng thái hết hạn khi ngưỡng sau đó được tăng trở lại.
+            stored.IdleExpiresAt = now;
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await scope.CommitAsync(cancellationToken);
+            return HTTPResponse.Fail<AuthResponse>(401, AuthResponseMessageDTO.InvalidRefreshToken);
+        }
         stored.RevokedAt = now;
         var response = await IssueTokensAsync(stored.User, isLogin: false, cancellationToken, replacing: stored);
         await scope.CommitAsync(cancellationToken);
@@ -134,15 +144,27 @@ public sealed class AuthService(IUnitOfWork unitOfWork, IPasswordHasher password
     {
         var refresh = tokenService.CreateRefreshToken();
 
-        var entity = new RefreshToken { TokenHash = refresh.TokenHash, ExpiresAt = refresh.ExpiresAt };
+        var store = await unitOfWork.StoreRepository.GetSettingsAsync(cancellationToken)
+            ?? throw new InvalidOperationException("Missing store configuration");
+        var now = DateTime.UtcNow;
+        var last = replacing?.LastActivityAt ?? now;
+        var entity = new RefreshToken
+        {
+            TokenHash = refresh.TokenHash, ExpiresAt = refresh.ExpiresAt,
+            LastActivityAt = last, IdleExpiresAt = last.AddMinutes(store.IdleLockMinutes)
+        };
         user.RefreshTokens.Add(entity);
         if (replacing is not null) replacing.ReplacedBy = entity;
         if (isLogin) user.LastLoginAt = DateTime.UtcNow;
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
         var access = tokenService.CreateAccessToken(user, entity.Id);
-        return new AuthResponse(access.Token, access.ExpiresAt, refresh.Token, refresh.ExpiresAt, Map(user));
+        return new AuthResponse(access.Token, access.ExpiresAt, refresh.Token, refresh.ExpiresAt, Map(user),
+            store.IdleLockMinutes, now, entity.IdleExpiresAt.Value);
     }
+
+    public Task<SessionResponse?> RecordActivityAsync(int userId, long sid, CancellationToken cancellationToken) =>
+        unitOfWork.UserRepository.CheckSessionAsync(userId, sid, true, cancellationToken);
 
     private static CurrentUserResponse Map(User user) => new(user.Id, user.Name, user.Phone, user.Role);
 }

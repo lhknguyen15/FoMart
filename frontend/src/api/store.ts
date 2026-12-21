@@ -16,6 +16,7 @@ export interface StorePaymentResponse {
 }
 
 export interface StoreSettings {
+  idleLockMinutes?: number
   name: string
   address: string | null
   phone: string | null

@@ -62,7 +62,10 @@ public sealed record AuthResponse(
     DateTime AccessTokenExpiresAt,
     string RefreshToken,
     DateTime RefreshTokenExpiresAt,
-    CurrentUserResponse User);
+    CurrentUserResponse User,
+    short IdleLockMinutes, DateTime ServerNow, DateTime IdleExpiresAt);
+
+public sealed record SessionResponse(short IdleLockMinutes, DateTime ServerNow, DateTime IdleExpiresAt);
 
 // Người dùng đang đăng nhập.
 public sealed record CurrentUserResponse(int Id, string Name, string Phone, string Role);

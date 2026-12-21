@@ -110,7 +110,7 @@ public sealed class StoreSettingsTests(SettingsFixture fixture) : IClassFixture<
         var input = await Input();
         input["updatedBy"] = -1;
         input["salesLookbackDays"] = 99;
-        input["idleLockMinutes"] = 99;
+        input.Remove("idleLockMinutes"); // Client trước NFR-09 giữ nguyên cấu hình hiện có.
         input["countIntervalDays"] = 99;
         var saved = (await Save(input))!;
         Assert.NotEqual(input["version"]!.ToString(), saved["version"]!.ToString());

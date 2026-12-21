@@ -1,6 +1,9 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { newSaleId } from '../lib/id'
+import { useAuthStore } from './useAuthStore'
+
+const cartKey = (id?: number) => 'fomart-cart:' + (id ?? 'signed-out')
 
 // Giỏ hàng đang bán trên máy này (UC-05). Lưu localStorage: F5 hay lỡ tay đóng tab không mất giỏ.
 // saleId sinh MỘT lần cho mỗi giỏ: gửi lại sau lỗi mạng dùng cùng id, server không ghi trùng hóa đơn (NFR-05).
@@ -66,13 +69,22 @@ export const useCartStore = create<CartState>()(
       reset: () => set({ saleId: newSaleId(), lines: [] }),
     }),
     {
-      name: 'fomart-cart',
+      name: cartKey(useAuthStore.getState().session?.user.id),
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ saleId: state.saleId, lines: state.lines }),
     },
   ),
 )
+
+// Không nhận giỏ phiên bản cũ vì chưa biết người lập.
+useAuthStore.subscribe((state, previous) => {
+  const id = state.session?.user.id
+  if (id === previous.session?.user.id) return
+  useCartStore.persist.setOptions({ name: cartKey(id) })
+  if (id && localStorage.getItem(cartKey(id))) void useCartStore.persist.rehydrate()
+  else useCartStore.getState().reset()
+})
 
 // Tổng tiền giỏ (đồng).
 export function cartTotal(lines: CartLine[]): number {

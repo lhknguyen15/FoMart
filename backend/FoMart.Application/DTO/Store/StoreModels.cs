@@ -19,7 +19,7 @@ public sealed record StorePaymentResponse(
 
 public sealed record StoreSettingsResponse(
     string Name, string? Address, string? Phone, StorePaymentResponse? Payment,
-    short ExpiryWarnDays, short ReorderCoverDays, bool StaffCanSeeCost, byte[] Version);
+    short ExpiryWarnDays, short ReorderCoverDays, bool StaffCanSeeCost, byte[] Version, short IdleLockMinutes);
 
 public sealed record StorePaymentRequest
 {
@@ -55,6 +55,9 @@ public sealed record SaveStoreSettingsRequest
 
     [JsonRequired]
     public bool StaffCanSeeCost { get; init; }
+
+    [Range(1, 480), JsonNumberHandling(JsonNumberHandling.Strict)]
+    public short? IdleLockMinutes { get; init => field = value ?? 0; }
 
     public string? Version { get; init; }
 }

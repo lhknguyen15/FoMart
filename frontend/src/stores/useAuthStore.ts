@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { v4 } from 'uuid'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { AuthResponse, CurrentUserResponse, UserRole } from '../api/auth'
 
@@ -9,6 +10,7 @@ import type { AuthResponse, CurrentUserResponse, UserRole } from '../api/auth'
 export type LoginMethod = 'password' | 'pin'
 
 export interface Session {
+  loginId?: string
   accessToken: string
   accessTokenExpiresAt: string
   refreshToken: string
@@ -39,8 +41,9 @@ interface AuthState {
 
 const MAX_KNOWN_USERS = 8
 
-function toSession(auth: AuthResponse): Session {
+function toSession(auth: AuthResponse, loginId: string | undefined): Session {
   return {
+    loginId,
     accessToken: auth.accessToken,
     accessTokenExpiresAt: auth.accessTokenExpiresAt,
     refreshToken: auth.refreshToken,
@@ -55,21 +58,50 @@ export const useAuthStore = create<AuthState>()(
       knownUsers: [],
       signIn: (auth, method) =>
         set((state) => ({
-          session: toSession(auth),
+          session: toSession(auth, v4()),
           knownUsers: [
             { id: auth.user.id, name: auth.user.name, phone: auth.user.phone, role: auth.user.role, method },
             ...state.knownUsers.filter((u) => u.id !== auth.user.id),
           ].slice(0, MAX_KNOWN_USERS),
         })),
-      replaceTokens: (auth) => set((state) => (state.session ? { session: toSession(auth) } : state)),
+      replaceTokens: (auth) => set((state) => (state.session ? { session: toSession(auth, state.session.loginId) } : state)),
       signOut: () => set({ session: null }),
       forgetUser: (id) => set((state) => ({ knownUsers: state.knownUsers.filter((u) => u.id !== id) })),
     }),
     {
       name: 'fomart-auth',
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => ({
+        getItem: name => localStorage.getItem(name),
+        removeItem: name => localStorage.removeItem(name),
+        setItem: (name, value) => { if (!syncing) localStorage.setItem(name, value) },
+      })),
+      merge: (persisted, current) => {
+        const state = persisted as Partial<AuthState> | undefined
+        const session = state?.session
+        return { ...current, knownUsers: state?.knownUsers ?? [],
+          session: session ? { ...session, loginId: session.loginId ?? session.user.id + '-' + session.accessTokenExpiresAt } : null }
+      },
       partialize: (state) => ({ session: state.session, knownUsers: state.knownUsers }),
     },
   ),
 )
+
+// Áp dụng thay đổi từ tab khác mà không ghi ngược phiên đã cũ vào localStorage.
+let syncing = false
+export function syncSession() {
+  const original = useAuthStore.getState().session
+  if (!original?.loginId) return
+  const raw = localStorage.getItem('fomart-auth')
+  const other: Session | null = raw && JSON.parse(raw).state?.session
+  syncing = true
+  try {
+    if (!other || other.loginId !== original.loginId && (other.loginId || other.refreshToken !== original.refreshToken)) {
+      useAuthStore.getState().signOut()
+    } else if (other.refreshToken !== original.refreshToken) useAuthStore.setState({ session: other })
+  } finally { syncing = false }
+}
+
+window.addEventListener('storage', event => {
+  if (event.key === 'fomart-auth' || event.key === null) syncSession()
+})

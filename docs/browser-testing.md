@@ -17,6 +17,7 @@ Nếu đã có Chrome, có thể đặt `$env:FOMART_BROWSER_CHANNEL = 'chrome'`
 
 | Nhóm | Bằng chứng |
 |---|---|
+| NFR-09 | `idle-lock.e2e.spec.ts` trong bộ chính. Chờ thật một phút để kiểm hạn phía API, chạy thêm tình huống với đồng hồ trình duyệt cho cảnh báo ở năm chiều rộng. Không thu trace, ảnh hoặc video của ca này. |
 | E2E-01 | Tại 320, 390, 768, 1024 và 1440 px, mở Tổng quan khi chưa đăng nhập, kiểm tra chuyển trang và độ rộng trang đăng nhập, xác minh đúng cửa hàng tạm, gửi form bằng Enter, nhận HTTP 200, quay lại Tổng quan và tải lại thành công. |
 | Lãi gộp với API mô phỏng | 15 ca Playwright gồm phân quyền, ngày, trạng thái lỗi, phân trang, bàn phím và kích thước màn hình. |
 | Lãi gộp F1 với SQL và API thật | Kiểm tra lãi đã biết 8.000đ, trạng thái thiếu vốn, nhóm Đồ uống, doanh thu 61.000đ và làm mới. |

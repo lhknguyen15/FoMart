@@ -35,9 +35,38 @@ public sealed class UserRepository(FoMartDbContext dbContext)
                 u.PasswordHash != null, u.PinHash != null, u.LastLoginAt, u.CreatedAt, u.RowVersion))
             .ToListAsync(cancellationToken);
 
-    public Task<bool> IsSessionActiveAsync(int userId, long sessionId, CancellationToken cancellationToken) =>
-        DbContext.RefreshTokens.AnyAsync(t => t.Id == sessionId && t.UserId == userId
-            && t.RevokedAt == null && t.ExpiresAt > DateTime.UtcNow && t.User.IsActive, cancellationToken);
+    // Chỉ cập nhật khi có thao tác, thay đổi cấu hình hoặc phiên vừa hết hạn.
+    public async Task<SessionResponse?> CheckSessionAsync(int userId, long sessionId, bool activity, CancellationToken cancellationToken)
+    {
+        var query = from token in DbContext.RefreshTokens.AsNoTracking()
+                    from store in DbContext.Stores
+                    where token.Id == sessionId && token.UserId == userId && store.Id == 1
+                        && token.RevokedAt == null && token.User.IsActive
+                    select new { token.LastActivityAt, token.IdleExpiresAt, token.ExpiresAt, store.IdleLockMinutes };
+
+        while (true)
+        {
+            var row = await query.SingleOrDefaultAsync(cancellationToken);
+            var now = DateTime.UtcNow;
+            if (row?.LastActivityAt is not DateTime last || row.IdleExpiresAt is not DateTime previous
+                || row.ExpiresAt <= now || previous <= now) return null;
+
+            var limit = last.AddMinutes(row.IdleLockMinutes);
+            var next = activity && limit > now && now > last ? now : last;
+            var deadline = next.AddMinutes(row.IdleLockMinutes);
+            if (deadline != previous || next != last)
+            {
+                // So sánh cả hai mốc để một request chậm không ghi đè hoạt động mới.
+                var changed = await DbContext.RefreshTokens
+                    .Where(t => t.Id == sessionId && t.RevokedAt == null
+                        && t.LastActivityAt == last && t.IdleExpiresAt == previous)
+                    .ExecuteUpdateAsync(s => s.SetProperty(t => t.LastActivityAt, next)
+                        .SetProperty(t => t.IdleExpiresAt, deadline), cancellationToken);
+                if (changed == 0) continue;
+            }
+            return deadline <= now ? null : new SessionResponse(row.IdleLockMinutes, now, deadline);
+        }
+    }
 
     // Cùng thứ tự khóa với thao tác quản trị: user trước, refresh token sau.
     // Đọc lại token sau khi lấy khóa để thấy giao dịch vừa hoàn tất dưới RCSI.
@@ -48,7 +77,9 @@ public sealed class UserRepository(FoMartDbContext dbContext)
         if (userId is null) return null;
         await DbContext.Users.FromSqlInterpolated($"SELECT * FROM auth.users WITH (UPDLOCK, ROWLOCK) WHERE id={userId.Value}")
             .LoadAsync(cancellationToken);
-        return await GetRefreshTokenAsync(tokenHash, cancellationToken);
+        return await DbContext.RefreshTokens.FromSqlInterpolated(
+            $"SELECT * FROM auth.refresh_tokens WITH (UPDLOCK, ROWLOCK) WHERE token_hash={tokenHash}")
+            .Include(t => t.User).SingleOrDefaultAsync(cancellationToken);
     }
 
     // Tra refresh token theo bản băm (UQ_refresh_tokens_token_hash), kèm người dùng.

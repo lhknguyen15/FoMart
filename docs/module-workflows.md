@@ -1,6 +1,6 @@
 # Sơ đồ workflow theo module
 
-**21/12/2026 · UC-11, NFR-09, tự khóa phiên.** [Kế hoạch kiểm thử và quyết định D1–D6](idle-lock-test-plan.md) đang chờ duyệt. Luồng dưới đây là đề xuất sau khi PR #45 và #46 đã merge vào `develop` tại `c3b9a8e`.
+**21/12/2026 · UC-11, NFR-09, tự khóa phiên.** Đã duyệt [kế hoạch D1–D6](idle-lock-test-plan.md) tại `6db4262`. Xem [ADR-0013](adr/0013-idle-lock.md) và [kết quả, giới hạn nghiệm thu](idle-lock-test-results.md).
 
 ```mermaid
 flowchart TD

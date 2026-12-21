@@ -30,6 +30,7 @@ export function useStoreAdmin() {
     }
     if (useAuthStore.getState().session?.user.id !== user?.id) return
     client.setQueryData(key, result)
+    window.dispatchEvent(new Event('fomart-policy-changed'))
     await Promise.all([storeKeys.all, ['stock'], ['reports'], ['order-suggestions'], ['goods-receipts'], ['disposals']]
       .map(queryKey => client.invalidateQueries({ queryKey })))
   }

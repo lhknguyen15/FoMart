@@ -1,5 +1,7 @@
 # Frontend – ghi chú
 
+21/12/2026 · [Tự khóa](../adr/0013-idle-lock.md) dùng IdleGuard ở tuyến riêng, đồng bộ qua storage. Giỏ hàng nay tách theo người dùng. Cần kiểm tra giỏ chưa hoàn tất trước khi nâng cấp máy.
+
 Khung SPA/PWA và các phần dùng chung của frontend (`frontend/`). Tính năng theo mảng ghi thêm ở file mảng tương ứng (`sales.md`, `catalog.md`...). Quy tắc: CLAUDE.md mục "Kiến trúc frontend".
 
 ### 27/11/2026 – Dựng khung frontend

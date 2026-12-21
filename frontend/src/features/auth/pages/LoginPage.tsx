@@ -33,7 +33,8 @@ export function LoginPage() {
   const [attempt, setAttempt] = useState(0)
 
   // Đã đăng nhập (vừa xong hoặc mở lại trang): về trang đang định vào.
-  if (session) return <Navigate to={from} replace />
+  const locked = sessionStorage.getItem('fomart-locked')
+  if (session) return <Navigate to={locked && locked !== String(session.user.id) ? '/' : from} replace />
 
   const current: View = view.kind === 'users' && knownUsers.length === 0 ? { kind: 'phone' } : view
 
@@ -55,6 +56,7 @@ export function LoginPage() {
           </div>
         </header>
 
+        {locked && <p role="status" className="rounded-xl bg-surface p-4 font-semibold">Đã khóa do không hoạt động. Đăng nhập lại để tiếp tục.</p>}
         {current.kind === 'users' && (
           <section className="flex flex-col gap-4" aria-labelledby="login-title">
             <h1 id="login-title" tabIndex={-1} ref={focusOnMount} className={headingClass}>

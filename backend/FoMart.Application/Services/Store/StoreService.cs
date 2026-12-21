@@ -68,6 +68,7 @@ public sealed class StoreService(IUnitOfWork unitOfWork)
         store.ExpiryWarnDays = input.ExpiryWarnDays;
         store.ReorderCoverDays = input.ReorderCoverDays;
         store.StaffCanSeeCost = input.StaffCanSeeCost;
+        if (input.IdleLockMinutes is short minutes) store.IdleLockMinutes = minutes;
         store.UpdatedBy = userId;
         store.UpdatedAt = DateTime.UtcNow;
         // One UPDATE with row_version in the predicate. API maps concurrent updates to 409.
@@ -77,7 +78,7 @@ public sealed class StoreService(IUnitOfWork unitOfWork)
 
     private static StoreSettingsResponse Settings(StoreEntity store) =>
         new(store.Name, store.Address, store.Phone, PaymentOf(store), store.ExpiryWarnDays,
-            store.ReorderCoverDays, store.StaffCanSeeCost, store.RowVersion);
+            store.ReorderCoverDays, store.StaffCanSeeCost, store.RowVersion, store.IdleLockMinutes);
 
     // Keep partial legacy values for the owner to repair. Never render them as a payment QR.
     private static StorePaymentResponse? PaymentOf(StoreEntity store) =>

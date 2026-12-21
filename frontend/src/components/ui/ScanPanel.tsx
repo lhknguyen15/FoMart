@@ -30,7 +30,10 @@ interface ScanPanelProps {
 
 // Khối quét mã dùng chung cho bán hàng và nhập hàng: camera liên tục, chụp ảnh khi quét không được,
 // và lắng nghe máy quét cầm tay dạng bàn phím.
-export function ScanPanel({ onCode }: ScanPanelProps) {
+export function ScanPanel({ onCode: accept }: ScanPanelProps) {
+  const onCode = (code: string) => {
+    if (window.dispatchEvent(new Event('fomart-scan', { cancelable: true }))) accept(code)
+  }
   const [cameraOn, setCameraOnState] = useState(readCameraPref)
   const setCameraOn = (on: boolean) => {
     writeCameraPref(on)

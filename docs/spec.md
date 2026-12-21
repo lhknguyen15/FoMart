@@ -359,6 +359,8 @@ Bán hàng luôn trừ ở kệ bán; tiệm chỉ có một vị trí thì kho 
 
 ### UC-11. Quản lý tài khoản và cấu hình
 
+Chủ tiệm đặt thời gian tự khóa tại Cửa hàng → Bảo mật, từ 1 đến 480 phút, mặc định 15. Cả chủ và nhân viên nhận cảnh báo khi còn 30 giây. Tải nền và làm mới token không phải thao tác người dùng. Đúng hạn, người dùng phải đăng nhập lại. Giỏ được giữ theo người trên cùng trình duyệt. Các thay đổi biểu mẫu chưa lưu sẽ mất. Xem [ADR-0013](adr/0013-idle-lock.md).
+
 **Tác nhân:** chủ tiệm.
 
 - Tạo, khóa tài khoản nhân viên. Nhân viên đăng nhập bằng số điện thoại và mã PIN 4–6 số để đổi ca nhanh.
