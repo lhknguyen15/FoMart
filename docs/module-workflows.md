@@ -141,16 +141,31 @@ Tồn không đủ không chặn bán: tự chuyển kho (BR-18) hoặc đánh d
 
 ## 13.4. Chuyển kho (UC-07)
 
+**21/12/2026 · Chờ duyệt.** [Kế hoạch kiểm thử UC-07](stock-transfers-test-plan.md) gồm chuyển thủ công trên SC-11 và tự bù khi ghi nhận thanh toán theo BR-18. Các luồng dưới đây chưa triển khai.
+
 ```mermaid
 flowchart TD
-  A[Gợi ý cần chuyển] --> B[Chọn nơi đi, nơi đến]
-  B --> C[Quét mã, số lượng]
-  C --> D{Nơi đi đủ hàng?}
-  D -->|đủ| E[Chuyển lô theo FEFO - đổi tồn]
-  D -->|thiếu| F[Báo thiếu, sửa số lượng]
+  A[Chọn nơi đi và nơi đến] --> B[Chọn gợi ý, quét mã hoặc tìm sản phẩm]
+  B --> C[Nhập số lượng và kiểm tra phiếu]
+  C --> D{Đủ tất cả các dòng khi xác nhận?}
+  D -->|Có| E[Phân bổ FEFO hoặc FIFO, ghi phiếu và cặp xuất nhập cùng lô]
+  D -->|Không| F[Không ghi phiếu, báo thiếu để sửa]
+  F --> C
+  E --> G[Cập nhật thẻ kho hai vị trí và gợi ý]
 ```
 
-Chỉ hiện khi có từ 2 vị trí (BR-16). Bán hàng thiếu trên kệ cũng tự tạo phiếu này (BR-18).
+Chỉ hiện khi có từ hai vị trí đang dùng (BR-16). Luồng đề xuất khi bán hàng như sau.
+
+```mermaid
+flowchart TD
+  A[Thu tiền mặt hoặc xác nhận đã nhận chuyển khoản] --> B{Kệ thiếu và kho sau còn hàng dùng được?}
+  B -->|Có| C[Tạo phiếu tự bù phần thiếu trong giới hạn tồn kho sau]
+  B -->|Không| D[Áp dụng quy tắc bán tại kệ]
+  C --> D
+  D --> E{Bán thành công?}
+  E -->|Có| F[Ghi nhận cùng giao dịch, đánh dấu cần kiểm kê nếu còn thiếu]
+  E -->|Không| G[Hoàn tác cả bán và chuyển]
+```
 
 ## 13.5. Xuất hủy (UC-08)
 
