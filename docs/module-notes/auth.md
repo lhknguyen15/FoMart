@@ -1,5 +1,7 @@
 # Mảng Auth – ghi chú
 
+21/12/2026 · [NFR-09](../adr/0013-idle-lock.md) áp dụng kiểm tra sid cho cả chủ và nhân viên, cần V007. GET session đọc hạn, POST activity ghi hoạt động. Xem [kiểm thử](../idle-lock-test-results.md).
+
 Đăng nhập, phiên, quản lý tài khoản. UC-11 · SC-01 · BR-15 · NFR-09.
 
 ### 20/12/2026 – Quản lý nhân viên và thu hồi phiên
