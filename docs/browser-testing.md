@@ -17,11 +17,11 @@ Nếu đã có Chrome, có thể đặt `$env:FOMART_BROWSER_CHANNEL = 'chrome'`
 
 | Nhóm | Bằng chứng |
 |---|---|
-| UC-07 | E02 và một phần E03–E06. Chuyển kho, gửi lại sau mất phản hồi, thiếu một dòng, truy phiếu bù sau thanh toán qua API và năm chiều rộng. Xem [kết quả và giới hạn](stock-transfers-test-results.md). |
 | E2E-01 | Tại 320, 390, 768, 1024 và 1440 px, mở Tổng quan khi chưa đăng nhập, kiểm tra chuyển trang và độ rộng trang đăng nhập, xác minh đúng cửa hàng tạm, gửi form bằng Enter, nhận HTTP 200, quay lại Tổng quan và tải lại thành công. |
 | Lãi gộp với API mô phỏng | 15 ca Playwright gồm phân quyền, ngày, trạng thái lỗi, phân trang, bàn phím và kích thước màn hình. |
 | Lãi gộp F1 với SQL và API thật | Kiểm tra lãi đã biết 8.000đ, trạng thái thiếu vốn, nhóm Đồ uống, doanh thu 61.000đ và làm mới. |
 | UC-11 E01–E05 | 9 ca với API và SQL thật. Tạo và đổi ca, khóa hai thiết bị, đặt lại PIN, chống ghi đè giữa hai máy, kiểm tra bàn phím ở năm chiều rộng. Dùng số điện thoại riêng theo ca và xác minh mã cửa hàng trước khi ghi. |
+| UC-07 | E02 và một phần E03–E06. Chuyển kho, gửi lại sau mất phản hồi, thiếu một dòng, truy phiếu bù sau thanh toán qua API và năm chiều rộng. Xem [kết quả và giới hạn](stock-transfers-test-results.md). |
 
 `npm run test:browser` chạy riêng các ca mô phỏng và bỏ qua F1 thật khi thiếu API. Hai tệp đặt hàng và nhận hàng vẫn cần `ServePurchaseOrders`, `FOMART_PO_REVIEW=1` và `FOMART_TEST_API_URL` trùng host tạm. Chúng nằm ngoài số ca của job browser. Không dùng kết quả trên để kết luận đã nghiệm thu toàn bộ UC-03, UC-04, zoom 200%, trình đọc màn hình hoặc camera.
 
