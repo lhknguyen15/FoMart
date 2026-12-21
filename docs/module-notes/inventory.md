@@ -1,5 +1,7 @@
 # Mảng Inventory – ghi chú
 
+**21/12/2026 · UC-07.** SC-11 tại `/chuyen-kho`, API `/api/transfers`, V008, FEFO/FIFO và ghi sổ hai chiều theo [ADR 0014](../adr/0014-stock-transfers.md). [Kết quả kiểm thử](../stock-transfers-test-results.md) cập nhật trạng thái chuyển kho trong các ghi chú cũ.
+
 Lô, tồn, sổ kho, chuyển kho, xuất hủy, kiểm kê. UC-07, UC-08, UC-09 · BR-02, BR-04, BR-08, NFR-06, NFR-10.
 
 ### 27/11/2026 – Lõi kho và xem tồn (làm cùng nhập hàng)

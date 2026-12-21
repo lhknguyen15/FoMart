@@ -120,7 +120,7 @@ Tồn không đủ không chặn bán: tự chuyển kho (BR-18) hoặc đánh d
 
 ## 13.4. Chuyển kho (UC-07)
 
-**21/12/2026 · Chờ duyệt.** [Kế hoạch kiểm thử UC-07](stock-transfers-test-plan.md) gồm chuyển thủ công trên SC-11 và tự bù khi ghi nhận thanh toán theo BR-18. Các luồng dưới đây chưa triển khai.
+**21/12/2026 · Đã duyệt D1–D7 tại f8f4db8.** Đã triển khai SC-11 và tự bù khi thanh toán theo BR-18 trên nhánh tính năng. Xem [kế hoạch](stock-transfers-test-plan.md), [ADR 0014](adr/0014-stock-transfers.md) và [kết quả còn chờ nghiệm thu](stock-transfers-test-results.md).
 
 ```mermaid
 flowchart TD

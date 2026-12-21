@@ -227,6 +227,8 @@ Bán hàng luôn trừ ở kệ bán; tiệm chỉ có một vị trí thì kho 
 
 ### UC-07. Chuyển kho
 
+Theo [ADR 0014](adr/0014-stock-transfers.md), phiếu thủ công dùng khóa chống trùng và ghi toàn bộ hoặc từ chối toàn bộ. Khi thanh toán, chỉ tự bù phần thiếu để bán từ các kho sau. Hủy bán hoàn hàng về kệ và giữ phiếu chuyển. Xem [kết quả UC-07](stock-transfers-test-results.md).
+
 **Tác nhân:** chủ tiệm hoặc nhân viên. Chỉ hiện khi cửa hàng có từ 2 vị trí (BR-16).
 
 **Luồng chính**
