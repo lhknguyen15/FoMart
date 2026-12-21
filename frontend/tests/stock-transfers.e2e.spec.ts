@@ -49,6 +49,50 @@ test('Transfer E02 E04 staff posts once despite a dropped response', async ({pag
   expect(latest.stocks.find((s:{locationId:number}) => s.locationId===1).qty).toBe(10)
   expect(latest.stocks.find((s:{locationId:number}) => s.locationId===2).qty).toBe(5)
 })
+test('Transfer E03 E05 reject mixed shortage and trace automatic transfer after payment', async ({ page }) => {
+  test.setTimeout(60000)
+  await open(page)
+  const headers = { Authorization: 'Bearer ' + process.env.FOMART_TEST_OWNER_TOKEN }
+  async function post(path: string, data: unknown) {
+    const response = await page.request.post('/api/' + path, { headers, data })
+    expect(response.ok()).toBe(true)
+    return (await response.json()).dataResponse
+  }
+  const barcode = '8931234567897'
+  const product = await post('products', { name: 'Trà UC07', units: [
+    { name: 'chai', barcode, factor: 1, salePrice: 10000, isBase: true, isDefaultPurchase: true },
+  ] })
+  const unitId = product.units[0].id
+  const receipt = await post('goods-receipts', { locationId: 2, lines: [{ unitId, qty: 4, unitPrice: 8000 }] })
+  await post('goods-receipts/' + receipt.id + '/complete', { confirmExpiryWarning: true })
+  const search = page.getByPlaceholder('Tìm sản phẩm')
+  await search.fill(barcode)
+  await search.press('Enter')
+  await expect(page.getByLabel('Số lượng Trà UC07 (chai)')).toHaveValue('1')
+  await search.fill('GP A')
+  await page.getByRole('button', { name: 'GP A', exact: true }).click()
+  await page.getByLabel('Số lượng GP A (chai)').fill('99999')
+  await page.getByRole('button', { name: 'Kiểm tra phiếu' }).click()
+  await page.getByRole('button', { name: 'Xác nhận chuyển' }).click()
+  await expect(page.getByText(/GP A cần 99999/)).toBeVisible()
+  async function warehouseQty() {
+    const result = await page.request.get('/api/products/' + product.id, { headers })
+    return (await result.json()).dataResponse.stocks.find((s: { locationId: number }) => s.locationId === 2).qty
+  }
+  expect(await warehouseQty()).toBe(4)
+  const id = '019c2222-1000-7000-9000-000000000047'
+  const sale = await post('sales', { id, paymentMethod: 'transfer', lines: [{ unitId, qty: 3 }] })
+  expect(await warehouseQty()).toBe(4)
+  await post('sales/' + id + '/confirm-payment', {})
+  expect(await warehouseQty()).toBe(1)
+  await page.reload()
+  await page.getByRole('button', { name: 'Lịch sử' }).click()
+  const auto = page.locator('details').filter({ hasText: sale.code })
+  await auto.locator('summary').filter({ hasText: 'Tự bù khi bán' }).click()
+  await expect(auto.getByText('Trà UC07 · 3 chai')).toBeVisible()
+  await expect(auto.getByRole('link', { name: sale.code })).toHaveAttribute('href', '/hoa-don/' + id)
+})
+
 for(const width of [320,390,768,1024,1440]) {
   test('Transfer E06 navigate and review at '+width,async ({page})=>{
     await page.setViewportSize({width,height:840})
