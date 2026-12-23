@@ -1,5 +1,12 @@
 # Gợi ý đặt hàng · Kết quả kiểm thử
 
+## 23/12/2026 · NFR-12 khi danh mục tăng nhanh
+
+- Trước khi sửa, chạy riêng trên SQL Server tạm đạt 4.164 ms. Khi đã đọc gợi ý với danh mục nhỏ rồi thêm 5.000 sản phẩm và 14.000 hóa đơn, hai yêu cầu hết hạn SQL sau khoảng 30 giây và trả HTTP 500. Tại thời điểm đo, hai truy vấn chậm đều có trên 500.000 lần đọc logic và không bị phiên khác chặn.
+- RED tại e1fd566. Kiểm thử đọc trước 8 sản phẩm dưới ngưỡng, nạp dữ liệu lớn rồi đọc đồng thời năm trang. Chạy riêng đã tái hiện lỗi. Giới hạn 15 giây lấy từ frontend/src/api/client.ts, tính từ lúc gửi nhóm yêu cầu sau khi nạp xong dữ liệu.
+- GREEN tại 5e6172b. Chỉ truy vấn gợi ý dùng `OPTION (RECOMPILE)` để SQL Server lập kế hoạch cho từng lần đọc. Năm trang trả HTTP 200 trong 2.888 ms, mỗi trang 25 dòng, 125 ID khác nhau và cùng tổng 5.000. Giữ nguyên timeout và schema.
+- Đánh đổi là chi phí biên dịch mỗi lần đọc. Đây là số đo trên máy phát triển với một tài khoản chủ, chưa đo tải kéo dài trên năm tài khoản độc lập.
+
 ## 12/12/2026 · Triển khai 69e9aab
 
 | Phạm vi | Kết quả | Cách đối chiếu |
