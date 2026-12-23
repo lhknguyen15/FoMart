@@ -60,6 +60,8 @@ public sealed class OrderSuggestionRepository(FoMartDbContext dbContext)
             FROM Ranked
             WHERE (rn>{offset} AND rn<={offset+pageSize}) OR (rn=1 AND TotalCount<={offset})
             ORDER BY rn
+            -- Lập kế hoạch theo dữ liệu hiện tại khi danh mục và số dòng bán tăng nhanh.
+            OPTION (RECOMPILE)
             """).ToListAsync(cancellationToken);
     }
 }
