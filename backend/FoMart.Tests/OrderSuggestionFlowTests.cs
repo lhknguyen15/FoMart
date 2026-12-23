@@ -58,6 +58,10 @@ public sealed class OrderSuggestionFlowTests(OrderSuggestionsFixture f, ITestOut
     public async Task Nfr12_ReadFivePagesConcurrently()
     {
         await f.F1();
+        // Đọc trước khi nhập nhiều hàng để tái hiện cả khi chạy riêng, không phụ thuộc thứ tự test.
+        var small = await f.Read();
+        Assert.Equal(8, small["totalCount"]!.GetValue<int>());
+
         await f.Db.SqlAsync($"""
             UPDATE catalog.products SET min_stock=0;
             DECLARE @first int=(SELECT MAX(id) FROM catalog.products);
@@ -79,7 +83,10 @@ public sealed class OrderSuggestionFlowTests(OrderSuggestionsFixture f, ITestOut
             """);
         var timer = Stopwatch.StartNew();
         var results = await Task.WhenAll(Enumerable.Range(1, 5).Select(page => f.Read($"?page={page}")));
+        timer.Stop();
         output.WriteLine("Five concurrent reads (ms): {0}", timer.ElapsedMilliseconds);
+        Assert.True(timer.Elapsed < TimeSpan.FromSeconds(15),
+            $"Five pages exceeded the frontend timeout: {timer.ElapsedMilliseconds} ms.");
         foreach (var result in results)
         {
             Assert.Equal(5000, result["totalCount"]!.GetValue<int>());
