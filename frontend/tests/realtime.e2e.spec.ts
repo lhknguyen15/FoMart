@@ -25,7 +25,18 @@ test('Realtime E01 E02 pending sale appears and disappears on another till witho
       name: 'Sữa SignalR', units: [{ name: 'hộp', isBase: true, factor: 1, salePrice: 10000, isDefaultPurchase: true }],
     } })
     expect(product.status()).toBe(201)
-    const unitId = (await product.json()).dataResponse.units[0].id
+    const milk = (await product.json()).dataResponse
+    const unitId = milk.units[0].id
+    for (const [locationId, qty] of [[1,3],[2,12]]) {
+      const receipt = await other.request.post('/api/goods-receipts', { headers, data: {
+        locationId, lines: [{ unitId, qty, unitPrice: 8000 }],
+      } })
+      expect(receipt.status()).toBe(201)
+      const path = '/api/goods-receipts/' + (await receipt.json()).dataResponse.id + '/complete'
+      expect((await other.request.post(path, { headers, data: { confirmExpiryWarning: true } })).ok()).toBe(true)
+    }
+    await other.goto('/ton-kho/' + milk.id)
+    await expect(other.getByText('15 hộp', { exact: true }).first()).toBeVisible()
     await open(page, true)
     await expect(page.locator('[data-sync="online"]')).toHaveCount(1)
     await expect(other.locator('[data-sync="online"]')).toHaveCount(1)
@@ -37,7 +48,16 @@ test('Realtime E01 E02 pending sale appears and disappears on another till witho
     const code = (await res.json()).dataResponse.code
     const pending = page.getByText(code, { exact: true })
     await expect(pending).toBeVisible({ timeout: 3000 })
+    const confirmed = page.waitForResponse(r => r.url().endsWith('/' + id + '/confirm-payment'))
+    await page.getByRole('listitem').filter({ hasText: code }).getByRole('button', { name: 'Đã nhận tiền' }).click()
+    expect((await confirmed).status()).toBe(200)
+    await expect(other.getByText('7 hộp', { exact: true }).first()).toBeVisible({ timeout: 3000 })
+    await expect(pending).toHaveCount(0, { timeout: 3000 })
     expect((await other.request.post('/api/sales/' + id + '/cancel', { headers, data: { reason: 'E02' } })).ok()).toBe(true)
+    await expect(other.getByText('15 hộp', { exact: true }).first()).toBeVisible({ timeout: 3000 })
+    const stocks = (await (await other.request.get('/api/products/' + milk.id, { headers })).json()).dataResponse.stocks
+    expect(stocks.find((s: { locationId: number }) => s.locationId === 1).qty).toBe(8)
+    expect(stocks.find((s: { locationId: number }) => s.locationId === 2).qty).toBe(7)
     await expect(pending).toHaveCount(0, { timeout: 3000 })
     await expect(page.locator('[data-sync="online"]')).toHaveCount(1)
   } finally { await second.close() }
