@@ -71,6 +71,43 @@ public sealed class RealtimeTests(GrossProfitFixture db) : IClassFixture<GrossPr
     }
 
     [Fact]
+    public async Task A03_LinkedReceiptNotifiesOnCompletionAndReversal()
+    {
+        var (productId, unitId) = await Create();
+        await Receipt(unitId, 1, 3);
+        await Receipt(unitId, 2, 12);
+        var supplier = await db.SendAsync("/api/suppliers", HttpMethod.Post, new { name = "F7 " + Guid.NewGuid() }, 201);
+        var order = await db.SendAsync("/api/purchase-orders", HttpMethod.Post, new {
+            requestId = Guid.NewGuid(), supplierId = supplier!["id"]!.GetValue<int>(),
+            lines = new[] { new { productId, unitId, factor = 1, qty = 6 } }
+        }, 201);
+        var purchaseOrderId = order!["id"]!.GetValue<int>();
+        var draft = await db.SendAsync("/api/goods-receipts", HttpMethod.Post, new {
+            purchaseOrderId, locationId = 2, lines = new[] { new { unitId, qty = 6, unitPrice = 8000, lotNo = "F7" } }
+        }, 201);
+        var path = $"/api/goods-receipts/{draft!["id"]}";
+        var reviewVersion = draft["reconciliation"]!["reviewVersion"]!.GetValue<string>();
+        using var observer = await Subscribe(db.StaffToken);
+        async Task Check(int warehouse, string status)
+        {
+            await Expect(observer, true, false);
+            var stocks = (await db.SendAsync($"/api/products/{productId}"))!["stocks"]!.AsArray();
+            int Qty(int id) => stocks.Single(s => s!["locationId"]!.GetValue<int>() == id)!["qty"]!.GetValue<int>();
+            Assert.Equal(3, Qty(1));
+            Assert.Equal(warehouse, Qty(2));
+            var updated = await db.SendAsync($"/api/purchase-orders/{purchaseOrderId}");
+            Assert.Equal(status, updated!["status"]!.GetValue<string>());
+            Assert.Equal(warehouse - 12, updated["lines"]![0]!["receivedBaseQty"]!.GetValue<int>());
+            Assert.Empty((await db.SendAsync("/api/stock/ledger-check"))!.AsArray());
+        }
+        await db.SendAsync(path + "/complete", HttpMethod.Post, new { reviewVersion });
+        await Check(18, "received");
+        await db.SendAsync(path + "/cancel", HttpMethod.Post, new { reason = "F7" });
+        await Check(12, "ordered");
+        await CloseAsync(observer);
+    }
+
+    [Fact]
     public async Task A03_ReceiptReversalDisposalAndCountOnlyNotifyForStockChanges()
     {
         var (productId, unitId) = await Create();
