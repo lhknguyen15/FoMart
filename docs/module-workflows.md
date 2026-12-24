@@ -1,5 +1,21 @@
 # Sơ đồ workflow theo module
 
+## Đồng bộ tồn kho và hóa đơn chờ giữa các máy
+
+**24/12/2026 · Chờ duyệt.** [Kế hoạch SignalR D1–D6](realtime-sync-test-plan.md) trên develop `597cca7` sau PR #51. Đây là luồng đề xuất cho giai đoạn 5, trước phần SePay của [ADR-0004](adr/0004-sepay-transfer-confirmation.md).
+
+```mermaid
+flowchart TD
+  A[Máy A ghi chứng từ] --> B{Giao dịch đã commit và có thay đổi?}
+  B -->|Không| X[Không phát tín hiệu]
+  B -->|Có| C[Phát cờ tồn hoặc hóa đơn cho phiên hợp lệ]
+  C --> D[Máy B đọc lại dữ liệu theo quyền hiện tại]
+  E[Kết nối lại hoặc đến kỳ đối chiếu] --> D
+  D --> F{Phiên vẫn đúng và còn hiệu lực?}
+  F -->|Có| G[Cập nhật màn hình, giữ giỏ và bản nháp]
+  F -->|Không| H[Bỏ phản hồi cũ, dừng kết nối cũ]
+```
+
 **21/12/2026 · UC-11, NFR-09, tự khóa phiên.** Đã duyệt [kế hoạch D1–D6](idle-lock-test-plan.md) tại `6db4262`. Xem [ADR-0013](adr/0013-idle-lock.md) và [kết quả, giới hạn nghiệm thu](idle-lock-test-results.md).
 
 ```mermaid
