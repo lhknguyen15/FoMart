@@ -22,10 +22,21 @@
 | E03, E05 | Chặn đường dẫn thương lượng kết nối, xác nhận nút làm mới gọi GET thành công bằng Enter. Bỏ chặn và chờ kết nối lại. Kiểm nút cao tối thiểu 48 px và độ rộng trang tại 320, 390, 768, 1024, 1440 px. |
 | Chrome DevTools | Kiểm tra trang Tồn kho của cửa hàng E2E riêng. Kết nối online, negotiate và polling HTTP 200, không có tham số access_token trên các URL hub quan sát được, console không có lỗi hay cảnh báo. |
 
+## Bổ sung ngày 24/12/2026
+
+- RED tại `a0e84ba`. Khi trình duyệt phát sự kiện mất mạng nhưng lượt đọc SignalR chưa đóng, không tìm thấy cảnh báo có vai trò `status`. Vitest đạt 6/7.
+- Bổ sung Playwright tại `fdda3e5`. Bản sửa `b15b7da` theo dõi trạng thái mạng của trình duyệt riêng với trạng thái hub. Vitest đạt 7/7, ESLint đạt trên ba tệp liên quan. Bộ chính trên Chrome cục bộ đạt 51/51, gồm 6 ca SignalR. Lượt chạy cục bộ bắt đầu trong khi bổ sung test. Dùng CI trên đầu nhánh để kiểm tra lại toàn bộ mã đã commit.
+
+| Ca | Quan sát trên Chrome với SQL Server tạm |
+|---|---|
+| E01 và E02 | Ba phiên độc lập. B chọn 8 hộp sữa, tạo hóa đơn chuyển khoản 80.000đ trên giao diện. A thấy hóa đơn mà ô tìm kiếm vẫn giữ focus. A xác nhận, B thấy đã thanh toán, C thấy tổng còn 7. C hủy trên giao diện, B thấy đã hủy. API xác nhận kệ và kho lần lượt là 3/12, 0/7 và 8/7. Các bước chờ đồng bộ sau thao tác dùng giới hạn 3 giây. |
+| E03 | Hai lần chuyển 4 hộp trên hai bộ dữ liệu riêng. Một lần chặn kênh SignalR, lần khác ngắt mạng cả phiên Chrome quan sát. Sau khi nối lại, giao diện và API cùng cho kết quả 7/8. |
+| E02 và E04 | A giữ giỏ 2 gói bánh khi B tạo rồi bỏ hóa đơn chờ. Tồn sữa vẫn 3/12. Chủ khóa A, máy A quay về đăng nhập. B đăng nhập bằng PIN trên máy đó, kết nối lại và thấy giỏ trống. |
+
 ## Chưa nghiệm thu đủ
 
-- Chưa đo độ trễ từng máy với năm người dùng, chưa thực hiện toàn bộ E01–E02 qua ba giao diện độc lập. Chưa đo riêng tín hiệu của phiếu nhập liên kết đơn đặt hàng.
-- Chưa chạy trọn E04 đổi tài khoản giữa phiên có tín hiệu và giỏ thật. Các ca tự khóa, đổi ca và thu hồi phiên đã kiểm riêng. Chưa mô phỏng mất mạng toàn tab trong lúc có giao dịch mới.
+- Chưa đo độ trễ từng máy với năm người dùng hoặc đo riêng tín hiệu của phiếu nhập liên kết đơn đặt hàng. Chưa đối chiếu từng sự kiện với GET và sổ kho trong cùng lượt chạy ba giao diện.
+- Chưa lặp lại E04 với ngưỡng tự khóa một phút trong lúc có giao dịch nền liên tục. Ca tự khóa một phút đã kiểm riêng.
 - Chưa kiểm tra zoom 200%, trình đọc màn hình, điện thoại và máy quét vật lý.
 
 Chạy lại với Docker bằng `dotnet test backend/FoMart.Tests --filter FullyQualifiedName~RealtimeTests`. Trong frontend chạy `npm test -- tests/realtime.component.test.tsx` và `npm run test:e2e`. Không lưu JWT trong báo cáo.
