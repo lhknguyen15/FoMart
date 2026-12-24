@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import { v7 } from 'uuid'
+import type { StockMoveResponse } from '../src/api/inventory'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 async function open(page: Page, staff: boolean, phone = '0900000002') {
@@ -103,7 +105,12 @@ async function fixture(owner: Page, name: string) {
       expect(stocks.find((s: { locationId: number }) => s.locationId === id)?.qty ?? 0).toBe(qty)
     }
   }
-  return { headers, post, unitId, checkStock, url: '/ton-kho/' + milk.id }
+  async function ledger(): Promise<StockMoveResponse[]> {
+    const result = await owner.request.get('/api/stock/moves?productId=' + milk.id + '&pageSize=30', { headers })
+    expect(result.status()).toBe(200)
+    return (await result.json()).dataResponse.items
+  }
+  return { headers, post, unitId, checkStock, ledger, productId: milk.id, url: '/ton-kho/' + milk.id }
 }
 
 async function addToCart(page: Page, name: string, count: number) {
@@ -140,6 +147,7 @@ test('Realtime E01 E02 three sessions create, confirm and cancel through the UI'
     await f.checkStock(3, 12)
     await seller.getByRole('link', { name: 'Xem hóa đơn' }).click()
     await expect(seller.getByText('Chờ chuyển khoản', { exact: true })).toBeVisible()
+    const refreshed = owner.waitForResponse(r => r.url().includes('/api/stock/moves?productId=' + f.productId + '&') && r.status() === 200)
     await row.getByRole('button', { name: 'Đã nhận tiền' }).click()
     await Promise.all([
       expect(seller.getByText('Đã thanh toán', { exact: true })).toBeVisible({ timeout: 3000 }),
@@ -147,12 +155,18 @@ test('Realtime E01 E02 three sessions create, confirm and cancel through the UI'
       expect(row).toHaveCount(0, { timeout: 3000 }),
     ])
     await f.checkStock(0, 7)
+    const movements = (rows: StockMoveResponse[]) => rows
+      .filter(m => m.docType !== 'receipt')
+      .map(m => [m.docType, m.locationId, m.lotNo, m.qtyChange].join('/')).sort()
+    const paid = ['sale/1/K/-3', 'sale/1/W/-5', 'transfer_out/2/W/-5', 'transfer_in/1/W/5']
+    expect(movements((await (await refreshed).json()).dataResponse.items)).toEqual([...paid].sort())
     await owner.goto('/hoa-don/' + sale.id)
     await owner.getByRole('button', { name: 'Hủy hóa đơn', exact: true }).click()
     await owner.getByPlaceholder('Bán nhầm, trùng hóa đơn…').fill('Bán nhầm tại quầy B')
     await owner.getByRole('button', { name: 'Xác nhận hủy hóa đơn' }).click()
     await expect(seller.getByText('Đã hủy', { exact: true })).toBeVisible({ timeout: 3000 })
     await f.checkStock(8, 7)
+    expect(movements(await f.ledger())).toEqual([...paid, 'sale_cancel/1/K/3', 'sale_cancel/1/W/5'].sort())
   } finally {
     await seller.close()
     await owner.close()
@@ -237,6 +251,134 @@ test('Realtime E02 E04 discard pending payment and revoke a cashier with a live 
     await expect(pending).toHaveCount(0)
   } finally {
     await seller.close()
+    await owner.close()
+  }
+})
+
+test('Realtime A08 five sessions catch up after two sales and ten transfers', async ({ page, browser, baseURL }) => {
+  test.setTimeout(90000)
+  const f = await fixture(page, 'Sữa năm quầy')
+  const tabs = [page]
+  const auth = [f.headers]
+  try {
+    for (let i = 1; i < 5; i++) {
+      const phone = i === 1 ? '0900000002' : '090110008' + (i + 1)
+      if (i > 1) await f.post('users', { phone, name: 'Máy ' + i, role: 'staff', pin: '1234' })
+      const tab = await browser.newPage({ baseURL })
+      tabs.push(tab)
+      auth.push(await open(tab, true, phone))
+    }
+    const counters = tabs.map(() => ({ product: 0, lots: 0, moves: 0 }))
+    await Promise.all(tabs.map(async (tab, i) => {
+      await tab.goto(f.url)
+      await expect(tab.locator('[data-sync="online"]')).toHaveCount(1)
+      const region = tab.getByRole('region', { name: 'Theo vị trí' })
+      for (const qty of [3, 12]) await expect(region.getByText(qty + ' hộp', { exact: true })).toBeVisible()
+      tab.on('request', req => {
+        if (req.method() !== 'GET') return
+        const url = new URL(req.url())
+        if (url.pathname === '/api/products/' + f.productId) counters[i].product++
+        if (url.searchParams.get('productId') !== String(f.productId)) return
+        if (url.pathname === '/api/stock') counters[i].lots++
+        if (url.pathname === '/api/stock/moves') counters[i].moves++
+      })
+    }))
+    const start = performance.now()
+    for (const qty of [1, 2]) {
+      const sale = await tabs[qty].request.post('/api/sales', { headers: auth[qty], data: {
+        id: v7(), paymentMethod: 'cash', lines: [{ unitId: f.unitId, qty }],
+      } })
+      expect(sale.status()).toBe(201)
+    }
+    const codes = new Set<string>()
+    let lastWrite = 0
+    for (let i = 0; i < 10; i++) {
+      const response = await page.request.post('/api/transfers', { headers: f.headers, data: {
+        requestId: crypto.randomUUID(), fromLocationId: 2, toLocationId: 1, lines: [{ unitId: f.unitId, qty: 1 }],
+      } })
+      lastWrite = performance.now()
+      expect(response.status()).toBe(201)
+      codes.add((await response.json()).dataResponse.code)
+    }
+    expect(codes.size).toBe(10)
+    const elapsed = await Promise.all(tabs.map(async tab => {
+      const region = tab.getByRole('region', { name: 'Theo vị trí' })
+      await expect(region.getByRole('listitem').filter({ hasText: 'Kệ bán' })).toContainText('10 hộp', { timeout: 3000 })
+      await expect(region.getByText('2 hộp', { exact: true })).toBeVisible()
+      return Math.ceil(performance.now() - lastWrite)
+    }))
+    const duration = Math.ceil(performance.now() - start)
+    console.log('Realtime A08 ' + JSON.stringify({ elapsed, duration, counters }))
+    expect(Math.max(...elapsed)).toBeLessThanOrEqual(3000)
+    expect(duration).toBeLessThan(30000)
+    for (const counter of counters) expect(counter.product).toBeGreaterThan(0)
+    await Promise.all(tabs.slice(1).map(tab => tab.close()))
+    await f.checkStock(10, 2)
+    const ledger = await f.ledger()
+    for (const code of codes) {
+      const pair = ledger.filter(m => m.docCode === code).map(m => [m.docType, m.locationId, m.qtyChange].join('/'))
+      expect(pair.sort()).toEqual(['transfer_in/1/1', 'transfer_out/2/-1'])
+    }
+  } finally {
+    await Promise.all(tabs.slice(1).filter(tab => !tab.isClosed()).map(tab => tab.close()))
+  }
+})
+
+test('Realtime E04 incoming sales cannot prolong a one-minute idle session or expose its cart', async ({ page, browser, baseURL }) => {
+  test.setTimeout(125000)
+  const owner = await browser.newPage({ baseURL })
+  const path = '/api/stores/settings'
+  try {
+    const f = await fixture(owner, 'Sữa tự khóa')
+    const snack = 'Bánh tự khóa'
+    await f.post('products', { name: snack, units: [
+      { name: 'gói', isBase: true, factor: 1, salePrice: 5000, isDefaultPurchase: true },
+    ] })
+    const readSettings = async (headers: typeof f.headers) => (await (await owner.request.get(path, { headers })).json()).dataResponse
+    const original = await readSettings(f.headers)
+    expect((await owner.request.put(path, { headers: f.headers, data: { ...original, idleLockMinutes: 1 } })).status()).toBe(200)
+    try {
+      const headers = await open(page, true)
+      await expect(page.locator('[data-sync="online"]')).toHaveCount(1)
+      await addToCart(page, snack, 2)
+      // Allow the trailing activity request from the last click to complete.
+      await new Promise(resolve => setTimeout(resolve, 3000))
+      const timing = async () => (await (await page.request.get('/api/auth/session', { headers })).json()).dataResponse
+      const baseline = await timing()
+      expect(baseline.idleLockMinutes).toBe(1)
+      const deadline = performance.now() + Date.parse(baseline.idleExpiresAt) - Date.parse(baseline.serverNow)
+      let renewals = 0
+      page.on('request', req => { if (req.url().endsWith('/api/auth/activity')) renewals++ })
+      for (let i = 0; i < 5; i++) {
+        const id = v7()
+        const pending = await f.post('sales', { id, paymentMethod: 'transfer', lines: [{ unitId: f.unitId, qty: 1 }] })
+        const code = page.getByText(pending.code, { exact: true })
+        await expect(code).toBeVisible({ timeout: 3000 })
+        await new Promise(resolve => setTimeout(resolve, 4500))
+        await f.post('sales/' + id + '/cancel', { reason: 'E04' })
+        await expect(code).toHaveCount(0, { timeout: 3000 })
+        expect((await timing()).idleExpiresAt).toBe(baseline.idleExpiresAt)
+        await new Promise(resolve => setTimeout(resolve, 4500))
+      }
+      await expect(page.getByRole('dialog')).toContainText('Sắp khóa')
+      await page.waitForURL(/dang-nhap/, { timeout: 18000 })
+      const deviation = Math.round(performance.now() - deadline)
+      console.log('Realtime E04 ' + JSON.stringify({ deviation, renewals }))
+      expect(Math.abs(deviation)).toBeLessThan(3000)
+      expect(renewals).toBe(0)
+      await expect.poll(async () => (await page.request.get('/api/auth/session', { headers })).status()).toBe(401)
+      await page.getByLabel('Số điện thoại', { exact: true }).fill('0900000001')
+      await page.locator('input[type=password]').fill('Test@123')
+      await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
+      await expect(page.locator('[data-sync="online"]')).toHaveCount(1)
+      await expect(page.getByText('Giỏ trống')).toBeVisible()
+      await expect(page.getByText(snack)).toHaveCount(0)
+    } finally {
+      const headers = await open(owner, false)
+      const current = await readSettings(headers)
+      expect((await owner.request.put(path, { headers, data: { ...current, idleLockMinutes: original.idleLockMinutes } })).status()).toBe(200)
+    }
+  } finally {
     await owner.close()
   }
 })
