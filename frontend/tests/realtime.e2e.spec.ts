@@ -1,4 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { chromium, expect, test, type Page, type Request, type Response } from '@playwright/test'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { v7 } from 'uuid'
 import type { StockMoveResponse } from '../src/api/inventory'
 
@@ -82,6 +84,64 @@ test('Realtime E03 E05 failed connection leaves HTTP and manual refresh usable',
   await expect(retry).toHaveCount(0)
 })
 
+test('Realtime E05 keyboard and checkout at 200 percent browser zoom', async ({ baseURL }, info) => {
+  test.setTimeout(60000)
+  // Chromium exposes native tab zoom to extensions. Use a disposable profile
+  // and a test-only extension with no host permissions.
+  const dir = info.outputPath('zoom')
+  await mkdir(dir, { recursive: true })
+  await writeFile(join(dir, 'manifest.json'), JSON.stringify({
+    manifest_version: 3, name: 'FoMart E05', version: '1.0', background: { service_worker: 'zoom.js' },
+  }))
+  await writeFile(join(dir, 'zoom.js'), 'chrome.runtime.onInstalled.addListener(() => {})')
+  const context = await chromium.launchPersistentContext('', {
+    channel: 'chromium', baseURL, viewport: { width: 1440, height: 1000 },
+    args: ['--disable-extensions-except=' + dir, '--load-extension=' + dir],
+  })
+  try {
+    const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker')
+    const page = context.pages()[0]
+    await page.route('**/api/hubs/changes/**', route => route.abort())
+    await open(page, true)
+    const refresh = page.getByRole('button', { name: 'Làm mới dữ liệu' })
+    await expect(refresh).toBeVisible()
+    const zoom = await worker.evaluate(`chrome.tabs.query({active:true}).then(async ([tab]) => {
+      await chrome.tabs.setZoom(tab.id, 2)
+      return chrome.tabs.getZoom(tab.id)
+    })`)
+    expect(zoom).toBe(2)
+    await expect.poll(() => page.evaluate(() => [innerWidth, devicePixelRatio])).toEqual([720, 2])
+    const warning = page.getByRole('status').filter({ hasText: 'Đang kết nối lại' })
+    await expect(warning).toHaveCount(1)
+    expect(await warning.ariaSnapshot()).toContain('Dữ liệu có thể chưa cập nhật')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    for (const name of ['Làm mới dữ liệu', 'Xong · Tiền mặt', 'Chuyển khoản']) {
+      const button = page.getByRole('button', { name, exact: true })
+      await expect(button).toBeInViewport({ ratio: 1 })
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48)
+      expect(await button.evaluate(el => {
+        const r = el.getBoundingClientRect()
+        return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+      })).toBe(true)
+    }
+    if (!process.env.CI) await page.screenshot({ path: info.outputPath('zoom-200.png') })
+    await refresh.focus()
+    await page.keyboard.press('Tab')
+    await expect(refresh).not.toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(refresh).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(refresh).toBeFocused()
+    const read = page.waitForResponse(r => r.url().includes('/api/sales?') && r.status() === 200)
+    await page.keyboard.press('Enter')
+    await read
+    await expect(refresh).toBeFocused()
+    await expect(warning).toHaveCount(1)
+  } finally {
+    await context.close()
+  }
+})
+
 async function fixture(owner: Page, name: string) {
   const headers = await open(owner, false)
   async function post(path: string, data: unknown) {
@@ -120,6 +180,40 @@ async function addToCart(page: Page, name: string, count: number) {
   await expect(page.getByLabel('Số lượng ' + count, { exact: true })).toBeVisible()
 }
 
+// Observe the receiving till only. Record request order without logging hub URLs or headers.
+function observeChange(tab: Page, matches: (url: URL) => boolean) {
+  const polls: { at: number, body: Promise<string> }[] = []
+  const reads: { at: number, request: Request }[] = []
+  let sequence = 0
+  function response(r: Response) {
+    if (r.request().method() === 'GET' && r.status() === 200 && new URL(r.url()).pathname === '/api/hubs/changes') {
+      polls.push({ at: ++sequence, body: r.text().catch(() => '') })
+    }
+  }
+  function request(r: Request) {
+    if (r.method() === 'GET' && matches(new URL(r.url()))) reads.push({ at: ++sequence, request: r })
+  }
+  tab.on('response', response)
+  tab.on('request', request)
+  return async (stock: boolean) => {
+    tab.off('response', response)
+    tab.off('request', request)
+    const events = []
+    for (const poll of polls) {
+      for (const frame of (await poll.body).split('\x1e').filter(Boolean)) {
+        const message = JSON.parse(frame)
+        if (message.target === 'DataChanged') events.push({ at: poll.at, flags: message.arguments })
+      }
+    }
+    expect(events.map(e => e.flags)).toEqual([[{ stock, sales: true }]])
+    const after = reads.filter(r => r.at > events[0].at)
+    expect(after.length).toBeGreaterThan(0)
+    const result = await after.at(-1)!.request.response()
+    expect(result?.status()).toBe(200)
+    return (await result!.json()).dataResponse
+  }
+}
+
 test('Realtime E01 E02 three sessions create, confirm and cancel through the UI', async ({ page, browser, baseURL }) => {
   test.setTimeout(60000)
   const owner = await browser.newPage({ baseURL })
@@ -137,17 +231,21 @@ test('Realtime E01 E02 three sessions create, confirm and cancel through the UI'
     const input = page.getByPlaceholder('Tìm theo tên hoặc gõ mã')
     await input.focus()
     await addToCart(seller, name, 8)
+    const pendingRead = observeChange(page, u => u.pathname === '/api/sales' && u.searchParams.get('status') === 'pending_payment')
     const created = seller.waitForResponse(r => r.url().endsWith('/api/sales') && r.request().method() === 'POST')
     await seller.getByRole('button', { name: 'Chuyển khoản', exact: true }).click()
     const sale = (await (await created).json()).dataResponse
     expect(sale.total).toBe(80000)
     const row = page.getByRole('listitem').filter({ hasText: sale.code })
     await expect(row).toBeVisible({ timeout: 3000 })
+    expect((await pendingRead(false)).items.map((item: { id: string }) => item.id)).toContain(sale.id)
     await expect(input).toBeFocused()
     await f.checkStock(3, 12)
     await seller.getByRole('link', { name: 'Xem hóa đơn' }).click()
     await expect(seller.getByText('Chờ chuyển khoản', { exact: true })).toBeVisible()
-    const refreshed = owner.waitForResponse(r => r.url().includes('/api/stock/moves?productId=' + f.productId + '&') && r.status() === 200)
+    const refreshed = observeChange(owner, u => u.pathname === '/api/stock/moves' && u.searchParams.get('productId') === String(f.productId))
+    const detail = (u: URL) => u.pathname === '/api/sales/' + sale.id
+    const paidRead = observeChange(seller, detail)
     await row.getByRole('button', { name: 'Đã nhận tiền' }).click()
     await Promise.all([
       expect(seller.getByText('Đã thanh toán', { exact: true })).toBeVisible({ timeout: 3000 }),
@@ -159,12 +257,15 @@ test('Realtime E01 E02 three sessions create, confirm and cancel through the UI'
       .filter(m => m.docType !== 'receipt')
       .map(m => [m.docType, m.locationId, m.lotNo, m.qtyChange].join('/')).sort()
     const paid = ['sale/1/K/-3', 'sale/1/W/-5', 'transfer_out/2/W/-5', 'transfer_in/1/W/5']
-    expect(movements((await (await refreshed).json()).dataResponse.items)).toEqual([...paid].sort())
+    expect(movements((await refreshed(true)).items)).toEqual([...paid].sort())
+    expect((await paidRead(true)).status).toBe('paid')
     await owner.goto('/hoa-don/' + sale.id)
     await owner.getByRole('button', { name: 'Hủy hóa đơn', exact: true }).click()
     await owner.getByPlaceholder('Bán nhầm, trùng hóa đơn…').fill('Bán nhầm tại quầy B')
+    const cancelledRead = observeChange(seller, detail)
     await owner.getByRole('button', { name: 'Xác nhận hủy hóa đơn' }).click()
     await expect(seller.getByText('Đã hủy', { exact: true })).toBeVisible({ timeout: 3000 })
+    expect((await cancelledRead(true)).status).toBe('cancelled')
     await f.checkStock(8, 7)
     expect(movements(await f.ledger())).toEqual([...paid, 'sale_cancel/1/K/3', 'sale_cancel/1/W/5'].sort())
   } finally {
