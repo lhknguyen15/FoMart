@@ -34,6 +34,22 @@ it('U01 shows an accessible fallback and catches up after reconnect', async () =
   expect(screen.queryByRole('status')).toBeNull()
   await waitFor(() => expect(invalidate).toHaveBeenCalled())
 })
+it('E03 warns while the browser is offline even before the hub detects a lost poll', async () => {
+  const { state, invalidate } = mount()
+  act(() => state(true))
+  await waitFor(() => expect(invalidate).toHaveBeenCalled())
+  invalidate.mockClear()
+  try {
+    fireEvent(window, new Event('offline'))
+    expect(screen.getByRole('status').textContent).toContain('Đang kết nối lại')
+    act(() => state(true))
+    expect(screen.getByRole('status').textContent).toContain('Đang kết nối lại')
+  } finally {
+    fireEvent(window, new Event('online'))
+  }
+  await waitFor(() => expect(invalidate).toHaveBeenCalled())
+  expect(screen.queryByRole('status')).toBeNull()
+})
 it('U02 U03 merges flags without changing a focused draft', async () => {
   const { changed, invalidate } = mount()
   const input = screen.getByLabelText('Giỏ')
