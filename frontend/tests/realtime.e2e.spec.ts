@@ -121,8 +121,9 @@ test('Realtime E05 keyboard and checkout at 200 percent browser zoom', async ({ 
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48)
       expect(await button.evaluate(el => {
         const r = el.getBoundingClientRect()
-        return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
-      })).toBe(true)
+        return [r.left + 16, r.x + r.width / 2, r.right - 16].every(x =>
+          el.contains(document.elementFromPoint(x, r.y + r.height / 2)))
+      }), name).toBe(true)
     }
     if (!process.env.CI) await page.screenshot({ path: info.outputPath('zoom-200.png') })
     await refresh.focus()
