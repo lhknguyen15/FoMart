@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
 import { useAuthStore } from '../src/stores/useAuthStore'
 import { RealtimeStatus } from '../src/app/RealtimeStatus'
 
@@ -19,6 +19,7 @@ function mount() {
 }
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   useAuthStore.setState({ session: null })
   vi.clearAllMocks()
 })
@@ -70,4 +71,35 @@ it('U03 a stock event must not cancel a cashier barcode lookup', async () => {
   await waitFor(() => expect(invalidate).toHaveBeenCalled())
   finish(7)
   expect(await lookup).toBe(7)
+})
+it('U02 a slow response started before commit cannot overwrite a newer read', async () => {
+  const { client, changed } = mount()
+  let finish!: (value: number) => void
+  const old = new Promise<number>(resolve => { finish = resolve })
+  const read = vi.fn().mockReturnValueOnce(old).mockResolvedValue(7)
+  const key = ['stock', 'lots', 1]
+  const observer = new QueryObserver(client, { queryKey: key, queryFn: read })
+  const unsubscribe = observer.subscribe(() => undefined)
+  try {
+    expect(read).toHaveBeenCalledOnce()
+    changed({ stock: true, sales: false })
+    await waitFor(() => expect(client.getQueryData(key)).toBe(7))
+    finish(15)
+    await old
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(read).toHaveBeenCalledTimes(2)
+    expect(client.getQueryData(key)).toBe(7)
+  } finally { unsubscribe() }
+})
+it('U01 reconciles even without a push and stops on logout', async () => {
+  vi.useFakeTimers()
+  const { invalidate } = mount()
+  await vi.advanceTimersByTimeAsync(29999)
+  expect(invalidate).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(100)
+  expect(invalidate.mock.calls.map(([f]) => f?.queryKey?.[0]).sort()).toEqual(['products','sales','stock','transfers'])
+  act(() => useAuthStore.setState({ session: null }))
+  invalidate.mockClear()
+  await vi.advanceTimersByTimeAsync(60000)
+  expect(invalidate).not.toHaveBeenCalled()
 })

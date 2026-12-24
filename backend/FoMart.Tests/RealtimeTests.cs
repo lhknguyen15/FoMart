@@ -61,12 +61,62 @@ public sealed class RealtimeTests(GrossProfitFixture db) : IClassFixture<GrossPr
         return (p!["id"]!.GetValue<int>(), p["units"]![0]!["id"]!.GetValue<int>());
     }
 
-    private async Task Receipt(int unitId, int locationId, int qty)
+    private async Task<int> Receipt(int unitId, int locationId, int qty)
     {
         var draft = await db.SendAsync("/api/goods-receipts", HttpMethod.Post, new {
             locationId, lines = new[] { new { unitId, qty, unitPrice=8000 } }
         }, 201);
         await db.SendAsync($"/api/goods-receipts/{draft!["id"]}/complete", HttpMethod.Post, new { confirmExpiryWarning=true });
+        return draft["id"]!.GetValue<int>();
+    }
+
+    [Fact]
+    public async Task A03_ReceiptReversalDisposalAndCountOnlyNotifyForStockChanges()
+    {
+        var (productId, unitId) = await Create();
+        await Receipt(unitId, 1, 3);
+        await Receipt(unitId, 2, 12);
+        using var observer = await Subscribe(db.StaffToken);
+
+        async Task CheckStock(int shelf, int warehouse)
+        {
+            await Expect(observer, true, false);
+            var rows = (await db.SendAsync($"/api/products/{productId}"))!["stocks"]!.AsArray();
+            int Qty(int id) => rows.Single(s => s!["locationId"]!.GetValue<int>() == id)!["qty"]!.GetValue<int>();
+            Assert.Equal(shelf, Qty(1));
+            Assert.Equal(warehouse, Qty(2));
+        }
+
+        var receipt = await Receipt(unitId, 2, 6);
+        await CheckStock(3, 18);
+        await db.SendAsync($"/api/goods-receipts/{receipt}/cancel", HttpMethod.Post, new { reason = "F7" });
+        await CheckStock(3, 12);
+        var request = new { lines = new[] { new { productId, locationId = 1, baseQty = 1, reason = "other" } } };
+        var rejected = await db.SendAsync("/api/disposals", HttpMethod.Post, request, 201, db.StaffToken);
+        await db.SendAsync($"/api/disposals/{rejected!["id"]}/reject", HttpMethod.Post, new { reason = "F8" });
+        var disposal = await db.SendAsync("/api/disposals", HttpMethod.Post, request, 201, db.StaffToken);
+        await db.SendAsync($"/api/disposals/{disposal!["id"]}/approve", HttpMethod.Post, new {});
+        await CheckStock(2, 12);
+
+        foreach (var countedQty in new[] { 2, 1 })
+        {
+            var count = await db.SendAsync("/api/stock-counts", HttpMethod.Post, new { scopeType = "location", locationId = 1 }, 201);
+            var path = $"/api/stock-counts/{count!["id"]}";
+            await db.SendAsync(path + "/lines", HttpMethod.Put, new { productId, locationId = 1, countedQty });
+            var submitted = await db.SendAsync(path + "/submit", HttpMethod.Post, new { skipUncounted = true });
+            if (countedQty == 2) continue;
+            var line = submitted!["lines"]!.AsArray().Single(l => l!["productId"]!.GetValue<int>() == productId)!;
+            await db.SendAsync(path + "/approve", HttpMethod.Post, new { lines = new[] {
+                new { lineId = line["id"]!.GetValue<int>(), reason = "other", adjustUnitCost = 8000 }
+            } });
+            await CheckStock(1, 12);
+        }
+        // A sales-only event marks the end of the stream so any extra stock event fails the check.
+        await db.SendAsync("/api/sales", HttpMethod.Post, new { id = Guid.CreateVersion7(),
+            paymentMethod = "transfer", lines = new[] { new { unitId, qty = 1 } } }, 201);
+        await Expect(observer, false, true);
+        Assert.Empty((await db.SendAsync("/api/stock/ledger-check"))!.AsArray());
+        await CloseAsync(observer);
     }
 
     [Fact]
