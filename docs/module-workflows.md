@@ -2,7 +2,7 @@
 
 ## Đồng bộ tồn kho và hóa đơn chờ giữa các máy
 
-**24/12/2026 · Chờ duyệt.** [Kế hoạch SignalR D1–D6](realtime-sync-test-plan.md) trên develop `597cca7` sau PR #51. Đây là luồng đề xuất cho giai đoạn 5, trước phần SePay của [ADR-0004](adr/0004-sepay-transfer-confirmation.md).
+**24/12/2026 · Đã duyệt D1–D6 tại cc3f1bb.** Đã triển khai trên nhánh tính năng. Xem [kế hoạch](realtime-sync-test-plan.md), [ADR 0015](adr/0015-realtime-sync.md) và [kết quả, phạm vi còn lại](realtime-sync-test-results.md). Tự xác nhận qua SePay thuộc [ADR-0004](adr/0004-sepay-transfer-confirmation.md).
 
 ```mermaid
 flowchart TD
