@@ -33,10 +33,28 @@
 | E03 | Hai lần chuyển 4 hộp trên hai bộ dữ liệu riêng. Một lần chặn kênh SignalR, lần khác ngắt mạng cả phiên Chrome quan sát. Sau khi nối lại, giao diện và API cùng cho kết quả 7/8. |
 | E02 và E04 | A giữ giỏ 2 gói bánh khi B tạo rồi bỏ hóa đơn chờ. Tồn sữa vẫn 3/12. Chủ khóa A, máy A quay về đăng nhập. B đăng nhập bằng PIN trên máy đó, kết nối lại và thấy giỏ trống. |
 
+## Đối chiếu sổ kho, độ trễ và hạn phiên
+
+Ngày 24/12/2026, commit `ea00a8a`, Chrome cục bộ qua Vite và Kestrel, SQL Server tạm. Bộ chính đạt 53/53, trong đó có 8 ca SignalR. Không có ca bỏ qua.
+
+- E01–E02. Trong lượt chạy ba phiên, GET thẻ kho của chủ sau khi xác nhận có đúng bốn dòng ngoài hai phiếu nhập ban đầu. Chuyển 5 hộp lô W từ kho lên kệ, trừ 3 K và 5 W tại kệ. Sau khi hủy, API thẻ kho giữ bốn dòng này và thêm hai dòng hoàn đúng 3 K và 5 W tại kệ.
+- A08. Năm tài khoản trên năm phiên Chrome cùng máy. Hai nhân viên bán tiền mặt lần lượt 1 và 2 hộp. Chủ chuyển 10 lần, mỗi lần 1 hộp. Tổng thời gian từ trước lần bán đầu đến khi kiểm tra xong năm màn hình là 2.535 ms. Mỗi màn hình có 12 GET sản phẩm, 12 GET theo lô và 12 GET thẻ kho trong lượt đo. Sau khi đóng bốn phiên, API vẫn trả kệ 10, kho 2. Có 10 mã phiếu khác nhau và mỗi mã có đúng một cặp xuất, nhập.
+
+| Phiên | Chủ | Nhân viên 1 | Nhân viên 2 | Nhân viên 3 | Nhân viên 4 |
+|---|---:|---:|---:|---:|---:|
+| Từ phản hồi ghi cuối đến khi Playwright xác nhận tồn đúng (ms) | 217 | 226 | 200 | 325 | 324 |
+
+Đây là thời gian quan sát bằng đồng hồ đơn điệu của tiến trình Playwright, gồm cả thời gian kiểm tra DOM. Một lượt đo trên cùng máy chưa đại diện cho năm thiết bị qua Wi-Fi ở tiệm.
+
+- E04. Giỏ có 2 gói bánh, đặt tự khóa 1 phút. Trong lúc thu ngân không thao tác, chủ tạo rồi bỏ 5 hóa đơn chờ. Hạn do API trả về giữ nguyên qua cả 5 vòng. Không có yêu cầu gia hạn từ trình duyệt. Trang đăng nhập xuất hiện sau hạn ước tính 7 ms, phiên cũ trả 401. Tài khoản khác đăng nhập thấy giỏ trống. Đã khôi phục thời gian tự khóa trên cửa hàng thử.
+
+Trong [CI của PR tại ea00a8a](https://github.com/lhknguyen15/FoMart/actions/runs/51623316105), JUnit ghi nhận 53/53 ca chính và 10/10 ca cửa hàng. A08 trên Chromium lần lượt mất 489, 267, 235, 86 và 199 ms. Số GET mỗi loại lần lượt là 5, 7, 6, 6 và 6 theo từng phiên. E04 không gia hạn, độ lệch 2 ms.
+
+**A03 tại `d11bdfe`.** Nhóm RealtimeTests đạt 9/9 trên SQL Server tạm. Với phiếu nhập liên kết đơn đặt hàng, nhân viên nhận cờ tồn bật và cờ bán tắt sau khi hoàn tất và sau khi hủy. Kệ vẫn 3, kho sau từ 12 lên 18 rồi trở lại 12. Đơn từ nhận đủ 6 trở về đã đặt, số đã nhận bằng 0. Đối chiếu sổ kho không có chênh lệch ở cả hai bước.
+
 ## Chưa nghiệm thu đủ
 
-- Chưa đo độ trễ từng máy với năm người dùng hoặc đo riêng tín hiệu của phiếu nhập liên kết đơn đặt hàng. Chưa đối chiếu từng sự kiện với GET và sổ kho trong cùng lượt chạy ba giao diện.
-- Chưa lặp lại E04 với ngưỡng tự khóa một phút trong lúc có giao dịch nền liên tục. Ca tự khóa một phút đã kiểm riêng.
+- Chưa ghép từng khung SignalR với GET tương ứng trong cùng lượt chạy ba giao diện. Bộ kiểm thử API kiểm tra riêng nội dung cờ.
 - Chưa kiểm tra zoom 200%, trình đọc màn hình, điện thoại và máy quét vật lý.
 
 Chạy lại với Docker bằng `dotnet test backend/FoMart.Tests --filter FullyQualifiedName~RealtimeTests`. Trong frontend chạy `npm test -- tests/realtime.component.test.tsx` và `npm run test:e2e`. Không lưu JWT trong báo cáo.
