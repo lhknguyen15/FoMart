@@ -52,9 +52,22 @@ Trong [CI của PR tại ea00a8a](https://github.com/lhknguyen15/FoMart/actions/
 
 **A03 tại `d11bdfe`.** Nhóm RealtimeTests đạt 9/9 trên SQL Server tạm. Với phiếu nhập liên kết đơn đặt hàng, nhân viên nhận cờ tồn bật và cờ bán tắt sau khi hoàn tất và sau khi hủy. Kệ vẫn 3, kho sau từ 12 lên 18 rồi trở lại 12. Đơn từ nhận đủ 6 trở về đã đặt, số đã nhận bằng 0. Đối chiếu sổ kho không có chênh lệch ở cả hai bước.
 
+## Từ tín hiệu đến giao diện và thao tác ở mức zoom 200%
+
+Ngày 24–25/12/2026. Tại `f3e0e61`, bộ chính đạt 54/54 ca cục bộ. Trong ca E01–E02, Playwright quan sát phản hồi long polling và thứ tự gửi GET trên quầy nhận. Mỗi bước yêu cầu đúng một thông báo DataChanged với hai cờ dự kiến, sau đó mới tính GET tương ứng trả 200. Không ghi URL kết nối hoặc thông tin phiên.
+
+| Thao tác | Quầy nhận | Cờ tồn / bán | Dữ liệu đọc lại |
+|---|---|---|---|
+| B tạo hóa đơn chờ | A | Tắt / Bật | Danh sách chờ chứa đúng ID mới |
+| A xác nhận | B và C | Bật / Bật | B đọc chi tiết đã thanh toán, C đọc thẻ kho có đúng hai dòng chuyển và hai dòng bán theo lô |
+| C hủy | B | Bật / Bật | Chi tiết hóa đơn đã hủy |
+
+E05 chạy Chromium đi kèm Playwright bằng hồ sơ tạm. Tiện ích chỉ dùng trong kiểm thử đặt zoom của tab ở mức 200%. Cửa sổ 1440 × 1000 có chiều rộng hiển thị 720 CSS px. Khi chặn hub, kiểm tra cảnh báo trong cây trợ năng, Tab, Shift+Tab, Escape, Enter gọi GET, giữ focus và không tràn ngang. Kiểm tra nút làm mới và hai nút thanh toán cao ít nhất 48 CSS px. Muốn chạy cục bộ cần cài Chromium bằng `npx playwright install chromium` trong frontend kể cả khi dùng Chrome cho các ca khác.
+
+Ảnh ban đầu cho thấy nút nổi React Query Devtools che mép phải nút Chuyển khoản. Kiểm tra chính giữa nút không phát hiện được. Tại `b651458`, thêm hai điểm cách mép 16 CSS px, E05 thất bại đúng tại nút Chuyển khoản, 53 ca khác đạt. Bản sửa `1efce46` chỉ bật công cụ khi chạy dev với `VITE_QUERY_DEVTOOLS=true` trong `frontend/.env`. Khi chạy lại, xem JUnit của đầu nhánh và ảnh cục bộ `frontend/test-results/**/zoom-200.png`.
+
 ## Chưa nghiệm thu đủ
 
-- Chưa ghép từng khung SignalR với GET tương ứng trong cùng lượt chạy ba giao diện. Bộ kiểm thử API kiểm tra riêng nội dung cờ.
-- Chưa kiểm tra zoom 200%, trình đọc màn hình, điện thoại và máy quét vật lý.
+- Chưa kiểm tra bằng trình đọc màn hình thực tế, điện thoại và máy quét vật lý. Cây trợ năng chỉ xác minh nội dung hiển thị cho công nghệ hỗ trợ.
 
 Chạy lại với Docker bằng `dotnet test backend/FoMart.Tests --filter FullyQualifiedName~RealtimeTests`. Trong frontend chạy `npm test -- tests/realtime.component.test.tsx` và `npm run test:e2e`. Không lưu JWT trong báo cáo.
