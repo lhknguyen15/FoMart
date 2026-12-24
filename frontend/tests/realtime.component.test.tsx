@@ -15,7 +15,7 @@ function mount() {
   const invalidate = vi.spyOn(client, 'invalidateQueries')
   render(<QueryClientProvider client={client}><RealtimeStatus /><input aria-label="Giỏ" defaultValue="2" /></QueryClientProvider>)
   const [changed, state] = connect.mock.calls[0]
-  return { changed, state, invalidate }
+  return { changed, state, invalidate, client }
 }
 afterEach(() => {
   cleanup()
@@ -58,4 +58,16 @@ it('U04 discards queued and late events from a signed-out user', async () => {
   changed({ stock: true, sales: true })
   await new Promise(resolve => setTimeout(resolve, 250))
   expect(invalidate).not.toHaveBeenCalled()
+})
+it('U03 a stock event must not cancel a cashier barcode lookup', async () => {
+  const { client, changed, invalidate } = mount()
+  let finish!: (value: number) => void
+  const lookup = client.fetchQuery({
+    queryKey: ['products', 'barcode', '8931234567897'],
+    queryFn: () => new Promise<number>(resolve => { finish = resolve }),
+  }).catch(() => null)
+  changed({ stock: true, sales: false })
+  await waitFor(() => expect(invalidate).toHaveBeenCalled())
+  finish(7)
+  expect(await lookup).toBe(7)
 })
