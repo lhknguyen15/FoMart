@@ -9,6 +9,7 @@ export function RealtimeStatus({ showWarning = true }: { showWarning?: boolean }
   const client = useQueryClient()
   const token = useAuthStore(state => state.session?.accessToken)
   const [online, setOnline] = useState<boolean | null>(null)
+  const [offline, setOffline] = useState(() => !navigator.onLine)
 
   useEffect(() => {
     if (!token) return
@@ -37,6 +38,13 @@ export function RealtimeStatus({ showWarning = true }: { showWarning?: boolean }
     function reconcile() {
       if (document.visibilityState !== 'hidden') changed(all)
     }
+    function lostNetwork() {
+      setOffline(true)
+    }
+    function restoredNetwork() {
+      setOffline(false)
+      reconcile()
+    }
     const stop = connect(changed, ready => {
       if (!current()) return
       setOnline(ready)
@@ -44,19 +52,21 @@ export function RealtimeStatus({ showWarning = true }: { showWarning?: boolean }
     })
     const interval = setInterval(reconcile, 30000)
     document.addEventListener('visibilitychange', reconcile)
-    window.addEventListener('online', reconcile)
+    window.addEventListener('offline', lostNetwork)
+    window.addEventListener('online', restoredNetwork)
     return () => {
       live = false
       stop()
       clearTimeout(timer)
       clearInterval(interval)
       document.removeEventListener('visibilitychange', reconcile)
-      window.removeEventListener('online', reconcile)
+      window.removeEventListener('offline', lostNetwork)
+      window.removeEventListener('online', restoredNetwork)
     }
   }, [client, token])
 
   if (!token) return null
-  if (online !== false) return <span hidden data-sync={online ? 'online' : 'connecting'} />
+  if (!offline && online !== false) return <span hidden data-sync={online ? 'online' : 'connecting'} />
   if (!showWarning) return null
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warn/50 bg-warn/10 px-3 py-2">
