@@ -13,7 +13,7 @@ import { CartList } from '../components/CartList'
 import { CheckoutBar } from '../components/CheckoutBar'
 import { PendingSales } from '../components/PendingSales'
 import { UndeclaredItemForm } from '../components/UndeclaredItemForm'
-import { useCreateSale } from '../hooks/useSales'
+import { useCreateSale, useSale } from '../hooks/useSales'
 
 // Kết quả lần quét / chọn gần nhất, hiện ngay dưới camera (DESIGN.md: Scan Result Card).
 type Notice =
@@ -35,7 +35,9 @@ export function SalePage() {
 
   const [notice, setNotice] = useState<Notice | null>(null)
   const [undeclaredFor, setUndeclaredFor] = useState<{ code?: string } | null>(null)
-  const [outcome, setOutcome] = useState<SaleResponse | null>(null)
+  const [created, setOutcome] = useState<SaleResponse | null>(null)
+  const latest = useSale(created?.status === 'pending_payment' ? created.id : '')
+  const outcome = latest.data ?? created
   const [checkoutError, setCheckoutError] = useState<string | null>(null)
   // Chỉ còn lô hết hạn (409, BR-05): người bán xác nhận đã kiểm hàng trên tay rồi gửi lại cùng id hóa đơn.
   const [expiredPrompt, setExpiredPrompt] = useState<{ method: PaymentMethod; cashGiven?: number; message: string } | null>(null)
@@ -171,7 +173,7 @@ export function SalePage() {
         {outcome && (
           <div role="status" className={`flex flex-col gap-1 rounded-xl border-2 px-4 py-3 ${outcome.status === 'paid' ? 'border-ok bg-ok/10' : 'border-warn bg-warn/10'}`}>
             <p className="font-semibold">
-              {outcome.status === 'paid' ? 'Đã bán' : 'Chờ chuyển khoản'} <span className="tabular-nums">{outcome.code}</span> ·{' '}
+              {outcome.status === 'paid' ? 'Đã bán' : outcome.status === 'cancelled' ? 'Đã hủy' : 'Chờ chuyển khoản'} <span className="tabular-nums">{outcome.code}</span> ·{' '}
               <span className="tabular-nums">{formatMoney(outcome.total)}</span>
             </p>
             {outcome.status === 'pending_payment' && <p className="text-sm">Khách quét mã QR bên dưới. Thấy tiền về thì bấm “Đã nhận tiền”.</p>}

@@ -75,4 +75,7 @@ test('Realtime E03 E05 failed connection leaves HTTP and manual refresh usable',
   const refreshed = page.waitForResponse(r => r.url().includes('/api/sales?') && r.status() === 200)
   await retry.press('Enter')
   await refreshed
+  await page.unroute('**/api/hubs/changes/**')
+  await expect(page.locator('[data-sync="online"]')).toHaveCount(1, { timeout: 15000 })
+  await expect(retry).toHaveCount(0)
 })
