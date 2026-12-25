@@ -99,9 +99,19 @@ public sealed class OfflineSaleTests(GrossProfitFixture db) : IClassFixture<Gros
         var changed = body.DeepClone();
         changed["lines"]![0]!["qty"] = 7;
         await db.SendAsync(Offline, HttpMethod.Post, changed, 409);
-        await db.SendAsync($"{Sales}/{body["id"]}/cancel", HttpMethod.Post, new { reason = "Test reversal" });
+        await db.SendAsync($"{Sales}/{body["id"]!.GetValue<Guid>()}/cancel", HttpMethod.Post, new { reason = "Test reversal" });
         Assert.Equal("cancelled", (await db.SendAsync(Offline, HttpMethod.Post, body))!["status"]!.ToString());
         await Stock(milk, 8, 7);
+    }
+
+    [Fact]
+    public async Task A01_PreciseClientTimestampCanBeReplayedAfterSqlRounding()
+    {
+        var body = Cash(await Milk());
+        body["createdAt"] = DateTime.UtcNow.AddMinutes(-1).AddTicks(9876);
+        var first = await db.SendAsync(Offline, HttpMethod.Post, body, 201);
+        var second = await db.SendAsync(Offline, HttpMethod.Post, body);
+        Assert.Equal(first!["createdAt"]!.ToString(), second!["createdAt"]!.ToString());
     }
 
     [Fact]
@@ -190,7 +200,7 @@ public sealed class OfflineSaleTests(GrossProfitFixture db) : IClassFixture<Gros
             case "future": body["createdAt"] = DateTime.UtcNow.AddMinutes(6); break;
         }
         await db.SendAsync(Offline, HttpMethod.Post, body, status);
-        await db.SendAsync($"{Sales}/{body["id"]}", status: 404);
+        await db.SendAsync($"{Sales}/{body["id"]!.GetValue<Guid>()}", status: 404);
         await Stock(milk, 3, 12);
     }
 
@@ -218,7 +228,7 @@ public sealed class OfflineSaleTests(GrossProfitFixture db) : IClassFixture<Gros
         try { await db.SendAsync(Offline, HttpMethod.Post, body, 500); }
         finally { await db.SqlAsync("DROP TRIGGER sales.reject_offline"); }
         await Stock(milk, 3, 12);
-        await db.SendAsync($"{Sales}/{body["id"]}", status: 404);
+        await db.SendAsync($"{Sales}/{body["id"]!.GetValue<Guid>()}", status: 404);
         await db.SendAsync(Offline, HttpMethod.Post, body, 201);
         await Stock(milk, 0, 7);
     }
