@@ -46,6 +46,23 @@ public sealed class ProductController(ProductService productService) : Controlle
         return StatusCode(response.StatusCode, response);
     }
 
+    [HttpGet("quick-buttons")]
+    [Authorize(Roles = UserRole.Owner)]
+    public async Task<ActionResult<HTTPResponseData<IReadOnlyList<QuickButton>?>>> Buttons(CancellationToken ct)
+    {
+        var response = await productService.ButtonsAsync(ct);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    [HttpPut("quick-buttons")]
+    [Authorize(Roles = UserRole.Owner)]
+    public async Task<ActionResult<HTTPResponseData<IReadOnlyList<QuickButton>?>>> Arrange(
+        [FromBody] ButtonLayout layout, CancellationToken ct)
+    {
+        var response = await productService.ArrangeAsync(layout, ct);
+        return StatusCode(response.StatusCode, response);
+    }
+
     [HttpPost("quick")]
     public async Task<ActionResult<HTTPResponseData<ProductResponse?>>> Quick(
         [FromBody] CreateProductRequest request, CancellationToken cancellationToken)

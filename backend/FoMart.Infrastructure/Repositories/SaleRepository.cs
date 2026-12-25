@@ -42,7 +42,7 @@ public sealed class SaleRepository(FoMartDbContext dbContext)
             .Where(u => u.IsActive && u.Product.Status != FoMart.Domain.Enums.ProductStatus.Inactive)
             .OrderBy(u => u.Id)
             .Select(u => new OfflineUnit(u.ProductId, u.Product.Name, u.Product.TrackExpiry,
-                u.Id, u.Name, u.Factor, u.SalePrice, u.Barcode))
+                u.Id, u.Name, u.Factor, u.SalePrice, u.Barcode, u.IsBase ? u.Product.QuickButtonOrder : null))
             .ToListAsync(ct);
 
     // Tìm hóa đơn, mới nhất trước (theo seq, khóa cụm tăng dần).

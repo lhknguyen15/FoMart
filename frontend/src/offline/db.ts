@@ -10,6 +10,7 @@ export interface OfflineUnit {
   trackExpiry: boolean
   salePrice: number
   barcode: string | null
+  quickButtonOrder?: number | null
 }
 export interface Catalog {
   generatedAt: string
@@ -47,10 +48,12 @@ export const db = new Store()
 export function remember(account: string, raw: Catalog) {
   const { generatedAt, locationId, items } = raw
   if (!locationId || !Number.isFinite(Date.parse(generatedAt)) || !Array.isArray(items)) throw Error('Invalid catalog')
-  const safe = items.map(({ unitId, productId, productName, unitName, factor, trackExpiry, salePrice, barcode }) => {
+  const safe = items.map(({ unitId, productId, productName, unitName, factor, trackExpiry, salePrice, barcode, quickButtonOrder }) => {
     if (!unitId || !productId || !productName || !unitName || !Number.isSafeInteger(factor) || factor < 1 ||
       !Number.isSafeInteger(salePrice) || salePrice < 0 || typeof trackExpiry !== 'boolean') throw Error('Invalid unit')
-    return { unitId, productId, productName, unitName, factor, trackExpiry, salePrice, barcode }
+    if (quickButtonOrder != null && (!Number.isInteger(quickButtonOrder) || quickButtonOrder < 1 || factor !== 1))
+      throw Error('Invalid quick button')
+    return { unitId, productId, productName, unitName, factor, trackExpiry, salePrice, barcode, quickButtonOrder }
   })
   return db.transaction('rw', db.catalog, async () => {
     const previous = await db.catalog.get(account)

@@ -201,6 +201,14 @@ flowchart TD
 
 Tồn không đủ không chặn bán: tự chuyển kho (BR-18) hoặc đánh dấu "cần kiểm kê" (BR-01). Khách chưa chuyển khoản xong thì giữ giỏ ở trạng thái "chờ thanh toán".
 
+### Nút bán nhanh (UC-01, UC-05, UC-11)
+
+1. Chủ tiệm mở **Cửa hàng → Nút bán nhanh**, nhập từ hai ký tự tên hoặc mã vạch và chọn sản phẩm đang hoạt động. Mỗi sản phẩm có tối đa một nút.
+2. Dùng **Lên**, **Xuống**, **Gỡ** rồi **Lưu nút bán nhanh**. Thao tác lưu độc lập với biểu mẫu thông tin cửa hàng. Thu gọn giữ bản nháp trong trang. Chuyển trang trước khi lưu sẽ mất chỉnh sửa.
+3. Nếu danh sách đã đổi trên máy khác, tải lại để bắt đầu từ thứ tự mới. Gỡ hàng đã ngừng bán trước khi lưu. Gỡ nút không xóa sản phẩm. Lưu danh sách trống để ẩn lưới.
+4. Mở lại **Bán hàng** khi có mạng và đợi giá cập nhật. Mỗi lần chạm thêm một đơn vị cơ sở. Chạm lại tăng số lượng. Lưới dùng danh mục của phiên bán trên máy, tự cập nhật sau mỗi 5 phút khi có mạng. Khi ngoại tuyến, chỉ dùng danh mục còn hạn 24 giờ. Máy chưa đồng bộ sẽ chưa thấy thay đổi.
+5. Thanh toán trực tuyến gửi giá của các dòng đã khai báo để máy chủ so với giá hiện hành. Nếu giá thay đổi, kiểm tra lại giỏ với khách trước khi thu.
+
 ### Mã vạch mới tại quầy (UC-01, UC-05)
 
 1. Khi có mạng, quét mã chưa có. Chọn **Tạo nhanh sản phẩm** để khai báo tên, đơn vị và giá hoặc **Bán như hàng chưa khai báo** để nhập tay. Khi ngoại tuyến chỉ có cách nhập tay cho mã lạ.
