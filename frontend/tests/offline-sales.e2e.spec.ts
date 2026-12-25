@@ -59,6 +59,13 @@ test('Offline E01 E02 E08 cached catalog supports cash during network loss and s
       await page.setViewportSize({ width, height: 800 })
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       expect((await cash.boundingBox())!.height).toBeGreaterThanOrEqual(48)
+      expect(await cash.evaluate(button => {
+        const box = button.getBoundingClientRect()
+        const text = document.createRange()
+        text.selectNodeContents(button)
+        const label = text.getBoundingClientRect()
+        return label.top >= box.top && label.bottom <= box.bottom && label.left >= box.left && label.right <= box.right
+      }), 'cash label fits at ' + width).toBe(true)
     }
     await cash.click()
     await expect(page.getByText(/Đã lưu trên máy/i).first()).toBeVisible()
