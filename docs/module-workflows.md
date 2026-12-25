@@ -2,7 +2,7 @@
 
 ## Tự xác nhận chuyển khoản qua SePay
 
-**25/12/2026 · Chờ duyệt D1–D7.** [Kế hoạch kiểm thử](sepay-test-plan.md) sau khi [PR #53](https://github.com/lhknguyen15/FoMart/pull/53) đã merge vào develop tại `b81a34a`. Đây là luồng đề xuất cho UC-05 và SC-15. Hiện tại thu ngân vẫn xác nhận thủ công.
+**25/12/2026 · Duyệt D1–D7 tại adc6e0b.** Triển khai trên nhánh feature/sepay sau khi PR #53 merge tại b81a34a. [Kế hoạch](sepay-test-plan.md), [ADR 0016](adr/0016-sepay.md) và [kết quả](sepay-test-results.md). Cần V009, mặc định tắt. Thu ngân có thể xác nhận thủ công.
 
 ```mermaid
 flowchart TD
