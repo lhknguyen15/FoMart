@@ -108,7 +108,7 @@ public sealed class OfflineSaleTests(GrossProfitFixture db) : IClassFixture<Gros
     public async Task A01_PreciseClientTimestampCanBeReplayedAfterSqlRounding()
     {
         var body = Cash(await Milk());
-        body["createdAt"] = DateTime.UtcNow.AddMinutes(-1).AddTicks(9876);
+        body["createdAt"] = DateTime.UtcNow.Date.AddDays(-1).AddTicks(9876);
         var first = await db.SendAsync(Offline, HttpMethod.Post, body, 201);
         var second = await db.SendAsync(Offline, HttpMethod.Post, body);
         Assert.Equal(first!["createdAt"]!.ToString(), second!["createdAt"]!.ToString());
