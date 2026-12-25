@@ -19,6 +19,7 @@ export interface PagedResult<T> {
 // fieldErrors: lỗi kiểm tra dữ liệu (400) theo từng trường, tên trường đã đổi sang camelCase.
 export class ApiError extends Error {
   readonly status: number
+  retryAfterMs?: number
   readonly fieldErrors: Record<string, string[]> | undefined
 
   constructor(status: number, message: string, fieldErrors?: Record<string, string[]>) {
