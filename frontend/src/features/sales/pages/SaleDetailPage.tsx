@@ -51,7 +51,10 @@ export function SaleDetailPage() {
         <p className="text-sm">
           Bán {formatDateTime(data.createdAt)} · {data.createdByName} · {data.locationName}
         </p>
-        {data.paidAt && data.paymentMethod === 'transfer' && <p className="text-sm">Nhận tiền {formatDateTime(data.paidAt)}</p>}
+        {data.paidAt && data.paymentMethod === 'transfer' && <p className="text-sm">
+          Nhận tiền {formatDateTime(data.paidAt)} · {data.paymentSource === 'sepay' ? 'SePay tự xác nhận'
+            : data.paymentSource === 'assignment' ? 'Chủ gán giao dịch SePay' : 'Xác nhận thủ công'}
+        </p>}
         {data.cancelledAt && (
           <p className="text-sm font-semibold text-bad">
             Hủy {formatDateTime(data.cancelledAt)} · {data.cancelledByName}: {data.cancelReason}

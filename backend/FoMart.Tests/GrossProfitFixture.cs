@@ -45,6 +45,8 @@ public sealed class GrossProfitFixture : IAsyncLifetime
         start.Environment["ConnectionStrings__FoMart"] = ConnectionString;
         start.Environment["Jwt__SigningKey"] = "FoMart-testcontainers-only-signing-key-at-least-32";
         start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
+        start.Environment["SePay__WebhookSecret"] = "FoMart-only-testcontainer-signing-secret";
+        start.Environment["SePay__TestLoopback"] = "true";
         start.Environment["RateLimiting__AuthPermitLimit"] = "1000";
         start.Environment["Serilog__MinimumLevel__Default"] = "Error";
         api = Process.Start(start)!;

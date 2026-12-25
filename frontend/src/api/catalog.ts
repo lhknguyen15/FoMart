@@ -122,8 +122,15 @@ export interface CreateProductRequest {
   confirmPriceWarning?: boolean
 }
 
-export async function createProduct(body: CreateProductRequest): Promise<ProductResponse> {
-  const response = await request<ProductResponse>('/api/products', { method: 'POST', body })
+export async function createProduct(body: CreateProductRequest, quick = false): Promise<ProductResponse> {
+  const response = await request<ProductResponse>(quick ? '/api/products/quick' : '/api/products', { method: 'POST', body })
+  return response.dataResponse
+}
+
+export async function approveProductPrice(id: number, unitId: number, salePrice: number) {
+  const response = await request<ProductResponse>(`/api/products/${id}/approve-price`, {
+    method: 'POST', body: { unitId, salePrice },
+  })
   return response.dataResponse
 }
 

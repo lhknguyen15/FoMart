@@ -51,6 +51,31 @@ public sealed class SaleController(SaleService saleService) : ControllerBase
         return StatusCode(response.StatusCode, response);
     }
 
+    [HttpGet("offline-catalog")]
+    public async Task<ActionResult<HTTPResponseData<OfflineCatalog?>>> Catalog(CancellationToken cancellationToken)
+    {
+        var response = await saleService.CatalogAsync(cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    [HttpPost("offline/approve")]
+    public async Task<ActionResult<HTTPResponseData<SaleResponse?>>> ApproveOffline(
+        [FromBody] ApproveOfflineRequest request, CancellationToken cancellationToken)
+    {
+        if (GetCurrentUserId() is not { } userId) return UnauthorizedResponse();
+        var result = await saleService.ApproveOfflineAsync(request, userId, GetCurrentUserRole(), cancellationToken);
+        return StatusCode(result.StatusCode, result);
+    }
+
+    [HttpPost("offline")]
+    public async Task<ActionResult<HTTPResponseData<SaleResponse?>>> Offline(
+        [FromBody] CreateSaleRequest request, CancellationToken cancellationToken)
+    {
+        if (GetCurrentUserId() is not { } userId) return UnauthorizedResponse();
+        var response = await saleService.CreateOfflineAsync(request, userId, GetCurrentUserRole(), cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
     // Người bán bấm "Đã nhận" tiền chuyển khoản: thanh toán và trừ kho.
     [HttpPost("{id:guid}/confirm-payment")]
     [ProducesResponseType(typeof(HTTPResponseData<SaleResponse?>), StatusCodes.Status200OK)]
