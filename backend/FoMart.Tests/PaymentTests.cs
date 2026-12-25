@@ -21,7 +21,7 @@ public sealed class PaymentTests(GrossProfitFixture db) : IClassFixture<GrossPro
         Assert.Equal(enabled, saved!["sePayEnabled"]?.GetValue<bool>());
     }
 
-    private async Task<(Guid Id,string Code,int Product)> Sale(bool expired=false)
+    private async Task<(Guid Id,string Code,int Product)> Sale(bool expired=false, bool prechecked=false)
     {
         await Enable();
         var p = await db.SendAsync("/api/products", HttpMethod.Post, new {
@@ -37,7 +37,7 @@ public sealed class PaymentTests(GrossProfitFixture db) : IClassFixture<GrossPro
             await db.SendAsync($"/api/goods-receipts/{draft!["id"]}/complete",HttpMethod.Post,new {confirmExpiryWarning=true});
         }
         var id = Guid.CreateVersion7();
-        var sale = await db.SendAsync("/api/sales",HttpMethod.Post,new {id,paymentMethod="transfer",lines=new[]{new{unitId,qty=8}}},201,db.StaffToken);
+        var sale = await db.SendAsync("/api/sales",HttpMethod.Post,new {id,paymentMethod="transfer",lines=new[]{new{unitId,qty=8,confirmExpired=prechecked}}},201,db.StaffToken);
         return (id,sale!["code"]!.ToString(),p["id"]!.GetValue<int>());
     }
 
@@ -145,6 +145,36 @@ public sealed class PaymentTests(GrossProfitFixture db) : IClassFixture<GrossPro
         await db.SendAsync(path,HttpMethod.Post,input);
         await db.SendAsync(path,HttpMethod.Post,input,409);
         await Check(s,"paid",0,7);
+    }
+
+    [Fact] public async Task A04_A05_UnknownOrAmbiguousPaymentsDoNotSettle()
+    {
+        var s = await Sale();
+        foreach (var (field,value,state) in new[] {
+            ("code","HD99999999","unmatched"), ("subAccount","VA-TEST","review"),
+            ("transactionDate","2020-01-01 10:00:00","review") })
+        {
+            var body = Body(s.Code);
+            body[field] = value;
+            await Send(body);
+            Assert.Equal(state, (await Find(body))["status"]!.ToString());
+        }
+        foreach (var amount in new[] { "-1", "1.5", "9223372036854775808" })
+        {
+            var invalid = Body(s.Code);
+            invalid["transferAmount"] = JsonNode.Parse(amount);
+            await Send(invalid, 400);
+        }
+        await Check(s, "pending_payment", 3, 12);
+    }
+
+    [Fact] public async Task A07_PrecheckedTransferStillRequiresFreshInspection()
+    {
+        var s = await Sale(true, true);
+        var b = Body(s.Code);
+        await Send(b);
+        Assert.Equal("awaiting_check", (await Find(b))["status"]!.ToString());
+        await Check(s,"pending_payment",8,7);
     }
 
     [Fact] public async Task A07_F5_CheckExpiredBeforeSelling()
