@@ -6,6 +6,8 @@ interface CheckoutBarProps {
   total: number
   itemCount: number
   busy: boolean
+  offline?: boolean
+  blockCash?: boolean
   // Tiền mặt: bấm "Xong" là xong (UC-05: ≤ 3 lần chạm); chọn tiền khách đưa chỉ để xem tiền thối, không bắt buộc.
   onCash: (cashGiven: number | undefined) => void
   onTransfer: () => void
@@ -23,7 +25,7 @@ function cashSuggestions(total: number): number[] {
 }
 
 // Thanh thanh toán dính đáy màn hình (vùng ngón cái): tổng tiền lớn, gợi ý tiền khách đưa, Xong / Chuyển khoản.
-export function CheckoutBar({ total, itemCount, busy, onCash, onTransfer }: CheckoutBarProps) {
+export function CheckoutBar({ total, itemCount, busy, offline, blockCash, onCash, onTransfer }: CheckoutBarProps) {
   // Lưu kèm tổng lúc chọn: giỏ đổi thì lựa chọn cũ tự hết hiệu lực, không cần effect để xóa.
   const [cash, setCash] = useState<{ amount: number; forTotal: number } | null>(null)
   const cashGiven = cash && cash.forTotal === total && cash.amount >= total ? cash.amount : undefined
@@ -69,18 +71,18 @@ export function CheckoutBar({ total, itemCount, busy, onCash, onTransfer }: Chec
       <div className="grid grid-cols-[1fr_auto] gap-2">
         <button
           type="button"
-          disabled={empty || busy}
+          disabled={empty || busy || blockCash}
           onClick={() => {
             onCash(cashGiven)
             setCash(null)
           }}
           className="h-14 rounded-xl bg-brand-600 text-lg font-semibold whitespace-nowrap text-white transition-transform active:scale-[0.98] active:bg-brand-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
         >
-          {busy ? 'Đang lưu…' : 'Xong · Tiền mặt'}
+          {busy ? 'Đang lưu…' : offline ? <span className="block text-base leading-tight whitespace-normal">Thu tiền mặt và lưu trên máy</span> : 'Xong · Tiền mặt'}
         </button>
         <button
           type="button"
-          disabled={empty || busy}
+          disabled={empty || busy || offline}
           onClick={onTransfer}
           className="flex h-14 items-center gap-2 rounded-xl border border-line bg-surface px-4 font-semibold whitespace-nowrap text-ink active:bg-brand-50 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
         >
