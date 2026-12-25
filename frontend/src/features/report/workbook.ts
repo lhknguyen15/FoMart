@@ -30,7 +30,7 @@ function table(sheet: string, headers: string[], lines: Value[][]): Tab {
   })) }
 }
 
-async function pages<T>(load: (page: number) => Promise<{
+export async function pages<T>(load: (page: number) => Promise<{
   items: T[]; totalPages: number; totalCount: number
 }>, key: (item: T) => string) {
   const first = await load(1)

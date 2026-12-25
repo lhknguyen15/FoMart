@@ -22,6 +22,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+          // The PDF price list needs live catalog data. Keep its fonts and renderer off the offline till.
+          globIgnores: ['**/priceList-*.js'],
         globPatterns: ['**/*.{js,css,html,png,svg,woff2,wasm}'],
         maximumFileSizeToCacheInBytes: 5000000,
         navigateFallback: '/index.html',
