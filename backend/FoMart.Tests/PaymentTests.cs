@@ -78,6 +78,31 @@ public sealed class PaymentTests(GrossProfitFixture db) : IClassFixture<GrossPro
         Assert.Empty((await db.SendAsync("/api/stock/ledger-check"))!.AsArray());
     }
 
+    [Fact] public async Task LargeProviderIdsAreLosslessForBrowserAssignment()
+    {
+        await Enable();
+        var body = Body("CK");
+        body["id"] = 9007199254740993L;
+        await Send(body);
+        Assert.Equal("9007199254740993", (await Find(body))["id"]!.GetValue<string>());
+    }
+
+    [Fact] public async Task OlderPartialPaymentRemainsVisibleAfterOneHundredSales()
+    {
+        var sale = await Sale();
+        await Send(Body(sale.Code, 65000));
+        for (var i = 1; i <= 100; i++)
+        {
+            var paid = await db.LineAsync(null, 80000, null, method: "transfer");
+            await db.SqlAsync($"""
+                INSERT sales.payment_transactions(id,fingerprint,amount,occurred_at,received_at,sale_id,status,source)
+                VALUES({i},0x00,80000,'2026-01-01','2026-01-01','{paid}','matched','sepay')
+                """);
+        }
+        var updates = (await db.SendAsync(Root + "/updates", token: db.StaffToken))!.AsArray();
+        Assert.Contains(updates, p => p!["saleId"]!.GetValue<Guid>() == sale.Id && p["status"]!.ToString() == "underpaid");
+    }
+
     [Fact] public async Task A02_A03_A04_A11_ValidateBeforeWriting()
     {
         await db.SendAsync(Root,status:403,token:db.StaffToken);
