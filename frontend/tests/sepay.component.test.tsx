@@ -10,7 +10,8 @@ function show(role: 'staff' | 'owner', route: string) {
   useAuthStore.setState({ session: { loginId: 'test', user: { id: 1, role, name: 'Test', phone: '0900000001' },
     accessToken: 'mock', refreshToken: 'mock', accessTokenExpiresAt: '2099-01-01T00:00:00Z' } })
   const read = vi.fn(async (url: string) => Response.json({ statusCode: 200, dataResponse:
-    url.includes('stores/settings') ? { name: 'Test', payment: null, sePayReady: false, version: '1', expiryWarnDays: 7, reorderCoverDays: 7, staffCanSeeCost: false }
+    url.includes('/auth/session') ? { serverNow: new Date().toISOString(), idleExpiresAt: new Date(Date.now() + 900000).toISOString(), idleLockMinutes: 15 }
+      : url.includes('stores/settings') ? { name: 'Test', payment: null, sePayReady: false, version: '1', expiryWarnDays: 7, reorderCoverDays: 7, staffCanSeeCost: false }
       : url.includes('payments') ? { items: [], total: 0 } : [] }))
   vi.stubGlobal('fetch', read)
   render(<QueryClientProvider client={new QueryClient()}><RouterProvider router={createMemoryRouter(router.routes, { initialEntries: [route] })} /></QueryClientProvider>)

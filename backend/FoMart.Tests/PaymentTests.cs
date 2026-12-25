@@ -178,6 +178,36 @@ public sealed class PaymentTests(GrossProfitFixture db) : IClassFixture<GrossPro
         await Check(s,scenario==8?"paid":"cancelled",scenario==6?3:scenario==7?8:0,scenario==6?12:7);
     }
 
+    [Fact] public async Task A10_RollbackAndRetry()
+    {
+        var s = await Sale();
+        var body = Body(s.Code);
+        await db.SqlAsync("CREATE TRIGGER sales.reject_sepay ON sales.payment_transactions AFTER INSERT AS THROW 51009,'Rollback test',1;");
+        try { await Send(body,503); }
+        finally { await db.SqlAsync("DROP TRIGGER sales.reject_sepay"); }
+        await Check(s,"pending_payment",3,12);
+        await Send(body);
+        await Send(body);
+        await Check(s,"paid",0,7);
+    }
+
+    [Fact] public async Task A09_ManualAndProviderRace()
+    {
+        var s = await Sale();
+        var body = Body(s.Code);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/sales/{s.Id}/confirm-payment");
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", db.StaffToken);
+        request.Content = new StringContent("{}", Encoding.UTF8, "application/json");
+        var manual = db.Client.SendAsync(request);
+        await Send(body);
+        using var result = await manual;
+        Assert.True((int)result.StatusCode is 200 or 409);
+        var paid = await db.SendAsync($"/api/sales/{s.Id}");
+        Assert.Equal(result.IsSuccessStatusCode ? "manual" : "sepay", paid!["paymentSource"]?.ToString());
+        Assert.Equal(result.IsSuccessStatusCode ? "review" : "matched", (await Find(body))["status"]!.ToString());
+        await Check(s,"paid",0,7);
+    }
+
     [Fact] public async Task A09_TwoTransfers()
     {
         var s=await Sale();
