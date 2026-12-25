@@ -10,4 +10,6 @@ public interface IWriteScope : IAsyncDisposable
 {
     // Xác nhận transaction.
     Task CommitAsync(CancellationToken cancellationToken = default);
+    Task MarkBeforeSaleAsync(CancellationToken ct);
+    Task UndoSaleAsync(CancellationToken ct);
 }

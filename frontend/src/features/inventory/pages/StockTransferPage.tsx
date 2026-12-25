@@ -114,6 +114,7 @@ function Editor({ places, userId }: { places: Place[], userId: number }) {
   const [rows, setRows] = useState<Row[]>([])
   const [note, setNote] = useState('')
   const [problem, setProblem] = useState('')
+  const [lookups, setLookups] = useState(0)
   const [review, setReview] = useState<TransferRequest | null>(null)
   const [page, setPage] = useState(1)
   const submit = useTransferSubmit(userId)
@@ -160,6 +161,7 @@ function Editor({ places, userId }: { places: Place[], userId: number }) {
   }
   async function select(id?: number, code?: string) {
     const at = epoch.current
+    setLookups(count => count + 1)
     try {
       const found = code ? await lookup(code) : null
       const product = await getProduct(found?.productId ?? id!)
@@ -170,6 +172,8 @@ function Editor({ places, userId }: { places: Place[], userId: number }) {
         factor: unit.factor, base: product.units.find(u => u.isBase)!.name, qty: '1' })
     } catch (e) {
       if (at === epoch.current) setProblem(e instanceof Error ? e.message : 'Không tìm thấy sản phẩm.')
+    } finally {
+      setLookups(count => count - 1)
     }
   }
 
@@ -202,11 +206,11 @@ function Editor({ places, userId }: { places: Place[], userId: number }) {
       <div className="grid grid-cols-1 items-end gap-2 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-[1fr_auto_1fr]">
         {['Từ','Đến'].map((text,i) => <label key={text} className={'grid min-w-0 gap-1 font-semibold ' + (i ? 'sm:col-start-3' : '')}>
           {text}
-          <select className={field} value={pair[i]} onChange={e => pickPlace(i, Number(e.target.value))}>
+          <select disabled={lookups > 0} className={field} value={pair[i]} onChange={e => pickPlace(i, Number(e.target.value))}>
             {places.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </label>)}
-        <button className={secondary + ' sm:col-start-2 sm:row-start-1'} onClick={() => pickPlace(0,to)} aria-label="Đảo chiều chuyển">
+        <button disabled={lookups > 0} className={secondary + ' sm:col-start-2 sm:row-start-1'} onClick={() => pickPlace(0,to)} aria-label="Đảo chiều chuyển">
           <ArrowsLeftRightIcon size={22} aria-hidden="true" /><span className="sm:hidden">Đảo chiều</span>
         </button>
       </div>
@@ -257,7 +261,8 @@ function Editor({ places, userId }: { places: Place[], userId: number }) {
           {rows.length > 0 && !valid && <p role="alert" className={error}>Kiểm tra vị trí và nhập số nguyên dương trong giới hạn tồn kho.</p>}
           <label className="grid gap-1">Ghi chú<input className={field} maxLength={500} value={note} onChange={e => setNote(e.target.value)} /></label>
           {valid && summary}
-          <button className={primary} disabled={!valid} onClick={prepare}>{submit.busy ? 'Đang chuyển…' : 'Kiểm tra phiếu'}</button>
+          {lookups > 0 && <p role="status">Đang tra cứu {lookups} lượt chọn hàng…</p>}
+          <button className={primary} disabled={!valid || lookups > 0} onClick={prepare}>{submit.busy ? 'Đang chuyển…' : 'Kiểm tra phiếu'}</button>
         </section>
       </div>
     </fieldset>

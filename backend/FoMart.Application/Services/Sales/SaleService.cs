@@ -34,6 +34,9 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
     // Kết quả trừ kho: lỗi (cần xác nhận lô hết hạn) hoặc danh sách cảnh báo.
     private sealed record DeductOutcome(HTTPResponseData<SaleResponse?>? Error, IReadOnlyList<string> Warnings);
 
+    public async Task<HTTPResponseData<IReadOnlyList<SaleSeller>?>> SellersAsync(CancellationToken ct) =>
+        HTTPResponse.Success(await unitOfWork.SaleRepository.SellersAsync(ct), "Danh sách người bán.");
+
     // Tìm hóa đơn có phân trang (lọc trạng thái, hình thức, người bán, mã, khoảng ngày).
     public async Task<HTTPResponseData<PagedResult<SaleListItemResponse>?>> SearchAsync(
         SaleSearchRequest request, CancellationToken cancellationToken)
@@ -59,25 +62,97 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
             : await BuildResponseAsync(sale, role, [], SalesResponseMessageDTO.GetSaleSuccess, 200, cancellationToken);
     }
 
-    // Lưu hóa đơn (UC-05 bước 5-6). Gửi lại cùng Id thì trả hóa đơn đã ghi, không tạo mới (NFR-05).
-    public async Task<HTTPResponseData<SaleResponse?>> CreateAsync(
-        CreateSaleRequest request, int userId, string? role, CancellationToken cancellationToken)
+    public async Task<HTTPResponseData<OfflineCatalog?>> CatalogAsync(CancellationToken ct)
+    {
+        var location = await unitOfWork.LocationRepository.GetDefaultSaleAsync(ct);
+        if (location is not { IsActive: true })
+            return HTTPResponse.Fail<OfflineCatalog>(409, SalesResponseMessageDTO.NoSaleLocation);
+        var snapshot = new OfflineCatalog(location.Id, DateTime.UtcNow,
+            await unitOfWork.SaleRepository.OfflineUnitsAsync(ct));
+        return HTTPResponse.Success(snapshot, "Đã tải danh mục bán hàng.");
+    }
+
+    public Task<HTTPResponseData<SaleResponse?>> CreateAsync(
+        CreateSaleRequest request, int userId, string? role, CancellationToken cancellationToken) =>
+        SaveSaleAsync(request, userId, role, false, cancellationToken);
+
+    public Task<HTTPResponseData<SaleResponse?>> CreateOfflineAsync(
+        CreateSaleRequest request, int userId, string? role, CancellationToken cancellationToken) =>
+        SaveSaleAsync(request, userId, role, true, cancellationToken);
+
+    public async Task<HTTPResponseData<SaleResponse?>> ApproveOfflineAsync(
+        ApproveOfflineRequest review, int ownerId, string? role, CancellationToken ct)
+    {
+        if (role != UserRole.Owner) return Fail(403, "Chỉ chủ tiệm được duyệt hóa đơn ngoại tuyến.");
+        if (review.Reason.Trim().Length < 5) return Fail(400, "Cần ghi rõ lý do duyệt.");
+        return await SaveSaleAsync(review.Sale, review.SellerId, role, true, ct, ownerId, review.Reason.Trim());
+    }
+
+    // SQL lưu datetime2(3). Dùng cùng độ chính xác khi tạo và khi so khớp yêu cầu gửi lại.
+    private static DateTime ToMilliseconds(DateTime utc) =>
+        utc.AddTicks(-(utc.Ticks % TimeSpan.TicksPerMillisecond));
+
+    private static bool Matches(Sale sale, CreateSaleRequest request, bool offline)
+    {
+        if (sale.IsOffline != offline || sale.PaymentMethod != request.PaymentMethod ||
+            sale.CashGiven != request.CashGiven || sale.SaleLines.Count != request.Lines.Count)
+            return false;
+        if (offline && (sale.LocationId != request.LocationId ||
+            sale.CreatedAt != ToMilliseconds(request.CreatedAt!.Value))) return false;
+        foreach (var line in sale.SaleLines)
+        {
+            var sent = request.Lines[line.LineNo - 1];
+            if (sent.UnitId != line.UnitId || sent.Qty != line.Qty) return false;
+            if (line.UnitId is null)
+            {
+                if (sent.Name?.Trim() != line.NameSnapshot || sent.UnitPrice != line.UnitPrice) return false;
+            }
+            else if ((sent.UnitPrice.HasValue && sent.UnitPrice != line.UnitPrice) ||
+                (offline && (sent.ExpectedPrice != line.UnitPrice ||
+                    sent.ExpectedFactor != line.BaseQty / line.Qty))) return false;
+        }
+        return true;
+    }
+
+    private async Task<HTTPResponseData<SaleResponse?>> SaveSaleAsync(
+        CreateSaleRequest request, int userId, string? role, bool offline, CancellationToken cancellationToken,
+        int? approver = null, string? reason = null)
     {
         if (request.Id.Version != 7) return Fail(400, SalesResponseMessageDTO.IdMustBeUuidV7);
         if (!PaymentMethod.All.Contains(request.PaymentMethod)) return Fail(400, SalesResponseMessageDTO.InvalidPaymentMethod);
+        if (offline && (request.PaymentMethod != PaymentMethod.Cash || request.LocationId is not > 0 ||
+            request.CreatedAt is not { Kind: DateTimeKind.Utc }))
+            return Fail(400, "Cần hóa đơn tiền mặt, vị trí bán và giờ thu tiền UTC.");
 
+        await using var write = await unitOfWork.BeginWriteAsync(cancellationToken);
+        await unitOfWork.SaleRepository.LockCreationAsync(request.Id, cancellationToken);
         var existing = await unitOfWork.SaleRepository.GetWithLinesAsync(request.Id, cancellationToken);
         if (existing is not null)
-            return existing.CreatedBy == userId
-                ? await BuildResponseAsync(existing, role, [], SalesResponseMessageDTO.AlreadyRecorded, 200, cancellationToken)
-                : Fail(409, SalesResponseMessageDTO.IdUsedByOtherUser);
+        {
+            if (existing.CreatedBy != userId) return Fail(409, SalesResponseMessageDTO.IdUsedByOtherUser);
+            if (!Matches(existing, request, offline))
+                return Fail(409, "Mã hóa đơn đã ghi với nội dung khác. Kiểm tra lại trước khi bán tiếp.");
+            return await BuildResponseAsync(existing, role, [], SalesResponseMessageDTO.AlreadyRecorded, 200, cancellationToken);
+        }
 
         var now = DateTime.UtcNow;
         var createdAt = request.CreatedAt?.ToUniversalTime() ?? now;
         if (createdAt > now + MaxClockSkew) return Fail(400, SalesResponseMessageDTO.CreatedAtInFuture);
+        if (offline) createdAt = ToMilliseconds(createdAt);
+
+        var needsApproval = false;
+        if (approver.HasValue)
+        {
+            var seller = await unitOfWork.UserRepository.GetByIdAsync(userId, cancellationToken);
+            if (seller is null || createdAt < seller.CreatedAt || createdAt < DateTime.UnixEpoch)
+                return Fail(409, "Người lập không hợp lệ tại thời điểm bán.");
+            needsApproval = !seller.IsActive;
+        }
 
         var location = await unitOfWork.LocationRepository.GetDefaultSaleAsync(cancellationToken);
-        if (location is null) return Fail(409, SalesResponseMessageDTO.NoSaleLocation);
+        if (location is not { IsActive: true }) return Fail(409, SalesResponseMessageDTO.NoSaleLocation);
+        if (offline && request.LocationId != location.Id)
+            return Fail(409, "Vị trí bán đã thay đổi. Cần đối chiếu hóa đơn.");
 
         var unitIds = request.Lines.Where(l => l.UnitId is not null).Select(l => l.UnitId!.Value).Distinct().ToList();
         var units = await unitOfWork.ProductRepository.GetUnitsWithProductAsync(unitIds, cancellationToken);
@@ -92,17 +167,43 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
             CashGiven = request.CashGiven,
             CreatedBy = userId,
             CreatedAt = createdAt,
-            PaidAt = isCash ? now : null,
-            IsOffline = false,
+            PaidAt = offline ? createdAt : isCash ? now : null,
+            IsOffline = offline,
         };
 
         foreach (var (lineRequest, index) in request.Lines.Select((l, i) => (l, i)))
         {
             var lineNo = (short)(index + 1);
-            var (line, error) = BuildLine(lineRequest, lineNo, units);
+            if (offline && lineRequest.UnitId is { } unitId)
+            {
+                if (!units.TryGetValue(unitId, out var unit) || !unit.IsActive ||
+                    unit.Product.Status == ProductStatus.Inactive)
+                    return Fail(409, $"Dòng {lineNo} không còn bán được. Cần đối chiếu hóa đơn.");
+                if (unit.Factor != lineRequest.ExpectedFactor)
+                    return Fail(409, $"Quy đổi dòng {lineNo} đã thay đổi. Cần đối chiếu hóa đơn.");
+                if (unit.SalePrice != lineRequest.ExpectedPrice)
+                {
+                    if (!approver.HasValue || lineRequest.ExpectedPrice is not long price ||
+                        !await unitOfWork.SaleRepository.WasCatalogPriceAsync(unitId, price, createdAt, cancellationToken))
+                        return Fail(409, $"Giá dòng {lineNo} đã thay đổi. Cần đối chiếu hóa đơn và lịch sử giá.");
+                    needsApproval = true;
+                }
+                if (unit.Product.TrackExpiry && !lineRequest.CheckedExpiry)
+                    return Fail(400, $"Dòng {lineNo} chưa được kiểm tra hạn sử dụng.");
+            }
+            // Kiểm tra hạn khi mất mạng không cho phép bán lô hết hạn lúc đồng bộ.
+            var input = offline ? lineRequest with { ConfirmExpired = false } : lineRequest;
+            var (line, error) = BuildLine(input, lineNo, units);
             if (error is not null) return error;
+            if (approver.HasValue && input.UnitId.HasValue && input.ExpectedPrice is long approvedPrice)
+            {
+                line!.UnitPrice = approvedPrice;
+                line.LineTotal = UnitConverter.LineTotal(approvedPrice, input.Qty);
+            }
             sale.SaleLines.Add(line!);
         }
+        if (approver.HasValue && !needsApproval)
+            return Fail(409, "Giá và tài khoản hợp lệ. Hãy đồng bộ bằng tài khoản người bán.");
         sale.Total = sale.SaleLines.Sum(l => l.LineTotal);
 
         if (request.CashGiven is { } cashGiven)
@@ -113,22 +214,36 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
 
         if (!isCash)
         {
+            await unitOfWork.PaymentRepository.LockStoreAsync(cancellationToken);
             await unitOfWork.SaleRepository.AddAsync(sale, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
+            await write.CommitAsync(cancellationToken);
             return await BuildResponseAsync(sale, role, [], SalesResponseMessageDTO.CreatePendingSuccess, 201, cancellationToken);
         }
 
-        await using var write = await unitOfWork.BeginWriteAsync(cancellationToken);
         await unitOfWork.SaleRepository.AddAsync(sale, cancellationToken);
         var outcome = await DeductStockAsync(sale, userId, confirmAllExpired: false, cancellationToken);
         if (outcome.Error is not null) return outcome.Error;
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        if (approver is int ownerId)
+            await unitOfWork.SaleRepository.RecordApprovalAsync(sale.Id, ownerId, reason!, cancellationToken);
         await write.CommitAsync(cancellationToken);
         return await BuildResponseAsync(sale, role, outcome.Warnings, SalesResponseMessageDTO.CreatePaidSuccess, 201, cancellationToken);
     }
 
     // Người bán bấm "Đã nhận" tiền chuyển khoản: hóa đơn chờ thanh toán chuyển sang đã thanh toán và trừ kho.
+    internal async Task<bool> TrySettleAsync(Sale sale, int actor, CancellationToken ct)
+    {
+        // A decision made while preparing a QR cannot authorize expired lots chosen later.
+        foreach (var line in sale.SaleLines) line.ExpiredConfirmed = false;
+        var result = await DeductStockAsync(sale, actor, false, ct);
+        if (result.Error != null) return false;
+        sale.Status = SaleStatus.Paid;
+        sale.PaidAt = DateTime.UtcNow;
+        return true;
+    }
+
     public async Task<HTTPResponseData<SaleResponse?>> ConfirmPaymentAsync(
         Guid saleId, ConfirmSalePaymentRequest request, int userId, string? role, CancellationToken cancellationToken)
     {
@@ -139,6 +254,17 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
 
         sale.Status = SaleStatus.Paid;
         sale.PaidAt = DateTime.UtcNow;
+        sale.PaymentSource = "manual";
+        foreach (var payment in await unitOfWork.PaymentRepository.LinkedAsync(sale.Id, cancellationToken))
+        {
+            if (payment.Status == "awaiting_check")
+            {
+                if (!request.ConfirmExpired) return Fail(409, "Đã nhận tiền, cần kiểm hàng hết hạn.");
+                payment.Status = "matched";
+                payment.Source = "manual";
+            }
+            else if (payment.Status == "underpaid") payment.Status = "review";
+        }
         var outcome = await DeductStockAsync(sale, userId, request.ConfirmExpired, cancellationToken);
         if (outcome.Error is not null) return outcome.Error;
 
@@ -158,7 +284,18 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
         if (sale.Status == SaleStatus.Cancelled) return Fail(409, SalesResponseMessageDTO.AlreadyCancelled);
 
         var wasPaid = sale.Status == SaleStatus.Paid;
+        if (request.ExpectedStatus != null && request.ExpectedStatus != sale.Status)
+            return Fail(409, "Trạng thái hóa đơn đã thay đổi. Kiểm tra lại hóa đơn trước khi hủy.");
         if (wasPaid && role != UserRole.Owner) return Fail(403, SalesResponseMessageDTO.OnlyOwnerCancelsPaid);
+
+        var payments = await unitOfWork.PaymentRepository.LinkedAsync(sale.Id, cancellationToken);
+        if (request.ExpectedStatus == SaleStatus.PendingPayment)
+        {
+            var payment = payments.FirstOrDefault(p => p.Status is "underpaid" or "awaiting_check");
+            var version = payment == null ? null : Convert.ToBase64String(payment.Version);
+            if (request.ExpectedPaymentVersion != version)
+                return Fail(409, "Khoản tiền nhận được đã thay đổi. Kiểm tra lại giao dịch trước khi bỏ hóa đơn.");
+        }
 
         if (wasPaid)
         {
@@ -181,6 +318,8 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
             }
         }
 
+        foreach (var payment in payments)
+            if (payment.Status is "matched" or "underpaid" or "awaiting_check") payment.Status = "refund_needed";
         sale.Status = SaleStatus.Cancelled;
         sale.CancelledBy = userId;
         sale.CancelledAt = DateTime.UtcNow;
@@ -389,7 +528,9 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
             sale.CreatedByNavigation.Name,
             sale.CreatedAt,
             sale.PaidAt,
+            sale.PaymentSource,
             sale.SyncedAt,
+            sale.IsOffline,
             sale.CancelledByNavigation?.Name,
             sale.CancelledAt,
             sale.CancelReason,

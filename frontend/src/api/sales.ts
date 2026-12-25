@@ -49,6 +49,7 @@ export interface SaleLineResponse {
 }
 
 export interface SaleResponse {
+  isOffline?: boolean
   id: string
   code: string
   status: SaleStatus
@@ -62,6 +63,7 @@ export interface SaleResponse {
   createdByName: string
   createdAt: string
   paidAt: string | null
+  paymentSource?: 'manual' | 'sepay' | 'assignment' | null
   syncedAt: string
   cancelledByName: string | null
   cancelledAt: string | null
@@ -88,6 +90,7 @@ export interface SaleListItemResponse {
 
 // from / to: ngày bán theo giờ Việt Nam, dạng "yyyy-mm-dd" (gồm cả ngày to).
 export interface SaleSearchParams {
+  createdBy?: number
   keyword?: string
   status?: SaleStatus
   paymentMethod?: PaymentMethod
@@ -110,14 +113,24 @@ export async function confirmSalePayment(id: string, confirmExpired = false): Pr
 }
 
 // POST /api/sales/{id}/cancel: bỏ hóa đơn chờ thanh toán (hoặc chủ tiệm hủy hóa đơn đã thanh toán).
-export async function cancelSale(id: string, reason: string): Promise<SaleResponse> {
-  const response = await request<SaleResponse>(`/api/sales/${id}/cancel`, { method: 'POST', body: { reason } })
+export type CancelSaleRequest = { id: string; reason: string } & (
+  | { expectedStatus: 'paid' }
+  | { expectedStatus: 'pending_payment'; expectedPaymentVersion?: string }
+)
+
+export async function cancelSale({ id, ...body }: CancelSaleRequest): Promise<SaleResponse> {
+  const response = await request<SaleResponse>(`/api/sales/${id}/cancel`, { method: 'POST', body })
   return response.dataResponse
 }
 
 // GET /api/sales: danh sách hóa đơn (ở màn hình bán hàng: các hóa đơn chờ chuyển khoản).
+export async function saleSellers(signal: AbortSignal) {
+  return (await request<{ id: number; name: string }[]>('/api/sales/sellers', { signal })).dataResponse
+}
+
 export async function searchSales(params: SaleSearchParams, signal?: AbortSignal): Promise<PagedResult<SaleListItemResponse>> {
   const query = new URLSearchParams()
+  if (params.createdBy) query.set('createdBy', String(params.createdBy))
   if (params.keyword) query.set('keyword', params.keyword)
   if (params.status) query.set('status', params.status)
   if (params.paymentMethod) query.set('paymentMethod', params.paymentMethod)

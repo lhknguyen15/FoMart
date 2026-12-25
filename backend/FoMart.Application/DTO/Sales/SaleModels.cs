@@ -2,6 +2,12 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FoMart.Application.DTO.Sales;
 
+public sealed record SaleSeller(int Id, string Name);
+
+public sealed record OfflineCatalog(int LocationId, DateTime GeneratedAt, IReadOnlyList<OfflineUnit> Items);
+public sealed record OfflineUnit(int ProductId, string ProductName, bool TrackExpiry,
+    int UnitId, string UnitName, int Factor, long SalePrice, string? Barcode, short? QuickButtonOrder);
+
 // GET /api/sales: lọc danh sách hóa đơn. From/To là ngày bán theo giờ Việt Nam.
 public sealed record SaleSearchRequest
 {
@@ -56,7 +62,9 @@ public sealed record SaleResponse(
     string CreatedByName,
     DateTime CreatedAt,
     DateTime? PaidAt,
+    string? PaymentSource,
     DateTime SyncedAt,
+    bool IsOffline,
     string? CancelledByName,
     DateTime? CancelledAt,
     string? CancelReason,
@@ -86,8 +94,15 @@ public sealed record SaleLineResponse(
 public sealed record SaleLotResponse(int LotId, string LotKind, string? LotNo, DateOnly? ExpiryDate, int Qty, decimal? UnitCost);
 
 // POST /api/sales: lưu hóa đơn. Id là UUID v7 do máy bán sinh; gửi lại cùng Id thì không tạo hóa đơn mới (NFR-05).
+public sealed record ApproveOfflineRequest(
+    [Range(1, int.MaxValue)] int SellerId,
+    [Required, StringLength(300, MinimumLength = 5)] string Reason,
+    [Required] CreateSaleRequest Sale);
+
 public sealed record CreateSaleRequest
 {
+    public int? LocationId { get; init; }
+
     [Required]
     public Guid Id { get; init; }
 
@@ -110,6 +125,10 @@ public sealed record CreateSaleRequest
 // Hàng chưa khai báo: bỏ UnitId, gửi Name và UnitPrice nhập tay (UC-05), không trừ kho.
 public sealed record SaleLineRequest
 {
+    public long? ExpectedPrice { get; init; }
+    public int? ExpectedFactor { get; init; }
+    public bool CheckedExpiry { get; init; }
+
     [Range(1, int.MaxValue)]
     public int? UnitId { get; init; }
 
@@ -136,6 +155,12 @@ public sealed record ConfirmSalePaymentRequest
 // POST /api/sales/{id}/cancel: bỏ hóa đơn chờ thanh toán, hoặc chủ tiệm hủy hóa đơn đã thanh toán (UC-06).
 public sealed record CancelSaleRequest
 {
+    // Các phiên bản quầy cũ chỉ gửi lý do.
+    [RegularExpression("^(pending_payment|paid)$")]
+    public string? ExpectedStatus { get; init; }
+    [StringLength(64)]
+    public string? ExpectedPaymentVersion { get; init; }
+
     [Required, StringLength(300, MinimumLength = 1)]
     public string Reason { get; init; } = "";
 }

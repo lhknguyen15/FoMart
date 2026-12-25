@@ -18,6 +18,7 @@ export const router = createBrowserRouter([
       </RequireAuth>
     ),
     children: [
+      { path: 'danh-muc', lazy: async () => ({ Component: (await import('../features/catalog/pages/CatalogPage')).CatalogPage }) },
       { path: 'chuyen-kho', lazy: async () => ({ Component: (await import('../features/inventory/pages/StockTransferPage')).StockTransferPage }) },
       { path: 'cai-dat/cua-hang', lazy: async () => ({ Component: (await import('../features/store/pages/StoreSettingsPage')).StoreSettingsPage }) },
       { path: 'cai-dat/nhan-vien', lazy: async () => ({ Component: (await import('../features/auth/pages/StaffPage')).StaffPage }) },
@@ -34,6 +35,7 @@ export const router = createBrowserRouter([
       { path: 'bao-cao/doanh-thu', lazy: async () => ({ Component: (await import('../features/report/pages/RevenuePage')).RevenuePage }) },
       { path: 'tong-quan', lazy: async () => ({ Component: (await import('../features/report/pages/OverviewPage')).OverviewPage }) },
       { index: true, element: <SalePage /> },
+      { path: 'doi-soat', lazy: async () => ({ Component: (await import('../features/sales/pages/PaymentPage')).PaymentPage }) },
       { path: 'hoa-don', lazy: async () => ({ Component: (await import('../features/sales/pages/SaleListPage')).SaleListPage }) },
       { path: 'hoa-don/:id', lazy: async () => ({ Component: (await import('../features/sales/pages/SaleDetailPage')).SaleDetailPage }) },
       { path: 'ton-kho', lazy: async () => ({ Component: (await import('../features/inventory/pages/StockListPage')).StockListPage }) },

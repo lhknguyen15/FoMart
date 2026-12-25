@@ -11,6 +11,7 @@ public sealed partial class UnitOfWork(FoMartDbContext dbContext, IChangePublish
 {
     // Repository được tạo lần đầu khi dùng tới và dùng chung DbContext của request,
     // nên không đăng ký từng repository trong Program.cs (khác FoMed).
+    public IPaymentRepository PaymentRepository { get; } = new PaymentRepository(dbContext);
     private IStoreRepository? _storeRepository;
     private IUserRepository? _userRepository;
     private IProductRepository? _productRepository;
@@ -70,7 +71,7 @@ public sealed partial class UnitOfWork(FoMartDbContext dbContext, IChangePublish
         foreach (var entry in dbContext.ChangeTracker.Entries())
         {
             stock |= entry.Entity is StockMove && entry.State == EntityState.Added;
-            sales |= entry.Entity is Sale && entry.State is EntityState.Added or EntityState.Modified;
+            sales |= entry.Entity is Sale or PaymentTransaction && entry.State is EntityState.Added or EntityState.Modified;
             if (stock && sales) break;
         }
         var count = await dbContext.SaveChangesAsync(cancellationToken);

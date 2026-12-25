@@ -106,6 +106,20 @@ Frontend chạy HTTPS (camera điện thoại chỉ hoạt động qua HTTPS) v�
 
 **Tài khoản mẫu:** chủ tiệm `0900000001` / `Test@123` (PIN `1234`), nhân viên `0900000002` / PIN `1234`. Mã vạch mẫu: lon Cola `8930000000017`, lốc `8930000000024`, thùng `8930000000031`.
 
+## Cài FoMart và xuất Excel
+
+Xem [hướng dẫn PWA, xuất danh mục, tám báo cáo và các mục chưa kiểm thử](docs/phase-6-acceptance.md).
+
+Chức năng [duyệt hóa đơn ngoại tuyến](docs/module-workflows.md#chủ-tiệm-duyệt-hóa-đơn-tiền-mặt-ngoại-tuyến) cần V010 trước khi sử dụng. Migration này bổ sung bảng lưu quyết định của chủ tiệm.
+
+## Nhận chuyển khoản qua SePay
+
+API này cần V009 kể cả khi tắt SePay. Migration bổ sung cột và bảng, giữ dữ liệu cũ. Không chạy lại seed trên cửa hàng có dữ liệu. Quy trình ở [database/README.md](database/README.md).
+
+Chủ tiệm vào **Cửa hàng → Nhận chuyển khoản** để bật hoặc tắt. Phiên bản đầu hỗ trợ Vietcombank (970436). Mặc định tắt, vẫn dùng VietQR và xác nhận tay. Để thử tích hợp cần URL HTTPS trực tiếp tới `POST /api/payments/sepay/webhook`, đồng hồ máy chủ đồng bộ và cùng khóa HMAC trong SePay và cấu hình máy chủ `SePay__WebhookSecret`. Không đưa khóa vào frontend hoặc Git. Không bật `SePay__TestLoopback` ngoài bộ kiểm thử. Không công khai máy chủ phát triển hoặc dùng tài khoản mẫu để nhận tiền thật.
+
+**Đối soát chuyển khoản** trong Cửa hàng dành cho chủ tiệm. So sánh mã giao dịch và số tiền với ngân hàng trước khi gán. Kiểm tra thủ công khi mất mạng, vừa tắt tích hợp, khách chuyển nhiều lần hoặc webhook đến sau khi đã xác nhận tay. FoMart không tự hoàn tiền. Xem [quyết định](docs/adr/0016-sepay.md) và [bằng chứng kiểm thử](docs/sepay-test-results.md).
+
 ## Cấu trúc repo
 
 ```

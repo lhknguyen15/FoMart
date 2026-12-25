@@ -9,6 +9,25 @@ namespace FoMart.Infrastructure.Repositories;
 public sealed class ProductRepository(FoMartDbContext dbContext)
     : RepositoryBase<Product>(dbContext), IProductRepository
 {
+    public async Task<IReadOnlyList<QuickButton>> QuickButtonsAsync(CancellationToken ct) =>
+        await DbContext.Products.Where(p => p.QuickButtonOrder != null)
+            .OrderBy(p => p.QuickButtonOrder)
+            .Select(p => new QuickButton(p.Id, p.Name, p.Status)).ToListAsync(ct);
+
+    public Task<List<Product>> LockButtonsAsync(int[] ids, CancellationToken ct) =>
+        DbContext.Products.FromSqlRaw("SELECT * FROM catalog.products WITH (UPDLOCK, HOLDLOCK)")
+            .Where(p => p.QuickButtonOrder != null || ids.Contains(p.Id))
+            .Include(p => p.ProductUnits.Where(u => u.IsBase))
+            .ToListAsync(ct);
+
+    public async Task<bool> ApprovePriceAsync(int id, int unitId, long price, CancellationToken ct) =>
+        await DbContext.Products
+            .Where(p => p.Id == id && p.Status == FoMart.Domain.Enums.ProductStatus.Incomplete &&
+                p.ProductUnits.Any(u => u.Id == unitId && u.IsBase && u.IsActive && u.SalePrice == price))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(p => p.Status, FoMart.Domain.Enums.ProductStatus.Active)
+                .SetProperty(p => p.UpdatedAt, DateTime.UtcNow), ct) == 1;
+
     // Tìm sản phẩm có phân trang; keyword khớp tên (collation bỏ dấu) hoặc đúng mã vạch.
     public async Task<PagedResult<ProductListItemResponse>> SearchAsync(
         ProductSearchRequest request, CancellationToken cancellationToken = default)
