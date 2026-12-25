@@ -60,6 +60,7 @@ public sealed record SaleResponse(
     string CreatedByName,
     DateTime CreatedAt,
     DateTime? PaidAt,
+    string? PaymentSource,
     DateTime SyncedAt,
     bool IsOffline,
     string? CancelledByName,

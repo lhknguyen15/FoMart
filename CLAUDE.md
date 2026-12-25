@@ -1,5 +1,7 @@
 # FoMart – Hệ thống quản lý bán hàng và tồn kho cho tiệm tạp hóa
 
+SePay · D1–D7 duyệt tại adc6e0b. Chủ đề Payment thuộc Sales, dùng Controllers/Sales, DTO/Sales, Services/Sales, Domain/Rules, Entities, Interfaces/Repositories, Infrastructure/Repositories và frontend/src/features/sales có sẵn. Kiểm thử tại backend/FoMart.Tests/PaymentTests.cs, frontend/tests/sepay.component.test.tsx và frontend/tests/sepay.e2e.spec.ts. Xem docs/adr/0016-sepay.md.
+
 Dự án cá nhân để đưa vào CV. Web app (PWA) giúp tiệm tạp hóa nhỏ (1–5 người, 300–1.000 mã hàng) quản lý tồn kho theo lô, bán hàng bằng quét mã vạch qua camera điện thoại, và nhập hàng dựa trên dữ liệu bán thực tế.
 
 ## Tài liệu (đọc trước khi code)

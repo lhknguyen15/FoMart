@@ -179,6 +179,7 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
 
         if (!isCash)
         {
+            await unitOfWork.PaymentRepository.LockStoreAsync(cancellationToken);
             await unitOfWork.SaleRepository.AddAsync(sale, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
             await write.CommitAsync(cancellationToken);
@@ -195,6 +196,17 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
     }
 
     // Người bán bấm "Đã nhận" tiền chuyển khoản: hóa đơn chờ thanh toán chuyển sang đã thanh toán và trừ kho.
+    internal async Task<bool> TrySettleAsync(Sale sale, int actor, CancellationToken ct)
+    {
+        // A decision made while preparing a QR cannot authorize expired lots chosen later.
+        foreach (var line in sale.SaleLines) line.ExpiredConfirmed = false;
+        var result = await DeductStockAsync(sale, actor, false, ct);
+        if (result.Error != null) return false;
+        sale.Status = SaleStatus.Paid;
+        sale.PaidAt = DateTime.UtcNow;
+        return true;
+    }
+
     public async Task<HTTPResponseData<SaleResponse?>> ConfirmPaymentAsync(
         Guid saleId, ConfirmSalePaymentRequest request, int userId, string? role, CancellationToken cancellationToken)
     {
@@ -205,6 +217,17 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
 
         sale.Status = SaleStatus.Paid;
         sale.PaidAt = DateTime.UtcNow;
+        sale.PaymentSource = "manual";
+        foreach (var payment in await unitOfWork.PaymentRepository.LinkedAsync(sale.Id, cancellationToken))
+        {
+            if (payment.Status == "awaiting_check")
+            {
+                if (!request.ConfirmExpired) return Fail(409, "Đã nhận tiền, cần kiểm hàng hết hạn.");
+                payment.Status = "matched";
+                payment.Source = "manual";
+            }
+            else if (payment.Status == "underpaid") payment.Status = "review";
+        }
         var outcome = await DeductStockAsync(sale, userId, request.ConfirmExpired, cancellationToken);
         if (outcome.Error is not null) return outcome.Error;
 
@@ -247,6 +270,8 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
             }
         }
 
+        foreach (var payment in await unitOfWork.PaymentRepository.LinkedAsync(sale.Id, cancellationToken))
+            if (payment.Status is "matched" or "underpaid" or "awaiting_check") payment.Status = "refund_needed";
         sale.Status = SaleStatus.Cancelled;
         sale.CancelledBy = userId;
         sale.CancelledAt = DateTime.UtcNow;
@@ -455,6 +480,7 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
             sale.CreatedByNavigation.Name,
             sale.CreatedAt,
             sale.PaidAt,
+            sale.PaymentSource,
             sale.SyncedAt,
             sale.IsOffline,
             sale.CancelledByNavigation?.Name,
