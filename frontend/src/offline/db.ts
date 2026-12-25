@@ -30,6 +30,7 @@ export interface Receipt {
   attempts: number
   next: number
   issue?: string
+  lease?: { token: string; until: number }
 }
 
 class Store extends Dexie {

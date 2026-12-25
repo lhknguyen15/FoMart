@@ -20,7 +20,7 @@ afterEach(async () => {
 it('U01 rejects a damaged catalog without replacing the last valid snapshot', async () => {
   const original = { generatedAt: new Date().toISOString(), locationId: 1, items: [] }
   await remember('A', original)
-  await expect(remember('A', { ...original, items: null! })).rejects.toThrow()
+  await expect(async () => remember('A', { ...original, items: null! })).rejects.toThrow()
   expect(await db.catalog.get('A')).toEqual(original)
 })
 
