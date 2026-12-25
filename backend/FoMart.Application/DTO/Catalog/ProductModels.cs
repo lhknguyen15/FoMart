@@ -2,6 +2,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FoMart.Application.DTO.Catalog;
 
+public sealed record QuickButton(int Id, string Name, string Status);
+public sealed record ButtonLayout(
+    [Required, MaxLength(short.MaxValue)] int[] Expected,
+    [Required, MaxLength(short.MaxValue)] int[] Ids);
+
 // GET /api/products: lọc danh sách sản phẩm (SC-06). Keyword tìm không dấu theo tên hoặc đúng mã vạch.
 public sealed record ProductSearchRequest
 {
@@ -139,6 +144,10 @@ public sealed record CreateProductUnitRequest
 
     public bool IsDefaultPurchase { get; init; }
 }
+
+public sealed record ApprovePriceRequest(
+    [Range(1, int.MaxValue)] int UnitId,
+    [Required, Range(0, 1_000_000_000)] long? SalePrice);
 
 // PUT /api/products/{id}: sửa thông tin chung. Status = inactive để ngừng bán.
 public sealed record UpdateProductRequest

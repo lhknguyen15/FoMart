@@ -6,6 +6,7 @@ import { useCreateProduct } from '../hooks/useProducts'
 import { quickProductSchema, type QuickProductValues } from '../schemas/quickProductSchema'
 
 interface QuickProductFormProps {
+  atTill?: boolean
   barcode: string
   defaultSupplierId?: number | null
   onCreated: (product: ProductResponse) => void
@@ -17,8 +18,8 @@ const inputClass =
 
 // Tạo nhanh sản phẩm khi quét ra mã chưa có (UC-01 nhánh tạo nhanh, UC-04 ngoại lệ): tên, đơn vị, giá bán.
 // Một đơn vị cơ sở hệ số 1 mang mã vừa quét; lốc / thùng khai báo sau ở danh mục. Chỉ chủ tiệm (API chặn ở server).
-export function QuickProductForm({ barcode, defaultSupplierId, onCreated, onCancel }: QuickProductFormProps) {
-  const create = useCreateProduct()
+export function QuickProductForm({ barcode, defaultSupplierId, onCreated, onCancel, atTill = false }: QuickProductFormProps) {
+  const create = useCreateProduct(atTill)
   const {
     register,
     handleSubmit,
@@ -94,9 +95,9 @@ export function QuickProductForm({ barcode, defaultSupplierId, onCreated, onCanc
       )}
       <div className="grid grid-cols-[1fr_auto] gap-2">
         <button type="submit" disabled={create.isPending} className="h-12 rounded-lg bg-brand-600 font-semibold text-white active:bg-brand-700 disabled:opacity-60">
-          {create.isPending ? 'Đang tạo…' : 'Tạo và nhập'}
+          {create.isPending ? 'Đang tạo…' : atTill ? 'Tạo và thêm vào giỏ' : 'Tạo và nhập'}
         </button>
-        <button type="button" onClick={onCancel} className="h-12 rounded-lg border border-line bg-surface px-4 font-semibold">
+        <button type="button" disabled={create.isPending} onClick={onCancel} className="h-12 rounded-lg border border-line bg-surface px-4 font-semibold">
           Thôi
         </button>
       </div>

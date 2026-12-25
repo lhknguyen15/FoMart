@@ -14,7 +14,7 @@ const roleText = { owner: 'Chủ tiệm', staff: 'Nhân viên' } as const
 // ≥ 1024px: menu bên trái dính toàn chiều cao + vùng nội dung dùng hết chiều rộng (khung quản lý).
 export function AppLayout() {
   const { pathname } = useLocation()
-  const livePage = pathname === '/' || /^\/(hoa-don|ton-kho|chuyen-kho|kiem-ke|han-dung|xuat-huy|nhap-hang)(\/|$)/.test(pathname)
+  const livePage = pathname === '/' || /^\/(doi-soat|hoa-don|ton-kho|chuyen-kho|kiem-ke|han-dung|xuat-huy|nhap-hang)(\/|$)/.test(pathname)
   const locations = useLocations()
   const store = useStoreSettings()
   const user = useAuthStore((state) => state.session?.user)

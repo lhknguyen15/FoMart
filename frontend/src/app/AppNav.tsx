@@ -28,6 +28,7 @@ const items: NavItem[] = [
   { to: '/nhap-hang', label: 'Nhập hàng', Icon: PackageIcon },
   { to: '/dat-hang/goi-y', label: 'Gợi ý đặt hàng', Icon: TruckIcon, ownerOnly: true, sidebarOnly: true },
   { to: '/ton-kho', label: 'Tồn kho', Icon: WarehouseIcon },
+  { to: '/danh-muc', label: 'Danh mục', Icon: PackageIcon, ownerOnly: true, sidebarOnly: true },
   { to: '/chuyen-kho', label: 'Chuyển kho', Icon: ArrowsLeftRightIcon, sidebarOnly: true },
   { to: '/han-dung', label: 'Hạn dùng', Icon: CalendarXIcon, sidebarOnly: true },
   { to: '/xuat-huy', label: 'Xuất hủy', Icon: TrashIcon, sidebarOnly: true },

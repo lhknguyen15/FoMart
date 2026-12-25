@@ -13,6 +13,34 @@ namespace FoMart.Application.Services.Catalog;
 public sealed class ProductService(IUnitOfWork unitOfWork)
 {
     private static readonly CultureInfo Vietnamese = CultureInfo.GetCultureInfo("vi-VN");
+
+    public async Task<HTTPResponseData<IReadOnlyList<QuickButton>?>> ButtonsAsync(CancellationToken ct) =>
+        HTTPResponse.Success(await unitOfWork.ProductRepository.QuickButtonsAsync(ct), "Danh sách nút bán nhanh.");
+
+    public async Task<HTTPResponseData<IReadOnlyList<QuickButton>?>> ArrangeAsync(ButtonLayout layout, CancellationToken ct)
+    {
+        if (layout.Ids.Any(id => id <= 0) || layout.Ids.Distinct().Count() != layout.Ids.Length)
+            return HTTPResponse.Fail<IReadOnlyList<QuickButton>>(400, "Chọn mỗi sản phẩm một lần.");
+
+        await using var write = await unitOfWork.BeginWriteAsync(ct);
+        var products = await unitOfWork.ProductRepository.LockButtonsAsync(layout.Ids, ct);
+        var current = products.Where(p => p.QuickButtonOrder.HasValue).OrderBy(p => p.QuickButtonOrder).ToList();
+        var byId = products.ToDictionary(p => p.Id);
+        if (!current.Select(p => p.Id).SequenceEqual(layout.Expected) ||
+            layout.Ids.Any(id => !byId.TryGetValue(id, out var p) || p.Status != ProductStatus.Active ||
+                !p.ProductUnits.Any(u => u.IsBase && u.IsActive)))
+            return HTTPResponse.Fail<IReadOnlyList<QuickButton>>(409, "Danh sách đã thay đổi hoặc có hàng không còn bán. Hãy tải lại.");
+
+        // Release occupied positions before swapping two buttons under the unique index.
+        foreach (var p in current) p.QuickButtonOrder = null;
+        await unitOfWork.SaveChangesAsync(ct);
+        for (var i = 0; i < layout.Ids.Length; i++)
+            byId[layout.Ids[i]].QuickButtonOrder = checked((short)(i + 1));
+        await unitOfWork.SaveChangesAsync(ct);
+        var result = await ButtonsAsync(ct);
+        await write.CommitAsync(ct);
+        return result;
+    }
     private static readonly CompositeFormat BarcodeAlreadyUsedFormat = CompositeFormat.Parse(CatalogResponseMessageDTO.BarcodeAlreadyUsed);
     private static readonly CompositeFormat PriceWarningFormat = CompositeFormat.Parse(CatalogResponseMessageDTO.PriceWarningNeedsConfirm);
 
@@ -48,9 +76,28 @@ public sealed class ProductService(IUnitOfWork unitOfWork)
             : HTTPResponse.Success(result, CatalogResponseMessageDTO.GetProductSuccess);
     }
 
+    public async Task<HTTPResponseData<ProductResponse?>> CreateQuickAsync(
+        CreateProductRequest request, int userId, CancellationToken ct)
+    {
+        if (request.Units is not [{ IsBase: true, Factor: 1 } unit] || string.IsNullOrWhiteSpace(unit.Barcode)
+            || unit.SalePrice > 1_000_000_000 || request.CategoryId != null || request.DefaultSupplierId != null
+            || request.QuickButtonOrder != null || request.MinStock != 0 || request.MinShelfStock != 0)
+            return HTTPResponse.Fail<ProductResponse>(400, "Chỉ tạo nhanh một đơn vị cơ sở có mã vạch.");
+        return await CreateAsync(request with { Units = [unit with { IsDefaultPurchase = true }] }, userId, ct, quick: true);
+    }
+
+    public async Task<HTTPResponseData<ProductResponse?>> ApprovePriceAsync(
+        int id, ApprovePriceRequest request, CancellationToken ct)
+    {
+        if (request.SalePrice is not long price ||
+            !await unitOfWork.ProductRepository.ApprovePriceAsync(id, request.UnitId, price, ct))
+            return HTTPResponse.Fail<ProductResponse>(409, "Sản phẩm hoặc giá đã thay đổi. Hãy tải lại trước khi duyệt.");
+        return await GetByIdAsync(id, ct);
+    }
+
     // Tạo sản phẩm kèm các đơn vị và ghi lịch sử giá (UC-01 bước 1-4).
     public async Task<HTTPResponseData<ProductResponse?>> CreateAsync(
-        CreateProductRequest request, int userId, CancellationToken cancellationToken)
+        CreateProductRequest request, int userId, CancellationToken cancellationToken, bool quick = false)
     {
         var specs = request.Units
             .Select(u => new UnitSpec(u.Name.Trim(), u.Factor, NormalizeBarcode(u.Barcode), u.SalePrice, u.IsBase))
@@ -83,7 +130,7 @@ public sealed class ProductService(IUnitOfWork unitOfWork)
             MinStock = request.MinStock,
             MinShelfStock = request.MinShelfStock,
             QuickButtonOrder = request.QuickButtonOrder,
-            Status = ProductStatus.Active,
+            Status = quick ? ProductStatus.Incomplete : ProductStatus.Active,
             CreatedBy = userId,
         };
         foreach (var (spec, unitRequest) in specs.Zip(request.Units))
