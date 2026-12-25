@@ -239,7 +239,16 @@ Chạm số giữa hai nút trừ và cộng để nhập từ 1 đến 9.999, k
 - **Hóa đơn** cho phép chọn người bán theo tên và mã tài khoản, kể cả người đã bị khóa từng lập hóa đơn. Danh sách người bán chỉ trả mã và tên. Có thể kết hợp với trạng thái, hình thức và ngày bán. Khi nhập mã hóa đơn, hệ thống tìm trên mọi ngày. Xóa mã để trở về ngày đã chọn.
 - Bộ lọc được lưu trong địa chỉ trang. Mở chi tiết rồi quay lại bằng liên kết về danh sách để giữ lựa chọn. Chọn **Xóa bộ lọc** để khôi phục mặc định.
 
+### Bỏ hóa đơn chờ và hủy hóa đơn đã thu tiền (UC-06)
+
+- **Bỏ** trong danh sách chờ chỉ áp dụng khi hóa đơn vẫn chờ chuyển khoản. Nếu có khoản tiền đã ghi nhận, kiểm tra giao dịch và xác nhận trước khi bỏ. Khoản cần hoàn được chuyển sang đối soát, hệ thống không tự trả tiền.
+- Nếu quầy khác vừa thu tiền hoặc giao dịch SePay đã thay đổi, máy chủ trả 409 và quầy tải lại dữ liệu. Đọc thông báo kèm mã hóa đơn trước khi thao tác tiếp.
+- Chỉ chủ tiệm được mở chi tiết hóa đơn đã thanh toán, chọn **Hủy hóa đơn**, nhập lý do và xác nhận hủy. Hàng được cộng lại vào đúng lô trên kệ. Phiếu chuyển tự động trước đó vẫn được giữ.
+- Quầy mới gửi `expectedStatus` và phiên bản giao dịch đã thấy (`expectedPaymentVersion`) khi bỏ hóa đơn chờ. API vẫn nhận yêu cầu chỉ có lý do từ phiên bản cũ. Cần cập nhật và tải lại tất cả các quầy để áp dụng kiểm tra trên mọi máy.
+
 ## 13.4. Chuyển kho (UC-07)
+
+Khi quét liên tiếp, đợi quầy tra cứu xong tất cả các mã rồi kiểm tra số lượng. Trong lúc chờ, quầy vẫn nhận mã mới và tạm khóa đổi vị trí, đảo chiều và **Kiểm tra phiếu**.
 
 **21/12/2026 · Đã duyệt D1–D7 tại f8f4db8.** Đã triển khai SC-11 và tự bù khi thanh toán theo BR-18 trên nhánh tính năng. Xem [kế hoạch](stock-transfers-test-plan.md), [ADR 0014](adr/0014-stock-transfers.md) và [kết quả còn chờ nghiệm thu](stock-transfers-test-results.md).
 
