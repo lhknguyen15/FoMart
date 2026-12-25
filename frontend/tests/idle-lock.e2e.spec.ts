@@ -113,15 +113,22 @@ test('Idle E05 staff disabled during warning cannot resume', async ({ page }) =>
   await page.locator('input[type=password]').fill(pin)
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
   await expect(page.getByRole('button', { name: /Đăng xuất/ })).toBeVisible()
+  await expect(page.locator('[data-sync="online"]')).toHaveCount(1)
+  // Advancing the clock also schedules the sales refresh. Finish it before
+  // revocation so the resume action itself must be rejected by the API.
+  const refresh = page.waitForRequest(r => r.url().includes('/api/sales?'))
   await page.clock.fastForward(875000)
   const resume = page.getByRole('button', { name: 'Tiếp tục làm việc' })
   await expect(resume).toBeVisible()
+  expect((await (await refresh).response())?.status()).toBe(200)
   const users = (await (await page.request.get('/api/users?includeInactive=true', { headers })).json()).dataResponse
   const staff = users.find((u: { phone:string }) => u.phone === phone)
   expect((await page.request.put('/api/users/' + staff.id, {
     headers, data: { name, version: staff.version, isActive: false },
   })).status()).toBe(200)
+  const denied = page.waitForResponse(r => r.url().endsWith('/api/auth/activity') && r.request().method() === 'POST')
   await resume.click()
+  expect((await denied).status()).toBe(401)
   await expect(page).toHaveURL(/dang-nhap/)
   expect((await page.request.post('/api/auth/login-pin', { data: { phone, pin } })).status()).toBe(401)
 })

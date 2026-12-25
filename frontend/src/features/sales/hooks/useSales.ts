@@ -38,7 +38,7 @@ export function usePendingSales() {
   return useQuery({
     queryKey: saleKeys.list(PENDING),
     queryFn: ({ signal }) => searchSales(PENDING, signal),
-    refetchInterval: 30_000,
+    // RealtimeStatus đối chiếu toàn bộ nhóm sales mỗi 30 giây.
   })
 }
 

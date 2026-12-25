@@ -1,4 +1,6 @@
 using System.Globalization;
+using FoMart.Api;
+using Microsoft.AspNetCore.Http.Connections;
 using System.Threading.RateLimiting;
 using FoMart.Api.Middleware;
 using FoMart.Application.DTO;
@@ -46,6 +48,10 @@ try
 
     // ---------- Unit of Work (repository do UoW tự tạo, không đăng ký riêng) ----------
     builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+    builder.Services.AddSignalR();
+    builder.Services.AddSingleton<ChangeFeed>();
+    builder.Services.AddSingleton<IChangePublisher>(sp => sp.GetRequiredService<ChangeFeed>());
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<ChangeFeed>());
 
     // ---------- Authentication (JWT) ----------
     // Jwt:SigningKey đặt bằng User Secrets / biến môi trường; thiếu hoặc ngắn hơn 32 ký tự thì API không khởi động.
@@ -195,6 +201,11 @@ try
     app.UseAuthentication();
     app.UseAuthorization();
     app.MapControllers();
+    app.MapHub<ChangeHub>("/api/hubs/changes", options =>
+    {
+        options.Transports = HttpTransportType.LongPolling;
+        options.CloseOnAuthenticationExpiration = true;
+    }).RequireAuthorization();
     app.MapHealthChecks("/health").AllowAnonymous();
 
     app.Run();

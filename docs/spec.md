@@ -582,7 +582,7 @@ Backend dùng ASP.NET Core trên .NET 10 (LTS) với SQL Server; frontend dùng 
 | Backend | EF Core (database-first, scaffold) | Phần lớn truy vấn; schema viết bằng SQL trong `database/migrations/`, không dùng EF Migrations (ADR-0001) |
 | Backend | SQL viết tay (qua EF Core) | Đoạn trừ kho, chọn lô FEFO, báo cáo nặng |
 | Backend | JWT có claim vai trò | Xác thực; kiểm tra quyền ở phía server (NFR-09) |
-| Backend | SignalR | Cập nhật tồn và hóa đơn chờ thanh toán theo thời gian thực giữa nhiều máy (giai đoạn 5) |
+| Backend | SignalR | Sau commit, gửi cờ thay đổi tồn và hóa đơn để máy khác đọc lại theo quyền. Đối chiếu mỗi 30 giây khi tab hiển thị. Xem [ADR 0015](adr/0015-realtime-sync.md) và [kiểm thử](realtime-sync-test-results.md). |
 | Cơ sở dữ liệu | SQL Server (Developer hoặc Express khi phát triển, chạy được bằng Docker) | Lưu trữ. Bản Express giới hạn 10 GB mỗi cơ sở dữ liệu, đủ cho một tiệm |
 | Frontend | Vite + React + TypeScript | Giao diện |
 | Frontend | `@zxing/browser` hoặc `html5-qrcode` | Quét mã bằng camera |

@@ -1,10 +1,11 @@
 import { ChartBarIcon, SignOutIcon, UsersIcon } from '@phosphor-icons/react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { useLogout } from '../features/auth/hooks/useAuth'
 import { useStoreSettings } from '../features/store/hooks/useStore'
 import { useAuthStore } from '../stores/useAuthStore'
 import { useLocations } from '../features/catalog/hooks/useLocations'
 import { AppNav } from './AppNav'
+import { RealtimeStatus } from './RealtimeStatus'
 
 const roleText = { owner: 'Chủ tiệm', staff: 'Nhân viên' } as const
 
@@ -12,6 +13,8 @@ const roleText = { owner: 'Chủ tiệm', staff: 'Nhân viên' } as const
 // < 1024px: thanh đầu trang xanh + hàng tab, một cột (khung tác vụ, điện thoại trước).
 // ≥ 1024px: menu bên trái dính toàn chiều cao + vùng nội dung dùng hết chiều rộng (khung quản lý).
 export function AppLayout() {
+  const { pathname } = useLocation()
+  const livePage = pathname === '/' || /^\/(hoa-don|ton-kho|chuyen-kho|kiem-ke|han-dung|xuat-huy|nhap-hang)(\/|$)/.test(pathname)
   const locations = useLocations()
   const store = useStoreSettings()
   const user = useAuthStore((state) => state.session?.user)
@@ -87,6 +90,7 @@ export function AppLayout() {
           <AppNav variant="tabs" />
         </header>
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:max-w-360 lg:px-8 lg:py-6">
+          <RealtimeStatus showWarning={livePage} />
           <Outlet />
         </main>
       </div>
