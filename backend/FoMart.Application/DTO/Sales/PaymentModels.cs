@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace FoMart.Application.DTO.Sales;
 
@@ -14,7 +15,8 @@ public sealed record AssignPaymentRequest(
     [Required, RegularExpression("HD[0-9]{8}")] string Code,
     [Required, StringLength(200)] string Reason, [Required] string Version);
 
-public sealed record PaymentView(long Id, string? Code, long Amount, long Difference, string Status,
+public sealed record PaymentView([property: JsonNumberHandling(JsonNumberHandling.WriteAsString)] long Id,
+    string? Code, long Amount, long Difference, string Status,
     DateTime OccurredAt, string Source, bool Conflict, byte[] Version);
 
 public sealed record PaymentUpdate(Guid? SaleId, string? Code, long Amount, long Difference, string Status,

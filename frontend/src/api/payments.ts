@@ -2,7 +2,7 @@ import { request } from './client'
 import type { PagedResult } from './types'
 
 export interface Payment {
-  id: number
+  id: string
   code: string | null
   amount: number
   difference: number
@@ -21,6 +21,6 @@ export async function getPayments(page: number, status: string, signal: AbortSig
 export async function getPaymentUpdates(signal: AbortSignal) {
   return (await request<PaymentUpdate[]>('/api/payments/updates', { signal })).dataResponse
 }
-export async function assignPayment(id: number, body: { code: string; version: string; reason: string }) {
+export async function assignPayment(id: string, body: { code: string; version: string; reason: string }) {
   return request<boolean>('/api/payments/' + id + '/assign', { method: 'POST', body })
 }

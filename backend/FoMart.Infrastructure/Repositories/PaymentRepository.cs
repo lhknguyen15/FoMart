@@ -37,9 +37,14 @@ public sealed class PaymentRepository(FoMartDbContext db) : IPaymentRepository
         return new(rows,page,20,count);
     }
 
-    public Task<List<PaymentUpdate>> UpdatesAsync(CancellationToken ct) =>
-        Payments.AsNoTracking().Where(p => p.SaleId != null &&
-            (p.Status == "matched" || p.Status == "underpaid" || p.Status == "awaiting_check"))
-            .OrderByDescending(p => p.Version).Take(100)
-            .Select(p => new PaymentUpdate(p.SaleId,p.Code,p.Amount,p.Difference,p.Status,p.Source,p.Version)).ToListAsync(ct);
+    public Task<List<PaymentUpdate>> UpdatesAsync(CancellationToken ct)
+    {
+        var recent = Payments.Where(p => p.Status == "matched")
+            .OrderByDescending(p => p.ReceivedAt).ThenByDescending(p => p.Id).Take(100).Select(p => p.Id);
+        return Payments.AsNoTracking()
+            .Where(p => p.Status == "underpaid" || p.Status == "awaiting_check" || recent.Contains(p.Id))
+            .OrderByDescending(p => p.Version)
+            .Select(p => new PaymentUpdate(p.SaleId, p.Code, p.Amount, p.Difference, p.Status, p.Source, p.Version))
+            .ToListAsync(ct);
+    }
 }

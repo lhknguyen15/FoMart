@@ -14,9 +14,9 @@ export function usePaymentNotice() {
   useEffect(() => {
     if (!isFetchedAfterMount || !Array.isArray(data)) return
     const before = previous.current
-    previous.current = new Set(data.map(row => row.version))
+    previous.current = new Set(data.filter(row => row.status === 'matched').map(row => row.saleId))
     if (!before) return
-    const next = data.find(row => row.status === 'matched' && !before.has(row.version))
+    const next = data.find(row => row.status === 'matched' && !before.has(row.saleId))
     if (!next) return
     const timer = setTimeout(() => {
       setNotice(next)
@@ -29,5 +29,5 @@ export function usePaymentNotice() {
     const timer = setTimeout(() => setNotice(undefined), 10000)
     return () => clearTimeout(timer)
   }, [notice])
-  return notice && data?.some(row => row.version === notice.version) ? notice : undefined
+  return notice && data?.some(row => row.saleId === notice.saleId) ? notice : undefined
 }
