@@ -10,7 +10,7 @@ Theo [ADR 0017](adr/0017-offline-sales.md), [kế hoạch](offline-sales-test-pl
 4. Khi có mạng, mở Bán hàng bằng đúng tài khoản để gửi các khoản còn chờ. Trường hợp chưa rõ kết quả do mất phản hồi sẽ tra theo ID. Không thu lại. Các mục bị từ chối cần được đối chiếu, không xóa dữ liệu trình duyệt.
 5. Máy chủ kiểm tra người lập, nội dung, giá, đơn vị, vị trí và kho. Ghi doanh thu tiền mặt ngoại tuyến theo thời điểm thu. Trừ kho theo tình trạng lúc gửi, áp dụng chuyển kho, cảnh báo tồn âm và kiểm hạn như UC-05.
 
-Chưa hỗ trợ mở ứng dụng từ đầu khi không có mạng hoặc phê duyệt ngoại lệ trên tài khoản khác. Chưa dùng để thu tiền thật.
+Có thể mở lại quầy `/` khi trình duyệt đã lưu ứng dụng và phiên còn hạn. Lần đầu đăng nhập cần có mạng. Chưa hỗ trợ phê duyệt ngoại lệ trên tài khoản khác. Chưa dùng để thu tiền thật. Xem [cách cài đặt, xuất Excel và phần chưa kiểm thử](phase-6-acceptance.md).
 
 ## Tự xác nhận chuyển khoản qua SePay
 
