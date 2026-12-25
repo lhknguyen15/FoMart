@@ -140,6 +140,10 @@ try
     builder.Services.AddScoped<TransferService>();
     builder.Services.AddScoped<StockService>();
     builder.Services.AddScoped<SaleService>();
+    builder.Services.AddScoped<PaymentService>();
+    builder.Services.AddSingleton(new FoMart.Application.DTO.Sales.SePayOptions(
+        builder.Configuration["SePay:WebhookSecret"],
+        builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("SePay:TestLoopback")));
 
     // ---------- CORS ----------
     // Origin được phép đọc từ Cors:AllowedOrigins. Không AllowAnyOrigin; JWT gửi qua header nên không cần AllowCredentials.
