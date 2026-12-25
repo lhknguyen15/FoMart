@@ -7,6 +7,10 @@ namespace FoMart.Application.Interfaces.Repositories;
 // Sản phẩm cùng bảng con: product_units, price_history.
 public interface IProductRepository : IRepositoryBase<Product>
 {
+    Task<bool> ApprovePriceAsync(int id, int unitId, long price, CancellationToken ct);
+    Task<IReadOnlyList<QuickButton>> QuickButtonsAsync(CancellationToken ct);
+    Task<List<Product>> LockButtonsAsync(int[] ids, CancellationToken ct);
+
     // Tìm sản phẩm có phân trang; keyword khớp tên (không dấu) hoặc đúng mã vạch của một đơn vị.
     Task<PagedResult<ProductListItemResponse>> SearchAsync(ProductSearchRequest request, CancellationToken cancellationToken = default);
 

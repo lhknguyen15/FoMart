@@ -6,6 +6,7 @@ namespace FoMart.Application.Interfaces.UnitOfWork;
 // Thêm chủ đề mới: thêm 1 property ở đây và 1 field + property trong Infrastructure/UnitOfWork/UnitOfWork.cs.
 public interface IUnitOfWork
 {
+    IPaymentRepository PaymentRepository { get; }
     IStoreRepository StoreRepository { get; }
 
     IUserRepository UserRepository { get; }

@@ -9,6 +9,48 @@ namespace FoMart.Infrastructure.Repositories;
 public sealed class SaleRepository(FoMartDbContext dbContext)
     : RepositoryBase<Sale>(dbContext), ISaleRepository
 {
+    public async Task<IReadOnlyList<SaleSeller>> SellersAsync(CancellationToken ct) =>
+        await DbContext.Users.AsNoTracking()
+            .Where(user => DbContext.Sales.Any(sale => sale.CreatedBy == user.Id))
+            .OrderBy(user => user.Name).ThenBy(user => user.Id)
+            .Select(user => new SaleSeller(user.Id, user.Name)).ToListAsync(ct);
+
+    // Khóa theo từng UUID, kể cả khi chưa có dòng để UPDLOCK. Tự nhả khi kết thúc transaction.
+    public async Task LockCreationAsync(Guid id, CancellationToken ct)
+    {
+        var resource = "sales.create." + id.ToString("D");
+        await DbContext.Database.ExecuteSqlInterpolatedAsync($"""
+            DECLARE @result int;
+            EXEC @result = sys.sp_getapplock @Resource={resource}, @LockMode='Exclusive',
+                @LockOwner='Transaction', @LockTimeout=10000;
+            IF @result < 0 THROW 51017, 'Could not acquire sale creation lock', 1;
+            """, ct);
+    }
+
+    public async Task<bool> WasCatalogPriceAsync(int unitId, long price, DateTime soldAt, CancellationToken ct)
+    {
+        // A valid snapshot can be up to 24 hours older than the sale.
+        var start = soldAt.AddDays(-1);
+        var changes = DbContext.PriceHistories.Where(h => h.UnitId == unitId && h.ChangedAt >= start);
+        if (await changes.AnyAsync(h => h.ChangedAt <= soldAt && h.NewPrice == price, ct)) return true;
+        return await changes.OrderBy(h => h.ChangedAt).ThenBy(h => h.Id)
+            .Select(h => h.OldPrice).FirstOrDefaultAsync(ct) == price;
+    }
+
+    public Task RecordApprovalAsync(Guid saleId, int ownerId, string reason, CancellationToken ct) =>
+        DbContext.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT sales.offline_approvals (sale_id, approved_by, reason)
+            VALUES ({saleId}, {ownerId}, {reason})
+            """, ct);
+
+    public Task<List<OfflineUnit>> OfflineUnitsAsync(CancellationToken ct) =>
+        DbContext.ProductUnits.AsNoTracking()
+            .Where(u => u.IsActive && u.Product.Status != FoMart.Domain.Enums.ProductStatus.Inactive)
+            .OrderBy(u => u.Id)
+            .Select(u => new OfflineUnit(u.ProductId, u.Product.Name, u.Product.TrackExpiry,
+                u.Id, u.Name, u.Factor, u.SalePrice, u.Barcode, u.IsBase ? u.Product.QuickButtonOrder : null))
+            .ToListAsync(ct);
+
     // Tìm hóa đơn, mới nhất trước (theo seq, khóa cụm tăng dần).
     public async Task<PagedResult<SaleListItemResponse>> SearchAsync(
         SaleSearchRequest request, DateTime? fromUtc, DateTime? toUtc, CancellationToken cancellationToken = default)
