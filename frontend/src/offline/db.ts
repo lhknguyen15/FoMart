@@ -26,6 +26,7 @@ export interface Receipt {
   savedAt: number
   total: number
   body: Snapshot
+  labels?: string[]
   verifyOnly: boolean
   attempts: number
   next: number
@@ -58,8 +59,8 @@ export function remember(account: string, raw: Catalog) {
   })
 }
 
-export function enqueue(account: string, body: Snapshot, total: number, verifyOnly = false) {
-  return db.receipts.add({ id: body.id, account, body, total, savedAt: Date.now(), verifyOnly, attempts: 0, next: 0 })
+export function enqueue(account: string, body: Snapshot, total: number, verifyOnly = false, labels?: string[]) {
+  return db.receipts.add({ id: body.id, account, body, labels, total, savedAt: Date.now(), verifyOnly, attempts: 0, next: 0 })
 }
 
 export function receipts(account: string) {

@@ -9,6 +9,8 @@ Theo [ADR 0017](adr/0017-offline-sales.md), [kế hoạch](offline-sales-test-pl
 3. Thu tiền mặt, kiểm tra tiền thối. Chỉ chuyển sang giỏ mới khi có thông báo đã lưu trên máy. Nếu ghi lỗi, giữ giỏ, kiểm tra tiền đã thu và bộ nhớ trước khi thao tác lại.
 4. Khi có mạng, mở Bán hàng bằng đúng tài khoản để gửi các khoản còn chờ. Trường hợp chưa rõ kết quả do mất phản hồi sẽ tra theo ID. Không thu lại. Các mục bị từ chối cần được đối chiếu, không xóa dữ liệu trình duyệt.
 5. Máy chủ kiểm tra người lập, nội dung, giá, đơn vị, vị trí và kho. Ghi doanh thu tiền mặt ngoại tuyến theo thời điểm thu. Trừ kho theo tình trạng lúc gửi, áp dụng chuyển kho, cảnh báo tồn âm và kiểm hạn như UC-05.
+6. Nếu hóa đơn còn trên máy, chọn **Xem chi tiết** để đối chiếu mã đầy đủ, phương thức, các dòng và tiền khách đưa (nếu có). Tên hàng lưu tại quầy từ lúc thu. Với bản cũ thiếu tên, tra theo mã đơn vị. Chênh lệch giá và quy đổi hiển thị theo danh mục còn hạn trên máy. Danh mục này có thể chậm hơn máy chủ.
+7. Khi đã xử lý nguyên nhân, chọn **Thử đồng bộ lại**. Hóa đơn ngoại tuyến giữ nguyên mã và giá lúc bán. Khoản chưa rõ kết quả từ lần bán trực tuyến chỉ được tra cứu. Nếu vẫn bị từ chối, giữ bản trên máy để chủ tiệm đối chiếu, không tạo hóa đơn thay thế.
 
 Có thể mở lại quầy `/` khi trình duyệt đã lưu ứng dụng và phiên còn hạn. Lần đầu đăng nhập cần có mạng. Chưa hỗ trợ phê duyệt ngoại lệ trên tài khoản khác. Chưa dùng để thu tiền thật. Xem [cách cài đặt, xuất Excel và phần chưa kiểm thử](phase-6-acceptance.md).
 

@@ -17,7 +17,13 @@ Cập nhật ngày 25/12/2026. Bản triển khai đang chờ nghiệm thu. Khô
 - Tải được tệp danh mục. Kiểm tra XML trong XLSX cho thấy mã vạch `00123456789` giữ số 0 đầu và tên `=1+1` là văn bản.
 - Kết quả trước đó của phần bán ngoại tuyến được lưu [riêng](offline-sales-test-results.md). Không chạy lại toàn bộ các module cũ tại máy trong đợt này.
 
+### Đối chiếu hóa đơn còn trên máy
+
+Ngày 25/12/2026, 13 kiểm thử Vitest trong receipt-review, offline-queue và offline-sales đạt. Hai trường hợp mới kiểm tra hiển thị chênh lệch giá, quy đổi, tiền thối, giữ nội dung gửi đi và đọc hóa đơn cũ thiếu tên. Nhãn hàng lưu riêng trong IndexedDB, không gửi thêm trường lên API.
+
 ## Chưa kiểm thử hoặc chưa nghiệm thu
+
+- [ ] Mở chi tiết trên điện thoại, thử hóa đơn dài, hai tab cùng đồng bộ, nâng cấp từ dữ liệu IndexedDB thật và đối chiếu lại khi thay đổi giá trên máy chủ.
 
 - [ ] Cài và mở độc lập trên Android, iPhone, máy quầy. Nâng phiên bản khi nhiều tab đang bán, kiểm tra bàn phím, trình đọc màn hình và máy quét thật.
 - [ ] Mở lại khi phiên hết hạn, đổi người dùng, thu hồi quyền, sai đồng hồ và danh mục ở mốc 24 giờ. Kiểm tra mất điện, đầy bộ nhớ và khôi phục đơn.
