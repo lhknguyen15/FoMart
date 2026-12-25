@@ -29,4 +29,8 @@ Ngày 25/12/2026, 13 kiểm thử Vitest trong receipt-review, offline-queue và
 - [ ] Mở lại khi phiên hết hạn, đổi người dùng, thu hồi quyền, sai đồng hồ và danh mục ở mốc 24 giờ. Kiểm tra mất điện, đầy bộ nhớ và khôi phục đơn.
 - [ ] Đối chiếu tám báo cáo trong Excel và LibreOffice với nguồn, gồm dữ liệu nhiều trang thay đổi trong lúc tải, thiếu giá vốn, số lớn và quyền nhân viên.
 - [ ] Đo thời gian tìm kiếm, bán hàng và đồng bộ với 1.000 sản phẩm và nhiều quầy. Chưa chạy thử tại tiệm, chưa kiểm chứng webhook SePay thật qua HTTPS hay khôi phục từ bản sao lưu.
-- [ ] Hoàn thiện quy trình xử lý đơn bị từ chối do đổi giá hoặc tài khoản bị khóa. Chưa hỗ trợ tài khoản khác phê duyệt ngoại lệ.
+- [ ] Thử duyệt ngoại lệ trên quầy thật sau đổi ca, hai tab gửi đồng thời, mất kết nối sau khi ghi và ranh giới 24 giờ của lịch sử giá. Kiểm tra quyền SQL bằng tài khoản ứng dụng và diễn tập nâng cấp từ bản V009 có dữ liệu.
+
+### Duyệt ngoại lệ ngày 25/12/2026
+
+Đã triển khai [quy trình duyệt](module-workflows.md#chủ-tiệm-duyệt-hóa-đơn-tiền-mặt-ngoại-tuyến). Cần V010 cho API duyệt. Trên SQL Server Testcontainers, 25 kiểm thử OfflineSaleTests đạt, gồm từ chối nhân viên duyệt, sai quy đổi, giá thiếu lịch sử, ghi đúng giá cũ, duyệt lại cùng mã và giữ người bán bị khóa. Kiểm thử giao diện dùng API giả và IndexedDB giả. Chưa áp dụng V010 trên database FoMart của máy phát triển.

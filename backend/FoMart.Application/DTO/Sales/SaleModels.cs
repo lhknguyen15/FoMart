@@ -92,6 +92,11 @@ public sealed record SaleLineResponse(
 public sealed record SaleLotResponse(int LotId, string LotKind, string? LotNo, DateOnly? ExpiryDate, int Qty, decimal? UnitCost);
 
 // POST /api/sales: lưu hóa đơn. Id là UUID v7 do máy bán sinh; gửi lại cùng Id thì không tạo hóa đơn mới (NFR-05).
+public sealed record ApproveOfflineRequest(
+    [Range(1, int.MaxValue)] int SellerId,
+    [Required, StringLength(300, MinimumLength = 5)] string Reason,
+    [Required] CreateSaleRequest Sale);
+
 public sealed record CreateSaleRequest
 {
     public int? LocationId { get; init; }

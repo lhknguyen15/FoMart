@@ -77,6 +77,14 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
         CreateSaleRequest request, int userId, string? role, CancellationToken cancellationToken) =>
         SaveSaleAsync(request, userId, role, true, cancellationToken);
 
+    public async Task<HTTPResponseData<SaleResponse?>> ApproveOfflineAsync(
+        ApproveOfflineRequest review, int ownerId, string? role, CancellationToken ct)
+    {
+        if (role != UserRole.Owner) return Fail(403, "Chỉ chủ tiệm được duyệt hóa đơn ngoại tuyến.");
+        if (review.Reason.Trim().Length < 5) return Fail(400, "Cần ghi rõ lý do duyệt.");
+        return await SaveSaleAsync(review.Sale, review.SellerId, role, true, ct, ownerId, review.Reason.Trim());
+    }
+
     // SQL lưu datetime2(3). Dùng cùng độ chính xác khi tạo và khi so khớp yêu cầu gửi lại.
     private static DateTime ToMilliseconds(DateTime utc) =>
         utc.AddTicks(-(utc.Ticks % TimeSpan.TicksPerMillisecond));
@@ -104,7 +112,8 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
     }
 
     private async Task<HTTPResponseData<SaleResponse?>> SaveSaleAsync(
-        CreateSaleRequest request, int userId, string? role, bool offline, CancellationToken cancellationToken)
+        CreateSaleRequest request, int userId, string? role, bool offline, CancellationToken cancellationToken,
+        int? approver = null, string? reason = null)
     {
         if (request.Id.Version != 7) return Fail(400, SalesResponseMessageDTO.IdMustBeUuidV7);
         if (!PaymentMethod.All.Contains(request.PaymentMethod)) return Fail(400, SalesResponseMessageDTO.InvalidPaymentMethod);
@@ -127,6 +136,15 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
         var createdAt = request.CreatedAt?.ToUniversalTime() ?? now;
         if (createdAt > now + MaxClockSkew) return Fail(400, SalesResponseMessageDTO.CreatedAtInFuture);
         if (offline) createdAt = ToMilliseconds(createdAt);
+
+        var needsApproval = false;
+        if (approver.HasValue)
+        {
+            var seller = await unitOfWork.UserRepository.GetByIdAsync(userId, cancellationToken);
+            if (seller is null || createdAt < seller.CreatedAt || createdAt < DateTime.UnixEpoch)
+                return Fail(409, "Người lập không hợp lệ tại thời điểm bán.");
+            needsApproval = !seller.IsActive;
+        }
 
         var location = await unitOfWork.LocationRepository.GetDefaultSaleAsync(cancellationToken);
         if (location is not { IsActive: true }) return Fail(409, SalesResponseMessageDTO.NoSaleLocation);
@@ -158,8 +176,15 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
                 if (!units.TryGetValue(unitId, out var unit) || !unit.IsActive ||
                     unit.Product.Status == ProductStatus.Inactive)
                     return Fail(409, $"Dòng {lineNo} không còn bán được. Cần đối chiếu hóa đơn.");
-                if (unit.SalePrice != lineRequest.ExpectedPrice || unit.Factor != lineRequest.ExpectedFactor)
-                    return Fail(409, $"Giá hoặc quy đổi dòng {lineNo} đã thay đổi. Cần đối chiếu hóa đơn.");
+                if (unit.Factor != lineRequest.ExpectedFactor)
+                    return Fail(409, $"Quy đổi dòng {lineNo} đã thay đổi. Cần đối chiếu hóa đơn.");
+                if (unit.SalePrice != lineRequest.ExpectedPrice)
+                {
+                    if (!approver.HasValue || lineRequest.ExpectedPrice is not long price ||
+                        !await unitOfWork.SaleRepository.WasCatalogPriceAsync(unitId, price, createdAt, cancellationToken))
+                        return Fail(409, $"Giá dòng {lineNo} đã thay đổi. Cần đối chiếu hóa đơn và lịch sử giá.");
+                    needsApproval = true;
+                }
                 if (unit.Product.TrackExpiry && !lineRequest.CheckedExpiry)
                     return Fail(400, $"Dòng {lineNo} chưa được kiểm tra hạn sử dụng.");
             }
@@ -167,8 +192,15 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
             var input = offline ? lineRequest with { ConfirmExpired = false } : lineRequest;
             var (line, error) = BuildLine(input, lineNo, units);
             if (error is not null) return error;
+            if (approver.HasValue && input.UnitId.HasValue && input.ExpectedPrice is long approvedPrice)
+            {
+                line!.UnitPrice = approvedPrice;
+                line.LineTotal = UnitConverter.LineTotal(approvedPrice, input.Qty);
+            }
             sale.SaleLines.Add(line!);
         }
+        if (approver.HasValue && !needsApproval)
+            return Fail(409, "Giá và tài khoản hợp lệ. Hãy đồng bộ bằng tài khoản người bán.");
         sale.Total = sale.SaleLines.Sum(l => l.LineTotal);
 
         if (request.CashGiven is { } cashGiven)
@@ -191,6 +223,8 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
         if (outcome.Error is not null) return outcome.Error;
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        if (approver is int ownerId)
+            await unitOfWork.SaleRepository.RecordApprovalAsync(sale.Id, ownerId, reason!, cancellationToken);
         await write.CommitAsync(cancellationToken);
         return await BuildResponseAsync(sale, role, outcome.Warnings, SalesResponseMessageDTO.CreatePaidSuccess, 201, cancellationToken);
     }

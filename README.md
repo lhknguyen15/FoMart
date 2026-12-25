@@ -110,6 +110,8 @@ Frontend chạy HTTPS (camera điện thoại chỉ hoạt động qua HTTPS) v�
 
 Xem [hướng dẫn PWA, xuất danh mục, tám báo cáo và các mục chưa kiểm thử](docs/phase-6-acceptance.md).
 
+Chức năng [duyệt hóa đơn ngoại tuyến](docs/module-workflows.md#chủ-tiệm-duyệt-hóa-đơn-tiền-mặt-ngoại-tuyến) cần V010 trước khi sử dụng. Migration này bổ sung bảng lưu quyết định của chủ tiệm.
+
 ## Nhận chuyển khoản qua SePay
 
 API này cần V009 kể cả khi tắt SePay. Migration bổ sung cột và bảng, giữ dữ liệu cũ. Không chạy lại seed trên cửa hàng có dữ liệu. Quy trình ở [database/README.md](database/README.md).

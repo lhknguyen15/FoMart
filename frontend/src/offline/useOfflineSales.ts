@@ -20,11 +20,15 @@ export function useOnline() {
   return useSyncExternalStore(subscribe, () => navigator.onLine)
 }
 
+export function receiptAccount(userId: number | undefined) {
+  return (import.meta.env.VITE_API_BASE_URL || location.origin) + '/' + userId
+}
+
 export function useOfflineSales() {
   const session = useAuthStore(s => s.session)
   const userId = session?.user.id
   const loginId = session?.loginId
-  const account = (import.meta.env.VITE_API_BASE_URL || location.origin) + '/' + userId
+  const account = receiptAccount(userId)
   const online = useOnline()
   const [state, setState] = useState<{ account: string; catalog?: Catalog; rows: Receipt[] }>()
   const [message, setMessage] = useState('')

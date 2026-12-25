@@ -13,6 +13,51 @@ public sealed class OfflineSaleTests(GrossProfitFixture db) : IClassFixture<Gros
     private const string Catalog = Sales + "/offline-catalog";
 
     private sealed record Product(int Id, int Unit);
+
+    [Fact]
+    public async Task OwnerApproval_RequiresHistoryAndRecordsOnlyOneDecision()
+    {
+        var p = await Milk();
+        var sale = Cash(p);
+        sale["createdAt"] = DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+        var path = Offline + "/approve";
+        var review = new { sellerId = db.OwnerId, reason = "Đã kiểm tra giá lúc thu", sale };
+        await db.SendAsync(path, HttpMethod.Post, review, 403, db.StaffToken);
+        await db.SendAsync(path, HttpMethod.Post, review, 409);
+        await db.SqlAsync($"UPDATE catalog.product_units SET sale_price=13000 WHERE id={p.Unit}");
+        await db.SendAsync(Offline, HttpMethod.Post, sale, 409);
+        sale["lines"]![0]!["expectedPrice"] = 9999;
+        await db.SendAsync(path, HttpMethod.Post, review, 409);
+        sale["lines"]![0]!["expectedPrice"] = 10000;
+        await db.SqlAsync($"INSERT catalog.price_history(unit_id,old_price,new_price,changed_by) VALUES({p.Unit},10000,13000,{db.OwnerId})");
+        sale["lines"]![0]!["expectedFactor"] = 2;
+        await db.SendAsync(path, HttpMethod.Post, review, 409);
+        sale["lines"]![0]!["expectedFactor"] = 1;
+        var saved = await db.SendAsync(path, HttpMethod.Post, review, 201);
+        Assert.Equal(80000, saved!["total"]!.GetValue<int>());
+        await db.SendAsync(path, HttpMethod.Post, review, 200);
+        await db.SqlAsync($"IF NOT EXISTS (SELECT 1 FROM sales.offline_approvals WHERE sale_id='{sale["id"]!.GetValue<Guid>()}' AND approved_by={db.OwnerId}) THROW 51001, 'Missing approval', 1;");
+        await Stock(p, 0, 7);
+    }
+    [Fact]
+    public async Task OwnerApproval_LockedSellerRemainsAuthor()
+    {
+        var p = await Milk();
+        var sale = Cash(p);
+        sale["createdAt"] = DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+        var people = await db.SendAsync("/api/users?includeInactive=true");
+        var sellerId = people!.AsArray().Single(u => u!["phone"]!.ToString() == "0900000002")!["id"]!.GetValue<int>();
+        await db.SqlAsync($"UPDATE auth.users SET is_active=0 WHERE id={sellerId}");
+        try
+        {
+            var review = new { sellerId, reason = "Đối chiếu tiền cuối ca", sale };
+            var result = await db.SendAsync(Offline + "/approve", HttpMethod.Post, review, 201);
+            Assert.Equal(sellerId, result!["createdBy"]!.GetValue<int>());
+            await Stock(p, 0, 7);
+        }
+        finally { await db.SqlAsync($"UPDATE auth.users SET is_active=1 WHERE id={sellerId}"); }
+    }
+
     private async Task<Product> Milk(bool expired = false)
     {
         var product = await db.SendAsync("/api/products", HttpMethod.Post, new
