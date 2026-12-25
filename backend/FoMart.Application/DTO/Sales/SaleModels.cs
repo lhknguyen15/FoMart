@@ -2,6 +2,10 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FoMart.Application.DTO.Sales;
 
+public sealed record OfflineCatalog(int LocationId, DateTime GeneratedAt, IReadOnlyList<OfflineUnit> Items);
+public sealed record OfflineUnit(int ProductId, string ProductName, bool TrackExpiry,
+    int UnitId, string UnitName, int Factor, long SalePrice, string? Barcode);
+
 // GET /api/sales: lọc danh sách hóa đơn. From/To là ngày bán theo giờ Việt Nam.
 public sealed record SaleSearchRequest
 {
@@ -56,7 +60,9 @@ public sealed record SaleResponse(
     string CreatedByName,
     DateTime CreatedAt,
     DateTime? PaidAt,
+    string? PaymentSource,
     DateTime SyncedAt,
+    bool IsOffline,
     string? CancelledByName,
     DateTime? CancelledAt,
     string? CancelReason,
@@ -88,6 +94,8 @@ public sealed record SaleLotResponse(int LotId, string LotKind, string? LotNo, D
 // POST /api/sales: lưu hóa đơn. Id là UUID v7 do máy bán sinh; gửi lại cùng Id thì không tạo hóa đơn mới (NFR-05).
 public sealed record CreateSaleRequest
 {
+    public int? LocationId { get; init; }
+
     [Required]
     public Guid Id { get; init; }
 
@@ -110,6 +118,10 @@ public sealed record CreateSaleRequest
 // Hàng chưa khai báo: bỏ UnitId, gửi Name và UnitPrice nhập tay (UC-05), không trừ kho.
 public sealed record SaleLineRequest
 {
+    public long? ExpectedPrice { get; init; }
+    public int? ExpectedFactor { get; init; }
+    public bool CheckedExpiry { get; init; }
+
     [Range(1, int.MaxValue)]
     public int? UnitId { get; init; }
 

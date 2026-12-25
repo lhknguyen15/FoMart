@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { BankIcon, CalendarDotsIcon, StorefrontIcon, UsersIcon } from '@phosphor-icons/react'
@@ -78,6 +79,9 @@ function Editor({ current, save, reload, saved, clearNotice }: EditorProps) {
     resolver: zodResolver(storeSettingsSchema), defaultValues: fieldsOf(current),
   })
   const enabled = useWatch({ control, name: 'enabled' })
+  const bin = useWatch({ control, name: 'bankBin' })
+  const auto = useWatch({ control, name: 'sePayEnabled' })
+  const ready = current.sePayReady && enabled && bin === '970436'
   const invalidOriginal = !storeSettingsSchema.safeParse(fieldsOf(current)).success
 
   async function persist(next: StoreSettings) {
@@ -89,7 +93,8 @@ function Editor({ current, save, reload, saved, clearNotice }: EditorProps) {
       await save(next)
     } catch (error) {
       const status = error instanceof ApiError ? error.status : 0
-      if (status === 409) setFailure('Cấu hình đã thay đổi trên máy khác. Tải lại để xem bản mới nhất.')
+      if (error instanceof ApiError && error.message.includes('Tắt SePay')) setFailure(error.message)
+      else if (status === 409) setFailure('Cấu hình đã thay đổi trên máy khác. Tải lại để xem bản mới nhất.')
       else if (status === 400) setFailure('Dữ liệu chưa hợp lệ. Kiểm tra lại các trường trước khi lưu.')
       else setFailure('Chưa xác nhận được kết quả. Tải lại để kiểm tra trước khi thử lại.')
       setBlocked(status !== 400)
@@ -101,6 +106,7 @@ function Editor({ current, save, reload, saved, clearNotice }: EditorProps) {
   }
   function review(values: StoreFields) {
     const next = toSettings(values, current.version)
+    if (current.sePayEnabled !== undefined) next.sePayEnabled = !!values.sePayEnabled
     if (bankChanged(current, next) || (next.staffCanSeeCost && !current.staffCanSeeCost)) setPending(next)
     else void persist(next)
   }
@@ -130,6 +136,13 @@ function Editor({ current, save, reload, saved, clearNotice }: EditorProps) {
           </label>
           {enabled ? <>{field('bankBin', true)}{field('accountNo', true)}{field('accountName')}</>
             : <p className={note}>Khi tắt, khách sẽ không thấy mã QR thanh toán.</p>}
+          <label className="flex min-h-12 items-center gap-3 font-semibold">
+            <input type="checkbox" className="size-5 accent-brand-600" {...register('sePayEnabled')} disabled={!ready && !auto} />
+            Tự xác nhận chuyển khoản qua SePay
+          </label>
+          {!ready && <p className={note}>{!current.sePayReady ? 'Cần cấu hình khóa SePay trên máy chủ.' : 'Cần bật VietQR và chọn Vietcombank (970436).'}</p>}
+          {!auto && <p className={note}>Khi tắt, hãy kiểm tra tiền về và xác nhận thủ công.</p>}
+          <Link className="flex min-h-12 items-center font-bold text-brand-700 underline" to="/doi-soat">Đối soát chuyển khoản</Link>
         </section>
         <section className={panel}>
           <h2 className={title}><CalendarDotsIcon aria-hidden="true" />Hạn dùng và đặt hàng</h2>

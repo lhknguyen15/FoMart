@@ -16,6 +16,8 @@ export interface StorePaymentResponse {
 }
 
 export interface StoreSettings {
+  sePayReady?: boolean
+  sePayEnabled?: boolean
   idleLockMinutes?: number
   name: string
   address: string | null
