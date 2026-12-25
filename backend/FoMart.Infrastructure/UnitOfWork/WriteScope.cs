@@ -5,10 +5,19 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace FoMart.Infrastructure.UnitOfWork;
 
-public sealed class WriteScope(IDbContextTransaction transaction, Action<bool, bool> notify) : IWriteScope
+public sealed class WriteScope(IDbContextTransaction transaction, Action<bool, bool> notify, FoMartDbContext db) : IWriteScope
 {
     private bool stockChanged;
     private bool salesChanged;
+
+    public Task MarkBeforeSaleAsync(CancellationToken ct) => transaction.CreateSavepointAsync("BeforeSale", ct);
+
+    public async Task UndoSaleAsync(CancellationToken ct)
+    {
+        await transaction.RollbackToSavepointAsync("BeforeSale", ct);
+        db.ChangeTracker.Clear();
+        stockChanged = salesChanged = false;
+    }
 
     internal void Record(bool stock, bool sales)
     {
@@ -32,6 +41,6 @@ public sealed class WriteScope(IDbContextTransaction transaction, Action<bool, b
     internal static async Task<WriteScope> BeginAsync(FoMartDbContext dbContext, Action<bool, bool> notify, CancellationToken cancellationToken)
     {
         var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
-        return new WriteScope(transaction, notify);
+        return new WriteScope(transaction, notify, dbContext);
     }
 }

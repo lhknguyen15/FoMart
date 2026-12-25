@@ -1,10 +1,36 @@
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { approveProductPrice, type ProductResponse } from '../../../api/catalog'
+import { useAuthStore } from '../../../stores/useAuthStore'
 import type { DocType, StockLotResponse, StockMoveResponse } from '../../../api/inventory'
 import { ApiError } from '../../../api/types'
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable'
 import { formatDate, formatDateTime, formatMoney } from '../../../lib/format'
-import { useProduct } from '../../catalog/hooks/useProducts'
+import { productKeys, useProduct } from '../../catalog/hooks/useProducts'
 import { useProductStock, useStockMoves } from '../hooks/useStock'
+
+function PriceReview({ product }: { product: ProductResponse }) {
+  const owner = useAuthStore(state => state.session?.user.role === 'owner')
+  const client = useQueryClient()
+  const approve = useMutation({
+    mutationFn: (unit: ProductResponse['units'][number]) => approveProductPrice(product.id, unit.id, unit.salePrice),
+    onSuccess: updated => {
+      client.setQueryData(productKeys.detail(updated.id), updated)
+      void client.invalidateQueries({ queryKey: productKeys.all })
+    },
+  })
+  const base = product.units.find(unit => unit.isBase && unit.isActive)
+  if (approve.isSuccess && product.status === 'active') return <p role="status">Đã duyệt giá bán.</p>
+  if (product.status !== 'incomplete' || !base) return null
+  return <div className="grid gap-2 rounded-xl border border-warn p-3">
+    <p>Chờ duyệt giá · {base.barcode} · {base.name}</p>
+    {owner && <button type="button" className="min-h-12 rounded-xl bg-brand-600 px-3 font-semibold text-white disabled:opacity-60"
+      disabled={approve.isPending} onClick={() => approve.mutate(base)}>
+      Duyệt giá {formatMoney(base.salePrice)} / {base.name}
+    </button>}
+    {approve.isError && <p role="alert">{approve.error.message}</p>}
+  </div>
+}
 
 const docText: Record<DocType, string> = {
   receipt: 'Nhập hàng',
@@ -18,11 +44,12 @@ const docText: Record<DocType, string> = {
 }
 
 const badge = 'rounded px-1.5 text-xs font-semibold whitespace-nowrap'
-const backLink = (
-  <Link to="/ton-kho" className="flex min-h-11 items-center self-start font-semibold text-brand-700 underline-offset-4 hover:underline">
+function BackLink() {
+  const { search } = useLocation()
+  return <Link to={'/ton-kho' + search} className="flex min-h-11 items-center self-start font-semibold text-brand-700 underline-offset-4 hover:underline">
     Về danh sách tồn kho
   </Link>
-)
+}
 
 // Lô cho người dùng: số lô in trên thùng + hạn dùng; lô tạm (bán khi kệ chưa có lô, BR-01) ghi rõ.
 const lotName = (lot: { lotNo: string | null; expiryDate: string | null }, provisional = false) =>
@@ -55,7 +82,7 @@ export function StockDetailPage() {
     return (
       <div className="flex flex-col gap-2">
         <p className="font-semibold">Không tìm thấy sản phẩm này.</p>
-        {backLink}
+        <BackLink />
       </div>
     )
   }
@@ -96,6 +123,7 @@ export function StockDetailPage() {
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
         <section className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3">
           <h1 className="text-xl font-bold">{data.name}</h1>
+          <PriceReview key={data.id} product={data} />
           <p className="text-sm text-ink-muted">{data.categoryName ?? 'Chưa có nhóm hàng'}</p>
           <p className={`text-3xl font-bold tabular-nums ${total < 0 ? 'text-bad' : ''}`}>
             {total} {baseUnit}
@@ -221,7 +249,7 @@ export function StockDetailPage() {
             </button>
           )}
         </section>
-        {backLink}
+        <BackLink />
       </div>
     </div>
   )
