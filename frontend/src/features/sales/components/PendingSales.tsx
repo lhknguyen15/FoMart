@@ -1,5 +1,6 @@
 import { QrCodeIcon } from '@phosphor-icons/react'
 import { lazy, Suspense, useState } from 'react'
+import { useOnline } from '../../../offline/useOfflineSales'
 import { ApiError } from '../../../api/types'
 import { usePayments } from '../hooks/usePayments'
 import { formatDateTime, formatMoney } from '../../../lib/format'
@@ -15,6 +16,7 @@ interface PendingSalesProps {
 
 // Hóa đơn chờ chuyển khoản (UC-05): giỏ đã được giữ lại để bán tiếp khách khác; khách chuyển xong thì bấm "Đã nhận".
 export function PendingSales({ focusId, onlyId }: PendingSalesProps) {
+  const online = useOnline()
   const pending = usePendingSales()
   const payments = usePayments()
   const confirm = useConfirmSalePayment()
@@ -66,6 +68,7 @@ export function PendingSales({ focusId, onlyId }: PendingSalesProps) {
             {payment?.status === 'underpaid' && <p className="font-semibold text-warn">
               Đã nhận {formatMoney(payment.amount)} · Thiếu {formatMoney(payment.difference)}. Kiểm tra ngân hàng trước khi xác nhận.
             </p>}
+            {!online ? <p className="text-sm text-warn">Mất mạng · Kết nối lại để kiểm tra chuyển khoản.</p> : <>
             {!payment && isQrOpen(sale.id) && (
               <Suspense fallback={<p className="text-sm text-ink-muted">Đang tạo mã QR…</p>}>
                 <VietQrPanel code={sale.code} total={sale.total} />
@@ -110,6 +113,7 @@ export function PendingSales({ focusId, onlyId }: PendingSalesProps) {
                 Bỏ
               </button>
             </div>
+            </>}
           </li>
           )
         })}
