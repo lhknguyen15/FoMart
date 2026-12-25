@@ -26,7 +26,7 @@ export function CancelSaleForm({ saleId }: { saleId: string }) {
 
   const submit = ({ reason }: CancelSaleValues) =>
     cancel.mutate(
-      { id: saleId, reason },
+      { id: saleId, reason, expectedStatus: 'paid' },
       { onError: (caught) => setError('root', { message: caught instanceof ApiError ? caught.message : 'Không hủy được hóa đơn.' }) },
     )
 
@@ -54,7 +54,7 @@ export function CancelSaleForm({ saleId }: { saleId: string }) {
         <button type="submit" disabled={cancel.isPending} className="h-12 rounded-lg bg-bad font-semibold text-white disabled:opacity-60">
           {cancel.isPending ? 'Đang hủy…' : 'Xác nhận hủy hóa đơn'}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="h-12 rounded-lg border border-line bg-surface px-4 font-semibold">
+        <button type="button" disabled={cancel.isPending} onClick={() => setOpen(false)} className="h-12 rounded-lg border border-line bg-surface px-4 font-semibold">
           Thôi
         </button>
       </div>

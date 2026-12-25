@@ -113,8 +113,13 @@ export async function confirmSalePayment(id: string, confirmExpired = false): Pr
 }
 
 // POST /api/sales/{id}/cancel: bỏ hóa đơn chờ thanh toán (hoặc chủ tiệm hủy hóa đơn đã thanh toán).
-export async function cancelSale(id: string, reason: string): Promise<SaleResponse> {
-  const response = await request<SaleResponse>(`/api/sales/${id}/cancel`, { method: 'POST', body: { reason } })
+export type CancelSaleRequest = { id: string; reason: string } & (
+  | { expectedStatus: 'paid' }
+  | { expectedStatus: 'pending_payment'; expectedPaymentVersion?: string }
+)
+
+export async function cancelSale({ id, ...body }: CancelSaleRequest): Promise<SaleResponse> {
+  const response = await request<SaleResponse>(`/api/sales/${id}/cancel`, { method: 'POST', body })
   return response.dataResponse
 }
 

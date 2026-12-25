@@ -29,7 +29,12 @@ export function PendingSales({ focusId, onlyId }: PendingSalesProps) {
   const isQrOpen = (id: string) => qrToggled[id] ?? id === focusId
 
   const items = (pending.data?.items ?? []).filter((sale) => !onlyId || sale.id === onlyId)
-  if (items.length === 0) return null
+  const busy = cancel.isPending || confirm.isPending
+  const alert = error && <div role="alert" className="flex items-center justify-between gap-2 font-semibold text-bad">
+    <span>{error}</span>
+    <button type="button" className="min-h-11 shrink-0 underline" onClick={() => setError(null)}>Đã hiểu</button>
+  </div>
+  if (items.length === 0) return alert
 
   const received = (id: string, confirmExpired = false) => {
     setError(null)
@@ -50,7 +55,7 @@ export function PendingSales({ focusId, onlyId }: PendingSalesProps) {
       <h2 id="pending-title" className="text-lg font-semibold">
         Chờ chuyển khoản · {items.length}
       </h2>
-      {error && <p className="text-sm font-semibold text-bad">{error}</p>}
+      {alert}
       <ul className="flex flex-col overflow-hidden rounded-xl border border-warn/40 bg-surface">
         {items.map((sale) => {
           const payment = payments.data?.find(p => p.saleId === sale.id)
@@ -77,7 +82,7 @@ export function PendingSales({ focusId, onlyId }: PendingSalesProps) {
             {expiredPrompt?.id === sale.id && (
               <div role="alert" className="flex flex-col gap-2 rounded-lg border border-warn/50 bg-warn/10 p-2 text-sm">
                 <p className="font-semibold text-warn">{expiredPrompt.message}</p>
-                <button type="button" onClick={() => received(sale.id, true)} className="min-h-11 rounded-lg bg-warn px-3 font-semibold text-white">
+                <button type="button" disabled={busy} onClick={() => received(sale.id, true)} className="min-h-11 rounded-lg bg-warn px-3 font-semibold text-white">
                   Đã kiểm hàng, vẫn bán
                 </button>
               </div>
@@ -86,7 +91,7 @@ export function PendingSales({ focusId, onlyId }: PendingSalesProps) {
               <button
                 type="button"
                 onClick={() => received(sale.id, check)}
-                disabled={confirm.isPending}
+                disabled={busy}
                 className="h-12 rounded-lg bg-brand-600 font-semibold text-white active:bg-brand-700 disabled:opacity-60"
               >
                 {check ? 'Đã kiểm hàng, vẫn bán' : 'Đã nhận tiền'}
@@ -104,10 +109,16 @@ export function PendingSales({ focusId, onlyId }: PendingSalesProps) {
               <button
                 type="button"
                 onClick={() => {
-                  if (!payment || window.confirm('Đã có tiền vào. Bỏ hóa đơn và chuyển sang xem xét hoàn?'))
-                    cancel.mutate({ id: sale.id, reason: payment ? 'Bỏ hóa đơn đã có tiền vào' : 'Khách không chuyển khoản' })
+                  if (payment && !window.confirm('Đã có tiền vào. Bỏ hóa đơn và chuyển sang xem xét hoàn?')) return
+                  setError(null)
+                  cancel.mutate({
+                    id: sale.id, expectedStatus: 'pending_payment', expectedPaymentVersion: payment?.version,
+                    reason: payment ? 'Bỏ hóa đơn đã có tiền vào' : 'Khách không chuyển khoản',
+                  }, {
+                    onError: caught => setError(sale.code + ' · ' + (caught instanceof ApiError ? caught.message : 'Không bỏ được hóa đơn.')),
+                  })
                 }}
-                disabled={cancel.isPending}
+                disabled={busy || payment?.status === 'matched'}
                 className="h-12 rounded-lg border border-line bg-surface px-4 font-semibold text-ink active:bg-brand-50 disabled:opacity-60"
               >
                 Bỏ

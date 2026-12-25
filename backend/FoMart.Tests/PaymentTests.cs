@@ -11,6 +11,37 @@ public sealed class PaymentTests(GrossProfitFixture db) : IClassFixture<GrossPro
 {
     private const string Settings = "/api/stores/settings";
     private const string Root = "/api/payments";
+
+    [Fact]
+    public async Task StalePendingCancellationCannotReversePaidSale()
+    {
+        var sale = await Sale();
+        var path = $"/api/sales/{sale.Id}";
+        await db.SendAsync(path + "/confirm-payment", HttpMethod.Post, new { });
+        await db.SendAsync(path + "/cancel", HttpMethod.Post, new { reason = "Stale", expectedStatus = "pending_payment" }, 409);
+        await Check(sale, "paid", 0, 7);
+        var body = new { reason = "Duplicate", expectedStatus = "paid" };
+        await db.SendAsync(path + "/cancel", HttpMethod.Post, body, 403, db.StaffToken);
+        await db.SendAsync(path + "/cancel", HttpMethod.Post, body);
+        await Check(sale, "cancelled", 8, 7);
+    }
+
+    [Fact]
+    public async Task StalePendingCancellationRequiresCurrentPartialPayment()
+    {
+        var sale = await Sale();
+        var path = $"/api/sales/{sale.Id}/cancel";
+        var payment = Body(sale.Code, 65000);
+        await Send(payment);
+        await db.SendAsync(path, HttpMethod.Post, new { reason = "Stale", expectedStatus = "pending_payment" }, 409);
+        await db.SendAsync(path, HttpMethod.Post, new { reason = "Stale", expectedStatus = "pending_payment", expectedPaymentVersion = "old" }, 409);
+        await Check(sale, "pending_payment", 3, 12);
+        var row = await Find(payment);
+        Assert.Equal("underpaid", row["status"]!.ToString());
+        await db.SendAsync(path, HttpMethod.Post, new { reason = "Refund", expectedStatus = "pending_payment",
+            expectedPaymentVersion = row["version"]!.ToString() }, 200, db.StaffToken);
+        Assert.Equal("refund_needed", (await Find(payment))["status"]!.ToString());
+    }
     private const string Secret = "FoMart-only-testcontainer-signing-secret";
     private async Task Enable(bool enabled = true)
     {
