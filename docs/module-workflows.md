@@ -1,5 +1,17 @@
 # Sơ đồ workflow theo module
 
+## Thu tiền mặt khi quầy đã mở mất mạng
+
+Theo [ADR 0017](adr/0017-offline-sales.md), [kế hoạch](offline-sales-test-plan.md) và [kết quả](offline-sales-test-results.md).
+
+1. Đăng nhập và mở Bán hàng khi có mạng. Đợi hiện giờ cập nhật danh mục. Chỉ dùng dữ liệu có tuổi tối đa 24 giờ.
+2. Khi quầy báo mất mạng, tìm hoặc quét hàng trong danh mục lưu trên máy. Kiểm tra hạn thực tế trước khi thu với hàng quản lý hạn. Không nhận chuyển khoản trên quầy mất mạng.
+3. Thu tiền mặt, kiểm tra tiền thối. Chỉ chuyển sang giỏ mới khi có thông báo đã lưu trên máy. Nếu ghi lỗi, giữ giỏ, kiểm tra tiền đã thu và bộ nhớ trước khi thao tác lại.
+4. Khi có mạng, mở Bán hàng bằng đúng tài khoản để gửi các khoản còn chờ. Trường hợp chưa rõ kết quả do mất phản hồi sẽ tra theo ID. Không thu lại. Các mục bị từ chối cần được đối chiếu, không xóa dữ liệu trình duyệt.
+5. Máy chủ kiểm tra người lập, nội dung, giá, đơn vị, vị trí và kho. Ghi doanh thu tiền mặt ngoại tuyến theo thời điểm thu. Trừ kho theo tình trạng lúc gửi, áp dụng chuyển kho, cảnh báo tồn âm và kiểm hạn như UC-05.
+
+Chưa hỗ trợ mở ứng dụng từ đầu khi không có mạng hoặc phê duyệt ngoại lệ trên tài khoản khác. Chưa dùng để thu tiền thật.
+
 ## Tự xác nhận chuyển khoản qua SePay
 
 **25/12/2026 · Duyệt D1–D7 tại adc6e0b.** Triển khai trên nhánh feature/sepay sau khi PR #53 merge tại b81a34a. [Kế hoạch](sepay-test-plan.md), [ADR 0016](adr/0016-sepay.md) và [kết quả](sepay-test-results.md). Cần V009, mặc định tắt. Thu ngân có thể xác nhận thủ công.
