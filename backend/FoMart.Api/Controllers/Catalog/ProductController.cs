@@ -46,6 +46,24 @@ public sealed class ProductController(ProductService productService) : Controlle
         return StatusCode(response.StatusCode, response);
     }
 
+    [HttpPost("quick")]
+    public async Task<ActionResult<HTTPResponseData<ProductResponse?>>> Quick(
+        [FromBody] CreateProductRequest request, CancellationToken cancellationToken)
+    {
+        if (GetCurrentUserId() is not { } userId) return UnauthorizedResponse();
+        var response = await productService.CreateQuickAsync(request, userId, cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    [HttpPost("{id:int}/approve-price")]
+    [Authorize(Roles = UserRole.Owner)]
+    public async Task<ActionResult<HTTPResponseData<ProductResponse?>>> ApprovePrice(
+        int id, [FromBody] ApprovePriceRequest request, CancellationToken cancellationToken)
+    {
+        var response = await productService.ApprovePriceAsync(id, request, cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
     // Tạo sản phẩm kèm các đơn vị (đúng một đơn vị cơ sở).
     [HttpPost]
     [Authorize(Roles = UserRole.Owner)]
