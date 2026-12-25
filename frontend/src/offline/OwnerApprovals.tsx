@@ -24,6 +24,22 @@ export function OwnerApprovals({ staff }: { staff: Account[] }) {
 
 type Seller = Pick<Account, 'id' | 'name' | 'isActive'>
 
+async function verifyReceipt(row: Receipt, sellerId: number, ownerId: number) {
+  const session = useAuthStore.getState().session
+  const current = await db.receipts.get(row.id)
+  const total = row.body.lines.reduce((sum, line) => {
+    const price = line.unitId == null ? line.unitPrice : line.expectedPrice
+    return sum + (price ?? NaN) * line.qty
+  }, 0)
+  if (session?.user.id !== ownerId || session.user.role !== 'owner' ||
+      useAuthStore.getState().session?.loginId !== session.loginId ||
+      !Number.isSafeInteger(total) || total !== row.total ||
+      !current || current.account !== receiptAccount(sellerId) || current.verifyOnly ||
+      current.id !== row.body.id || current.total !== row.total || JSON.stringify(current.body) !== JSON.stringify(row.body) ||
+      (current.lease && current.lease.until > Date.now()))
+    throw Error()
+}
+
 function ApprovalList({ owner, staff }: { owner: Omit<Seller, 'isActive'>; staff: Account[] }) {
   const client = useQueryClient()
   const online = useOnline()
@@ -49,19 +65,7 @@ function ApprovalList({ owner, staff }: { owner: Omit<Seller, 'isActive'>; staff
     setBusy(true)
     setNotice('')
     try {
-      const session = useAuthStore.getState().session
-      const current = await db.receipts.get(row.id)
-      const total = row.body.lines.reduce((sum, line) => {
-        const price = line.unitId == null ? line.unitPrice : line.expectedPrice
-        return sum + (price ?? NaN) * line.qty
-      }, 0)
-      if (session?.user.id !== owner.id || session.user.role !== 'owner' ||
-          useAuthStore.getState().session?.loginId !== session.loginId ||
-          !Number.isSafeInteger(total) || total !== row.total ||
-          !current || current.account !== receiptAccount(seller.id) || current.verifyOnly ||
-          current.id !== row.body.id || current.total !== row.total || JSON.stringify(current.body) !== JSON.stringify(row.body) ||
-          (current.lease && current.lease.until > Date.now()))
-        throw Error()
+      await verifyReceipt(row, seller.id, owner.id)
       const { dataResponse: sale } = await request<SaleResponse>('/api/sales/offline/approve', {
         method: 'POST', body: { sellerId: seller.id, reason, sale: row.body },
       })
