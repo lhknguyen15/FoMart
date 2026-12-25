@@ -25,6 +25,20 @@ API kiểm tra chữ ký, thời gian, tài khoản, quyền, mã mơ hồ, trù
 
 Playwright bật tích hợp qua UI, tạo hóa đơn qua API, gửi webhook ký cục bộ, kiểm tra thông báo trong 3 giây, khoản thiếu 15.000đ và thao tác gán của chủ. Kiểm tra chiều rộng trang đối soát tại 320, 390, 768, 1024 và 1440 px. Kết quả hồi quy từng phiên bản nằm trong GitHub Actions của PR #55.
 
+## Nghiệm thu bổ sung trên trình duyệt
+
+Commit ff943b5 đạt 8/8 ca chọn lọc bằng Playwright trên SQL Server tạm. Hai ca SePay dùng webhook ký cục bộ. Cùng một nội dung và chữ ký được gửi lại để kiểm tra xử lý trùng.
+
+| Ca | Bằng chứng |
+|---|---|
+| E02 | Nhân viên A giữ giỏ 2 hộp và tiêu điểm ô tìm kiếm. B lập hóa đơn 8 hộp qua giao diện. Chủ C theo dõi tồn. Trong cửa sổ 3 giây sau phản hồi webhook, A thấy thông báo 80.000đ và mất dòng chờ, B thấy đã bán, C thấy 7 hộp. Giỏ và tiêu điểm của A được giữ nguyên. |
+| E02, D6 | Sau khi gửi lại, lô K xuất 3 ở kệ, lô W chuyển 5 từ kho sang kệ rồi xuất 5. Đúng 4 dòng ngoài nhập hàng, tồn kệ 0, kho 7. |
+| E04 | Gán khoản chưa khớp rồi gửi lại, danh sách của chủ có đúng một dòng cho ID đó, đúng mã hóa đơn, nguồn assignment, không có cờ xung đột. Nhân viên mở trực tiếp trang bị chặn và không gọi API danh sách. |
+| E05 | A mất mạng khi có hóa đơn chờ thứ hai. B nhận thông báo trong 3 giây. Khi A nối lại, GET cập nhật trả đúng khoản đã khớp, dòng chờ biến mất, giỏ còn 2. Tải lại không hiện lại thông báo cũ. |
+| E06 | Chromium đặt zoom thật 200% với cửa sổ 1440 × 1000. Enter mở hộp thoại, Tab tới mã hóa đơn, Escape trả tiêu điểm về nút mở. Hộp thoại không tràn ngang. Sau khi đặt lại zoom, kiểm tra trang ở 320, 390, 768, 1024 và 1440 px. |
+
+Đã xem 6 ảnh. Ở 320 px, trạng thái “Cần xem xét hoàn” xuống dòng, vẫn đọc được trọn số tiền và mã. Ở 200%, hai ô nhập và cả hai nút cùng nằm trong khung hiển thị. Trên desktop, thanh điều hướng chung cần cuộn để tới các mục cuối. Ảnh kiểm thử cục bộ nằm trong `frontend/test-results/sepay.*/sepay-*.png` đến lần chạy tiếp theo. CI không lưu ảnh giao dịch.
+
 ## Phạm vi chưa nghiệm thu
 
-Chưa chạy trọn kịch bản SePay ba quầy đồng thời, ngắt mạng và nối lại, kiểm tra trực quan ở zoom 200%, toàn bộ bàn phím, trình đọc màn hình, âm thanh và điện thoại thật. Chưa xác nhận HTTPS từ nhà cung cấp hoặc giao dịch thật. Chưa áp dụng V009 vào database cửa hàng.
+Chưa kiểm tra toàn bộ kịch bản đổi người dùng khi có khoản chờ, mất riêng kênh SignalR đủ 30 giây với SePay, trình đọc màn hình, âm thanh và điện thoại thật. Chưa xác nhận HTTPS từ nhà cung cấp hoặc giao dịch thật. Chưa áp dụng V009 vào database cửa hàng.
