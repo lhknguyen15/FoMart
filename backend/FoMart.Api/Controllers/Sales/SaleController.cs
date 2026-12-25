@@ -51,6 +51,13 @@ public sealed class SaleController(SaleService saleService) : ControllerBase
         return StatusCode(response.StatusCode, response);
     }
 
+    [HttpGet("sellers")]
+    public async Task<ActionResult<HTTPResponseData<IReadOnlyList<SaleSeller>?>>> Sellers(CancellationToken ct)
+    {
+        var result = await saleService.SellersAsync(ct);
+        return StatusCode(result.StatusCode, result);
+    }
+
     [HttpGet("offline-catalog")]
     public async Task<ActionResult<HTTPResponseData<OfflineCatalog?>>> Catalog(CancellationToken cancellationToken)
     {

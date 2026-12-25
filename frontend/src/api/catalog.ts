@@ -73,6 +73,7 @@ export interface ProductResponse {
 export type ProductStockFilter = 'needs_count' | 'negative' | 'low'
 
 export interface ProductSearchParams {
+  categoryId?: number
   keyword?: string
   status?: ProductStatus
   stockFilter?: ProductStockFilter // needs_count: cần kiểm kê, negative: tồn âm, low: dưới mức tối thiểu
@@ -89,6 +90,7 @@ export async function getProductByBarcode(barcode: string, signal?: AbortSignal)
 // Tìm sản phẩm theo tên (không dấu) hoặc mã vạch, có phân trang.
 export async function searchProducts(params: ProductSearchParams, signal?: AbortSignal): Promise<PagedResult<ProductListItemResponse>> {
   const query = new URLSearchParams()
+  if (params.categoryId) query.set('categoryId', String(params.categoryId))
   if (params.keyword) query.set('keyword', params.keyword)
   if (params.status) query.set('status', params.status)
   if (params.stockFilter) query.set('stockFilter', params.stockFilter)
