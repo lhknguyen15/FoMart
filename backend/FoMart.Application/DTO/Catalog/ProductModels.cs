@@ -140,6 +140,10 @@ public sealed record CreateProductUnitRequest
     public bool IsDefaultPurchase { get; init; }
 }
 
+public sealed record ApprovePriceRequest(
+    [Range(1, int.MaxValue)] int UnitId,
+    [Required, Range(0, 1_000_000_000)] long? SalePrice);
+
 // PUT /api/products/{id}: sửa thông tin chung. Status = inactive để ngừng bán.
 public sealed record UpdateProductRequest
 {
