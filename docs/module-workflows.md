@@ -1,8 +1,45 @@
 # Sơ đồ workflow theo module
 
+## Thu tiền mặt khi quầy đã mở mất mạng
+
+Theo [ADR 0017](adr/0017-offline-sales.md), [kế hoạch](offline-sales-test-plan.md) và [kết quả](offline-sales-test-results.md).
+
+1. Đăng nhập và mở Bán hàng khi có mạng. Đợi hiện giờ cập nhật danh mục. Chỉ dùng dữ liệu có tuổi tối đa 24 giờ.
+2. Khi quầy báo mất mạng, tìm hoặc quét hàng trong danh mục lưu trên máy. Kiểm tra hạn thực tế trước khi thu với hàng quản lý hạn. Không nhận chuyển khoản trên quầy mất mạng.
+3. Thu tiền mặt, kiểm tra tiền thối. Chỉ chuyển sang giỏ mới khi có thông báo đã lưu trên máy. Nếu ghi lỗi, giữ giỏ, kiểm tra tiền đã thu và bộ nhớ trước khi thao tác lại.
+4. Khi có mạng, mở Bán hàng bằng đúng tài khoản để gửi các khoản còn chờ. Trường hợp chưa rõ kết quả do mất phản hồi sẽ tra theo ID. Không thu lại. Các mục bị từ chối cần được đối chiếu, không xóa dữ liệu trình duyệt.
+5. Máy chủ kiểm tra người lập, nội dung, giá, đơn vị, vị trí và kho. Ghi doanh thu tiền mặt ngoại tuyến theo thời điểm thu. Trừ kho theo tình trạng lúc gửi, áp dụng chuyển kho, cảnh báo tồn âm và kiểm hạn như UC-05.
+
+Có thể mở lại quầy `/` khi trình duyệt đã lưu ứng dụng và phiên còn hạn. Lần đầu đăng nhập cần có mạng. Chưa hỗ trợ phê duyệt ngoại lệ trên tài khoản khác. Chưa dùng để thu tiền thật. Xem [cách cài đặt, xuất Excel và phần chưa kiểm thử](phase-6-acceptance.md).
+
+## Tự xác nhận chuyển khoản qua SePay
+
+**25/12/2026 · Duyệt D1–D7 tại adc6e0b.** Triển khai trên nhánh feature/sepay sau khi PR #53 merge tại b81a34a. [Kế hoạch](sepay-test-plan.md), [ADR 0016](adr/0016-sepay.md) và [kết quả](sepay-test-results.md). Cần V009, mặc định tắt. Thu ngân có thể xác nhận thủ công.
+
+```mermaid
+flowchart TD
+  A[Hóa đơn chờ và VietQR] --> B[Thu ngân kiểm tra tiền và xác nhận tay]
+  A --> C[SePay gửi webhook khi tiệm bật]
+  C --> D{Chữ ký và dữ liệu hợp lệ?}
+  D -->|Không| E[Từ chối và giữ nguyên sổ]
+  D -->|Có| F{Tiền vào đúng tài khoản và ID mới?}
+  F -->|Không| G[Không ghi thêm hoặc báo xung đột ID]
+  F -->|Có| H{Khớp duy nhất hóa đơn chờ?}
+  H -->|Không| I[Chủ đối soát hoặc xem xét hoàn]
+  I -->|Gán khoản chưa khớp hợp lệ| J{Đủ tiền?}
+  H -->|Có| J
+  J -->|Không| K[Hiện số thiếu và giữ chờ]
+  J -->|Có| L{Chỉ còn hàng hết hạn?}
+  B --> L
+  L -->|Có| M[Chờ người bán kiểm hàng]
+  M -->|Đã kiểm| N[Chốt bán và trừ kho một lần]
+  L -->|Không| N
+  N --> O[Phát tín hiệu sau commit và đọc lại theo quyền]
+```
+
 ## Đồng bộ tồn kho và hóa đơn chờ giữa các máy
 
-**24/12/2026 · Đã duyệt D1–D6 tại cc3f1bb.** Đã triển khai trên nhánh tính năng. Xem [kế hoạch](realtime-sync-test-plan.md), [ADR 0015](adr/0015-realtime-sync.md) và [kết quả, phạm vi còn lại](realtime-sync-test-results.md). Tự xác nhận qua SePay thuộc [ADR-0004](adr/0004-sepay-transfer-confirmation.md).
+**24/12/2026 · Đã duyệt D1–D6 tại cc3f1bb.** Đã merge qua PR #53 tại `b81a34a`. Xem [kế hoạch](realtime-sync-test-plan.md), [ADR 0015](adr/0015-realtime-sync.md) và [kết quả, phạm vi còn lại](realtime-sync-test-results.md). Tự xác nhận qua SePay thuộc [ADR-0004](adr/0004-sepay-transfer-confirmation.md).
 
 ```mermaid
 flowchart TD
