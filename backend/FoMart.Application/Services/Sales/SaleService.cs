@@ -134,6 +134,8 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
     // Người bán bấm "Đã nhận" tiền chuyển khoản: hóa đơn chờ thanh toán chuyển sang đã thanh toán và trừ kho.
     internal async Task<bool> TrySettleAsync(Sale sale, int actor, CancellationToken ct)
     {
+        // A decision made while preparing a QR cannot authorize expired lots chosen later.
+        foreach (var line in sale.SaleLines) line.ExpiredConfirmed = false;
         var result = await DeductStockAsync(sale, actor, false, ct);
         if (result.Error != null) return false;
         sale.Status = SaleStatus.Paid;
