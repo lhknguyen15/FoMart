@@ -73,3 +73,12 @@ Trước khi sửa, Vitest tái hiện hai lỗi. Nhân viên không mở đư�
 
 - [ ] Dùng Playwright với API và SQL Server riêng để kiểm tra từ lúc quét đến khi lưu dòng, bổ sung giá nhập, hoàn tất và đối chiếu tồn.
 - [ ] Kiểm tra camera điện thoại và máy quét thật, quét liên tục, hai thiết bị cùng tạo một mã và mất kết nối lúc lưu.
+
+## UC-05 · Sửa số lượng trong giỏ
+
+Trước khi sửa, cả hai ca mới đều thất bại vì bấm số lượng chưa mở hộp thoại. Sau khi sửa, 12 ca Vitest trong cart-quantity, till-product, quick-buttons và offline-sales đều đạt. Build và lint đạt. Vite còn cảnh báo gói lớn hơn 500 kB.
+
+Playwright trên Chrome với API giả ở 360 px và 1280 px đã kiểm tra chặn số 0, hủy bằng Escape, lưu 9.999 bằng Enter, tải lại vẫn giữ số lượng, trang không tràn ngang và xóa cả dòng.
+
+- [ ] Kiểm tra máy quét thật và bàn phím số trên điện thoại trong lúc sửa.
+- [ ] Kiểm tra với API và SQL Server riêng khi đổi số lượng sau cảnh báo hết hạn, thanh toán và đồng bộ ngoại tuyến.

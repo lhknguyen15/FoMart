@@ -37,7 +37,7 @@ interface CartState {
   reset: () => void
 }
 
-const MAX_QTY = 9999
+export const MAX_QTY = 9999
 
 export const useCartStore = create<CartState>()(
   persist(

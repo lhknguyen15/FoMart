@@ -16,7 +16,7 @@ import { cartTotal, useCartStore } from '../../../stores/useCartStore'
 import { ProductPicker } from '../../catalog/components/ProductPicker'
 import { useBarcodeLookup } from '../../catalog/hooks/useProducts'
 import { QuickProductForm } from '../../catalog/components/QuickProductForm'
-import { CartList } from '../components/CartList'
+import { CartList, QuantityDialog } from '../components/CartList'
 import { CheckoutBar } from '../components/CheckoutBar'
 import { PendingSales } from '../components/PendingSales'
 import { UndeclaredItemForm } from '../components/UndeclaredItemForm'
@@ -44,12 +44,14 @@ export function SalePage() {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [undeclaredFor, setUndeclaredFor] = useState<{ code?: string } | null>(null)
   const [quickCode, setQuickCode] = useState('')
+  const [selectedLine, setSelectedLine] = useState<(typeof lines)[number] | null>(null)
+  const editing = selectedLine && lines.includes(selectedLine) ? selectedLine : null
   const [created, setOutcome] = useState<SaleResponse | null>(null)
   const latest = useSale(created?.status === 'pending_payment' ? created.id : '')
   const outcome = latest.data ?? created
   const [checkoutError, setCheckoutError] = useState<string | null>(null)
   // Chỉ còn lô hết hạn (409, BR-05): người bán xác nhận đã kiểm hàng trên tay rồi gửi lại cùng id hóa đơn.
-  const [expiredPrompt, setExpiredPrompt] = useState<{ method: PaymentMethod; cashGiven?: number; message: string } | null>(null)
+  const [expiredPrompt, setExpiredPrompt] = useState<{ lines: typeof lines; method: PaymentMethod; cashGiven?: number; message: string } | null>(null)
 
   const { online, catalog, rows, account, message, setMessage } = useOfflineSales()
   const buttons = useMemo(() => catalog?.items.filter(item => item.quickButtonOrder != null)
@@ -100,7 +102,7 @@ export function SalePage() {
 
   // Một mã vừa nhận được, từ bất kỳ nguồn nào: tra mã → thêm vào giỏ (UC-05 bước 2-3).
   const handleCode = async (raw: string) => {
-    if (busy || quickCode) return
+    if (busy || quickCode || editing) return
     if (!online) {
       const unit = catalog?.items.find(u => u.barcode && u.barcode === normalizeBarcode(raw))
       if (unit) pickLocal(unit)
@@ -128,7 +130,7 @@ export function SalePage() {
   const checkout = (method: PaymentMethod, cashGiven?: number, confirmExpired = false) => {
     unlockAudio()
     setCheckoutError(null)
-    if (busy || quickCode || !lines.length) return
+    if (busy || quickCode || editing || !lines.length) return
     if (!online) {
       if (method === 'cash' && !blocked && catalog && Date.now() - Date.parse(catalog.generatedAt) <= 86400000)
         void record(method, cashGiven, false)
@@ -157,7 +159,7 @@ export function SalePage() {
           if (error instanceof ApiError && (error.isNetworkError || error.status >= 500)) {
             void record(method, cashGiven, true)
           } else if (error instanceof ApiError && error.status === 409 && error.message.includes('hết hạn')) {
-            setExpiredPrompt({ method, cashGiven, message: error.message })
+            setExpiredPrompt({ lines, method, cashGiven, message: error.message })
           } else {
             // Giỏ và id hóa đơn giữ nguyên: bấm lại an toàn, server không ghi trùng (NFR-05).
             setCheckoutError(error instanceof ApiError ? error.message : 'Không lưu được hóa đơn. Thử lại.')
@@ -310,12 +312,16 @@ export function SalePage() {
           </div>
         )}
 
-        <CartList lines={lines} onQty={setQty} disabled={busy} />
+        <CartList lines={lines} onQty={setQty} onEdit={setSelectedLine} disabled={busy} />
+        {editing && <QuantityDialog line={editing} close={() => setSelectedLine(null)} save={qty => {
+          if (qty !== editing.qty) setQty(editing.key, qty)
+          setSelectedLine(null)
+        }} />}
         <PendingSales focusId={outcome?.status === 'pending_payment' ? outcome.id : undefined} />
 
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface px-[max(1rem,env(safe-area-inset-left))] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:rounded-xl lg:border lg:p-4">
           <div className="mx-auto flex max-w-3xl flex-col gap-2 lg:max-w-none">
-            {online && expiredPrompt && (
+            {online && expiredPrompt?.lines === lines && (
               <div role="alert" className="flex flex-col gap-2 rounded-lg border border-warn/50 bg-warn/10 p-2">
                 <p className="text-sm font-semibold text-warn">{expiredPrompt.message}</p>
                 <div className="grid grid-cols-[1fr_auto] gap-2">
