@@ -86,8 +86,8 @@ export function CheckoutBar({ total, itemCount, busy, offline, blockCash, onCash
           onClick={onTransfer}
           className="flex h-14 items-center gap-2 rounded-xl border border-line bg-surface px-4 font-semibold whitespace-nowrap text-ink active:bg-brand-50 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
         >
-          <QrCodeIcon size="1.375rem" weight="bold" aria-hidden="true" />
-          Chuyển khoản
+          {!offline && <QrCodeIcon size="1.375rem" weight="bold" aria-hidden="true" />}
+          <span className={offline ? 'w-16 whitespace-normal text-sm leading-tight sm:w-auto' : undefined}>Chuyển khoản</span>
         </button>
       </div>
     </div>
