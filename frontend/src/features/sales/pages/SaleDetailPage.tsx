@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import type { SaleLineResponse, SaleLotResponse } from '../../../api/sales'
 import { ApiError } from '../../../api/types'
 import { formatDate, formatDateTime, formatMoney, formatPaymentMethod } from '../../../lib/format'
@@ -8,11 +8,12 @@ import { PendingSales } from '../components/PendingSales'
 import { SaleStatusBadge } from '../components/SaleStatusBadge'
 import { useSale } from '../hooks/useSales'
 
-const backLink = (
-  <Link to="/hoa-don" className="flex min-h-11 items-center self-start font-semibold text-brand-700 underline-offset-4 hover:underline">
+function BackLink() {
+  const { search } = useLocation()
+  return <Link to={'/hoa-don' + search} className="flex min-h-11 items-center self-start font-semibold text-brand-700 underline-offset-4 hover:underline">
     Về danh sách hóa đơn
   </Link>
-)
+}
 
 // Chi tiết một hóa đơn (SC-04): các dòng với giá đơn vị lúc bán (BR-07), lô đã trừ (BR-04), giá vốn và lãi
 // cho người được xem (BR-08); chủ tiệm hủy hóa đơn đã thanh toán (UC-06).
@@ -27,7 +28,7 @@ export function SaleDetailPage() {
     return (
       <div className="flex flex-col gap-2">
         <p className="font-semibold text-bad">{notFound ? 'Không tìm thấy hóa đơn này.' : sale.error.message}</p>
-        {backLink}
+        <BackLink />
       </div>
     )
   }
@@ -51,7 +52,10 @@ export function SaleDetailPage() {
         <p className="text-sm">
           Bán {formatDateTime(data.createdAt)} · {data.createdByName} · {data.locationName}
         </p>
-        {data.paidAt && data.paymentMethod === 'transfer' && <p className="text-sm">Nhận tiền {formatDateTime(data.paidAt)}</p>}
+        {data.paidAt && data.paymentMethod === 'transfer' && <p className="text-sm">
+          Nhận tiền {formatDateTime(data.paidAt)} · {data.paymentSource === 'sepay' ? 'SePay tự xác nhận'
+            : data.paymentSource === 'assignment' ? 'Chủ gán giao dịch SePay' : 'Xác nhận thủ công'}
+        </p>}
         {data.cancelledAt && (
           <p className="text-sm font-semibold text-bad">
             Hủy {formatDateTime(data.cancelledAt)} · {data.cancelledByName}: {data.cancelReason}
@@ -75,7 +79,7 @@ export function SaleDetailPage() {
 
       {data.status === 'pending_payment' && <PendingSales focusId={data.id} onlyId={data.id} />}
       {data.status === 'paid' && role === 'owner' && <CancelSaleForm saleId={data.id} />}
-      {backLink}
+      <BackLink />
     </div>
   )
 }

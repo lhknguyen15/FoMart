@@ -12,6 +12,7 @@ export const storeSettingsSchema = z.object({
   phone: z.string().trim().refine(s => !s || (s.length >= 8 && s.length <= 15 && /^\+?[0-9]+$/.test(s)),
     'Nhập 8–15 ký tự, chỉ gồm chữ số và dấu + ở đầu nếu cần.'),
   enabled: z.boolean(),
+  sePayEnabled: z.boolean().optional(),
   bankBin: z.string().trim(),
   accountNo: z.string().trim(),
   accountName: z.string().trim(),
@@ -29,6 +30,7 @@ export type StoreFields = z.infer<typeof storeSettingsSchema>
 export function fieldsOf(store: StoreSettings): StoreFields {
   return {
     idleLockMinutes: String(store.idleLockMinutes ?? 15),
+    sePayEnabled: store.sePayEnabled ?? false,
     name: store.name, address: store.address ?? '', phone: store.phone ?? '', enabled: !!store.payment,
     bankBin: store.payment?.bankBin ?? '', accountNo: store.payment?.accountNo ?? '',
     accountName: store.payment?.accountName ?? '', expiryWarnDays: String(store.expiryWarnDays),
