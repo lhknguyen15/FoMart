@@ -54,7 +54,7 @@ test('Offline E01 E02 E08 cached catalog supports cash during network loss and s
     await expect(cash).toBeDisabled()
     await page.getByRole('checkbox', { name: /kiểm tra hạn/i }).check()
     await page.getByRole('group', { name: 'Tiền khách đưa' }).getByRole('button', { name: /100[.,]000/ }).click()
-    await expect(page.getByText(/Thối.*20[.,]000/)).toBeVisible()
+    await expect(page.getByText('Thối', { exact: true }).locator('..')).toContainText(/20[.,]000/)
     for (const width of [320, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 })
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -71,6 +71,20 @@ test('Offline E01 E02 E08 cached catalog supports cash during network loss and s
     const stocks = (await (await page.request.get('/api/products/' + f.productId, { headers: f.headers })).json()).dataResponse.stocks
     const at = (id: number) => stocks.find((s: { locationId: number }) => s.locationId === id)?.qty ?? 0
     expect([at(1), at(2)]).toEqual([0, 7])
+  } finally { await context.setOffline(false) }
+})
+
+test('Offline E02 actual disconnection blocks transfer while retaining an existing cart', async ({ page, context }) => {
+  test.setTimeout(45000)
+  const f = await till(page)
+  await f.add()
+  const transfer = page.getByRole('button', { name: 'Chuyển khoản', exact: true })
+  await expect(transfer).toBeEnabled()
+  try {
+    await context.setOffline(true)
+    await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false)
+    await expect(page.getByLabel('Số lượng 8', { exact: true })).toBeVisible()
+    await expect(transfer).toBeDisabled()
   } finally { await context.setOffline(false) }
 })
 
@@ -93,6 +107,6 @@ test('Offline E04 lost POST response after commit must not invite a second colle
   const saved = await page.request.get('/api/sales/' + saleId, { headers: f.headers })
   expect((await saved.json()).dataResponse.total).toBe(80000)
   await expect(page.getByText(/Chưa rõ kết quả|Đã bán|Đã ghi nhận/i).first()).toBeVisible()
-  await expect(page.getByText(/Không lưu được hóa đơn. Thử lại/i)).toHaveCount(0)
+  await expect(page.getByRole('alert').filter({ hasText: /thử lại/i })).toHaveCount(0)
   expect(posts).toBe(1)
 })

@@ -45,7 +45,7 @@ public sealed class OfflineSaleTests(GrossProfitFixture db) : IClassFixture<Gros
     private static JsonObject Cash(Product p) => new()
     {
         ["id"] = Guid.CreateVersion7(), ["paymentMethod"] = "cash", ["cashGiven"] = 100000,
-        ["locationId"] = 1, ["createdAt"] = DateTime.UtcNow.AddMinutes(-10).ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+        ["locationId"] = 1, ["createdAt"] = DateTime.UtcNow.AddMinutes(-10).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture),
         ["lines"] = new JsonArray(new JsonObject { ["unitId"] = p.Unit, ["qty"] = 8,
             ["expectedPrice"] = 10000, ["expectedFactor"] = 1, ["checkedExpiry"] = true })
     };
@@ -117,8 +117,38 @@ public sealed class OfflineSaleTests(GrossProfitFixture db) : IClassFixture<Gros
             return (int)response.StatusCode;
         }
         var statuses = await Task.WhenAll(Post(), Post());
-        Assert.Equal(new[] { 200, 201 }, statuses.Order().ToArray());
+        Assert.Equal([200, 201], statuses.Order().ToArray());
         await Stock(milk, 0, 7);
+    }
+
+    [Fact]
+    public async Task A03_F2_CaseAndUndeclaredLineOnlyDeductDeclaredStock()
+    {
+        var product = await db.SendAsync("/api/products", HttpMethod.Post, new
+        {
+            name = "Water " + Guid.NewGuid(), trackExpiry = false,
+            units = new[] {
+                new { name = "can", factor = 1, isBase = true, isDefaultPurchase = true, salePrice = 10000 },
+                new { name = "case", factor = 24, isBase = false, isDefaultPurchase = false, salePrice = 216000 }
+            }
+        }, 201);
+        var units = product!["units"]!.AsArray();
+        int Unit(int factor) => units.Single(u => u!["factor"]!.GetValue<int>() == factor)!["id"]!.GetValue<int>();
+        var water = new Product(product["id"]!.GetValue<int>(), Unit(24));
+        var receipt = await db.SendAsync("/api/goods-receipts", HttpMethod.Post,
+            new { locationId = 1, lines = new[] { new { unitId = Unit(1), qty = 30, unitPrice = 8000 } } }, 201);
+        await db.SendAsync($"/api/goods-receipts/{receipt!["id"]}/complete", HttpMethod.Post, new { confirmExpiryWarning = true });
+        await Stock(water, 30, 0);
+        var body = Cash(water);
+        body.Remove("cashGiven");
+        body["lines"] = new JsonArray(
+            new JsonObject { ["unitId"] = water.Unit, ["qty"] = 1, ["expectedPrice"] = 216000, ["expectedFactor"] = 24 },
+            new JsonObject { ["name"] = "Bag", ["qty"] = 2, ["unitPrice"] = 2000 });
+        var saved = await db.SendAsync(Offline, HttpMethod.Post, body, 201);
+        Assert.Equal(220000, saved!["total"]!.GetValue<int>());
+        Assert.Null(saved["costTotal"]);
+        Assert.Null(saved["lines"]![1]!["costTotal"]);
+        await Stock(water, 6, 0);
     }
 
     [Fact]
