@@ -39,6 +39,10 @@ Commit ff943b5 đạt 8/8 ca chọn lọc bằng Playwright trên SQL Server t�
 
 Đã xem 6 ảnh. Ở 320 px, trạng thái “Cần xem xét hoàn” xuống dòng, vẫn đọc được trọn số tiền và mã. Ở 200%, hai ô nhập và cả hai nút cùng nằm trong khung hiển thị. Trên desktop, thanh điều hướng chung cần cuộn để tới các mục cuối. Ảnh kiểm thử cục bộ nằm trong `frontend/test-results/sepay.*/sepay-*.png` đến lần chạy tiếp theo. CI không lưu ảnh giao dịch.
 
+### Hồi quy khi mở lại hộp thoại
+
+Trong [lần chạy trên PR](https://github.com/lhknguyen15/FoMart/actions/runs/51730549363), E04 hết thời gian khi mở lại ngay sau Escape. Ảnh trạng thái cho thấy hộp thoại trống. Commit 37d4a6e tái hiện bằng cách chuyển sang giao dịch khác rồi phát sự kiện đóng của lần trước. Sau sửa, 5/5 ca Vitest SePay đạt. Hộp thoại mới giữ đúng ID và hai ô nhập trống. Playwright kiểm tra lại ô mã có thể nhập trước khi gán. Giữ nguyên thời hạn kiểm thử.
+
 ## Phạm vi chưa nghiệm thu
 
 Chưa kiểm tra toàn bộ kịch bản đổi người dùng khi có khoản chờ, mất riêng kênh SignalR đủ 30 giây với SePay, trình đọc màn hình, âm thanh và điện thoại thật. Chưa xác nhận HTTPS từ nhà cung cấp hoặc giao dịch thật. Chưa áp dụng V009 vào database cửa hàng.

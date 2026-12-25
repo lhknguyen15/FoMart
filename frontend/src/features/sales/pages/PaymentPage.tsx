@@ -63,6 +63,8 @@ export function PaymentPage() {
           {p.difference > 0 && <p className="text-warn">{p.status === 'underpaid' ? 'Thiếu' : p.status === 'matched' ? 'Dư' : 'Chênh lệch'} {formatMoney(p.difference)}</p>}
         </div>
         {p.status === 'unmatched' && !p.conflict && <button className={button} onClick={() => {
+          // The previous form may still be mounted until the queued close event runs.
+          modal.current?.querySelector('form')?.reset()
           setChosen(p); setMessage(''); setError(''); modal.current?.showModal()
         }}>Chọn hóa đơn</button>}
       </article>)}
@@ -70,7 +72,9 @@ export function PaymentPage() {
       <button className={button} disabled={page === 1} onClick={() => setPage(page - 1)}>Trang trước</button>
       <button className={button} disabled={!query.data || page >= query.data.totalPages} onClick={() => setPage(page + 1)}>Trang sau</button>
     </div>
-    <dialog ref={modal} aria-labelledby="assign-title" onClose={() => setChosen(undefined)}
+    <dialog ref={modal} aria-labelledby="assign-title" onClose={event => {
+      if (!event.currentTarget.open) setChosen(undefined)
+    }}
       onCancel={event => { if (busy) event.preventDefault() }}
       className="m-auto w-[min(28rem,94vw)] rounded-2xl bg-surface p-4 text-ink backdrop:bg-ink/50">
       {chosen && <form className="grid gap-3" onSubmit={e => { e.preventDefault(); void submit(new FormData(e.currentTarget)) }}>

@@ -82,6 +82,8 @@ async function reconciliation(page: Page, worker: Worker) {
     await page.keyboard.press('Escape')
     await expect(choose).toBeFocused()
     await choose.press('Enter')
+    await expect(dialog).toBeVisible()
+    await expect(page.getByLabel('Mã hóa đơn')).toBeEditable()
     await page.getByLabel('Mã hóa đơn').fill(third.code)
     await page.getByLabel('Lý do').fill('Đã đối chiếu')
     await page.getByRole('button', { name: 'Xác nhận gán' }).click()
