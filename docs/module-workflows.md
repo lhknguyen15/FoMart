@@ -1,5 +1,26 @@
 # Sơ đồ workflow theo module
 
+## Thu tiền mặt khi quầy đã mở mất mạng
+
+Theo [ADR 0017](adr/0017-offline-sales.md), [kế hoạch](offline-sales-test-plan.md) và [kết quả](offline-sales-test-results.md).
+
+1. Đăng nhập và mở Bán hàng khi có mạng. Đợi hiện giờ cập nhật danh mục. Chỉ dùng dữ liệu có tuổi tối đa 24 giờ.
+2. Khi quầy báo mất mạng, tìm hoặc quét hàng trong danh mục lưu trên máy. Kiểm tra hạn thực tế trước khi thu với hàng quản lý hạn. Không nhận chuyển khoản trên quầy mất mạng.
+3. Thu tiền mặt, kiểm tra tiền thối. Chỉ chuyển sang giỏ mới khi có thông báo đã lưu trên máy. Nếu ghi lỗi, giữ giỏ, kiểm tra tiền đã thu và bộ nhớ trước khi thao tác lại.
+4. Khi có mạng, mở Bán hàng bằng đúng tài khoản để gửi các khoản còn chờ. Trường hợp chưa rõ kết quả do mất phản hồi sẽ tra theo ID. Không thu lại. Các mục bị từ chối cần được đối chiếu, không xóa dữ liệu trình duyệt.
+5. Máy chủ kiểm tra người lập, nội dung, giá, đơn vị, vị trí và kho. Ghi doanh thu tiền mặt ngoại tuyến theo thời điểm thu. Trừ kho theo tình trạng lúc gửi, áp dụng chuyển kho, cảnh báo tồn âm và kiểm hạn như UC-05.
+6. Nếu hóa đơn còn trên máy, chọn **Xem chi tiết** để đối chiếu mã đầy đủ, phương thức, các dòng và tiền khách đưa (nếu có). Tên hàng lưu tại quầy từ lúc thu. Với bản cũ thiếu tên, tra theo mã đơn vị. Chênh lệch giá và quy đổi hiển thị theo danh mục còn hạn trên máy. Danh mục này có thể chậm hơn máy chủ.
+7. Khi đã xử lý nguyên nhân, chọn **Thử đồng bộ lại**. Hóa đơn ngoại tuyến giữ nguyên mã và giá lúc bán. Khoản chưa rõ kết quả từ lần bán trực tuyến chỉ được tra cứu. Nếu vẫn bị từ chối, giữ bản trên máy để chủ tiệm đối chiếu, không tạo hóa đơn thay thế.
+
+Có thể mở lại quầy `/` khi trình duyệt đã lưu ứng dụng và phiên còn hạn. Lần đầu đăng nhập cần có mạng. Chưa dùng để thu tiền thật. Xem [cách cài đặt, xuất Excel và phần chưa kiểm thử](phase-6-acceptance.md).
+
+### Chủ tiệm duyệt hóa đơn tiền mặt ngoại tuyến
+
+1. Dùng cùng trình duyệt, hồ sơ và địa chỉ quầy đã lưu đơn. Khi có mạng, chủ tiệm đăng nhập và vào **Nhân viên → Duyệt hóa đơn ngoại tuyến trên máy này**. Danh sách gồm khoản bị từ chối và khoản chưa gửi của nhân viên bị khóa. Khoản trực tuyến chưa rõ phản hồi chỉ được tra cứu qua tài khoản gốc.
+2. Mở chi tiết và đối chiếu mã, người bán, từng món, giá và tiền thực thu với sổ ca. Không dựa riêng vào dữ liệu trên máy. Nếu khớp, ghi lý do, xác nhận và bấm **Duyệt và ghi nhận**. Không thu tiền lần nữa.
+3. API `POST /api/sales/offline/approve` chỉ cho chủ tiệm ghi nhận thay khi tài khoản bị khóa hoặc giá thay đổi. Giá khác hiện tại phải có trong lịch sử của đơn vị vào thời điểm bán hoặc 24 giờ trước đó. Thay đổi quy đổi, vị trí, hàng ngừng bán hay thiếu kiểm tra hạn vẫn chặn. Nếu không có ngoại lệ, dùng đồng bộ thông thường.
+4. Giữ mã, người bán và giờ thu ban đầu. Ghi người duyệt, giờ và lý do vào `sales.offline_approvals` cùng giao dịch trừ kho. Khi mất phản hồi, tải lại và đối chiếu cùng mã. Không tạo hóa đơn mới. Bản trên máy chỉ được dọn khi phản hồi xác nhận đã thanh toán và khớp dữ liệu.
+
 ## Tự xác nhận chuyển khoản qua SePay
 
 **25/12/2026 · Duyệt D1–D7 tại adc6e0b.** Triển khai trên nhánh feature/sepay sau khi PR #53 merge tại b81a34a. [Kế hoạch](sepay-test-plan.md), [ADR 0016](adr/0016-sepay.md) và [kết quả](sepay-test-results.md). Cần V009, mặc định tắt. Thu ngân có thể xác nhận thủ công.
@@ -119,6 +140,17 @@ Tiệm chỉ có một vị trí thì kho sau và kệ bán là một, bước c
 
 ## 13.1. Danh mục sản phẩm (UC-01)
 
+Chủ tiệm mở **Danh mục** tại `/danh-muc` hoặc chọn **Quản lý danh mục** trong Tồn kho trên điện thoại.
+
+1. Tìm theo tên hoặc mã vạch. Chọn **Quét mã** để mở sản phẩm có sẵn. Chỉ khi API trả 404 mới mở biểu mẫu tạo với mã đã quét.
+2. Tạo sản phẩm với đơn vị cơ sở, giá, mức tồn tối thiểu, quản lý hạn dùng, nhóm hàng và nhà cung cấp mặc định. Lưu rồi mở lại sản phẩm để chọn **Đơn vị và giá bán**. Thông tin chung và từng đơn vị được lưu riêng.
+3. Chọn đơn vị để sửa, đổi đơn vị nhập mặc định hoặc ngừng dùng đơn vị phụ. Đơn vị cơ sở luôn có hệ số 1. Khi máy chủ cảnh báo giá, kiểm tra lại rồi chọn **Xác nhận giá và lưu** nếu phù hợp.
+4. Xem biểu đồ và số lượng theo vị trí trong chi tiết sản phẩm. Dùng **Xuất tệp** để tải toàn bộ danh mục Excel hoặc bảng giá PDF của sản phẩm đang bán. Cả hai dùng đơn vị cơ sở, không giới hạn theo ô tìm kiếm. PDF cần mạng và không có số liệu giá vốn.
+
+### Nhóm hàng, nhà cung cấp và vị trí kho (UC-02)
+
+Chọn mục tương ứng trong **Danh mục**. Bấm một dòng để sửa. Bỏ chọn **Đang sử dụng** để ngừng dùng, giữ lịch sử. Nếu cần thay kệ mặc định, tạo kệ rồi mở lại để chọn **Kệ bán mặc định**. Chỉ ngừng dùng vị trí cũ sau khi chuyển hết hàng. Tồn tổng bằng 0 vẫn có thể còn số dư ở từng lô, máy chủ kiểm tra khi lưu.
+
 ```mermaid
 flowchart TD
   A[Quét mã vạch] --> B{Mã đã có?}
@@ -159,6 +191,8 @@ flowchart TD
 
 Có thể bắt đầu thẳng từ "Nhà cung cấp giao" mà không cần phiếu đặt. Giá vốn quy về đơn vị cơ sở (BR-11).
 
+Khi nhập trực tiếp, nhân viên và chủ tiệm có thể tạo nhanh sản phẩm từ mã chưa có. Giá bán chờ chủ tiệm duyệt. Chỉ chủ tiệm được gán nhà cung cấp trên phiếu làm nhà cung cấp mặc định của sản phẩm. Tạo xong, người nhận nhập số lượng và lưu dòng riêng. Nếu nhận theo đơn, mã chưa có phải được kiểm tra hoặc nhập trên phiếu riêng. Phiếu còn thiếu giá nhập chưa thể hoàn tất.
+
 ## 13.3. Bán hàng (UC-05)
 
 ```mermaid
@@ -180,7 +214,41 @@ flowchart TD
 
 Tồn không đủ không chặn bán: tự chuyển kho (BR-18) hoặc đánh dấu "cần kiểm kê" (BR-01). Khách chưa chuyển khoản xong thì giữ giỏ ở trạng thái "chờ thanh toán".
 
+### Sửa số lượng trong giỏ (UC-05)
+
+Chạm số giữa hai nút trừ và cộng để nhập từ 1 đến 9.999, kiểm tra thành tiền rồi chọn **Cập nhật** hoặc nhấn Enter. **Thôi** hoặc Escape giữ số cũ. Khi đang sửa, quầy tạm bỏ qua mã quét mới. Nút thùng rác bỏ cả dòng, kể cả khi có nhiều món. Sau khi đổi số lượng, kiểm tra lại cảnh báo hạn dùng trước khi thanh toán.
+
+### Nút bán nhanh (UC-01, UC-05, UC-11)
+
+1. Chủ tiệm mở **Cửa hàng → Nút bán nhanh**, nhập từ hai ký tự tên hoặc mã vạch và chọn sản phẩm đang hoạt động. Mỗi sản phẩm có tối đa một nút.
+2. Dùng **Lên**, **Xuống**, **Gỡ** rồi **Lưu nút bán nhanh**. Thao tác lưu độc lập với biểu mẫu thông tin cửa hàng. Thu gọn giữ bản nháp trong trang. Chuyển trang trước khi lưu sẽ mất chỉnh sửa.
+3. Nếu danh sách đã đổi trên máy khác, tải lại để bắt đầu từ thứ tự mới. Gỡ hàng đã ngừng bán trước khi lưu. Gỡ nút không xóa sản phẩm. Lưu danh sách trống để ẩn lưới.
+4. Mở lại **Bán hàng** khi có mạng và đợi giá cập nhật. Mỗi lần chạm thêm một đơn vị cơ sở. Chạm lại tăng số lượng. Lưới dùng danh mục của phiên bán trên máy, tự cập nhật sau mỗi 5 phút khi có mạng. Khi ngoại tuyến, chỉ dùng danh mục còn hạn 24 giờ. Máy chưa đồng bộ sẽ chưa thấy thay đổi.
+5. Thanh toán trực tuyến gửi giá của các dòng đã khai báo để máy chủ so với giá hiện hành. Nếu giá thay đổi, kiểm tra lại giỏ với khách trước khi thu.
+
+### Mã vạch mới tại quầy (UC-01, UC-05)
+
+1. Khi có mạng, quét mã chưa có. Chọn **Tạo nhanh sản phẩm** để khai báo tên, đơn vị và giá hoặc **Bán như hàng chưa khai báo** để nhập tay. Khi ngoại tuyến chỉ có cách nhập tay cho mã lạ.
+2. **Tạo và thêm vào giỏ** tạo sản phẩm có một đơn vị cơ sở, hệ số 1 và trạng thái `incomplete`. Quầy thêm một món theo đơn vị máy chủ trả về. Nếu mã đã được tạo ở quầy khác, đóng biểu mẫu và quét lại. Hủy giỏ không xóa sản phẩm đã tạo.
+3. Có thể bán ngay và quét lại mã trong khi chờ chủ tiệm duyệt. Chưa nhập kho thì áp dụng quy tắc lô tạm và kiểm kê. Danh mục ngoại tuyến cần cập nhật trước khi nhận mã mới.
+4. Chủ tiệm mở **Tồn kho → Trạng thái sản phẩm → Chờ duyệt giá**, chọn sản phẩm, đối chiếu mã, đơn vị và giá rồi bấm **Duyệt giá**. Máy chủ chỉ chuyển sang `active` khi sản phẩm còn chờ và giá đơn vị cơ sở vẫn khớp. Nếu giá thay đổi, tải lại để kiểm tra. Nút duyệt không sửa giá và không thay đổi hóa đơn trước đó.
+
+### Tra cứu tồn kho và hóa đơn (SC-06, SC-04)
+
+- **Tồn kho** cho phép kết hợp nhóm hàng, trạng thái bán và tình trạng tồn với tên hoặc mã vạch. **Quét mã** điền mã vào ô tìm, giữ các bộ lọc còn lại. Nếu không tìm thấy hàng, thử xóa bộ lọc rồi quét lại.
+- **Hóa đơn** cho phép chọn người bán theo tên và mã tài khoản, kể cả người đã bị khóa từng lập hóa đơn. Danh sách người bán chỉ trả mã và tên. Có thể kết hợp với trạng thái, hình thức và ngày bán. Khi nhập mã hóa đơn, hệ thống tìm trên mọi ngày. Xóa mã để trở về ngày đã chọn.
+- Bộ lọc được lưu trong địa chỉ trang. Mở chi tiết rồi quay lại bằng liên kết về danh sách để giữ lựa chọn. Chọn **Xóa bộ lọc** để khôi phục mặc định.
+
+### Bỏ hóa đơn chờ và hủy hóa đơn đã thu tiền (UC-06)
+
+- **Bỏ** trong danh sách chờ chỉ áp dụng khi hóa đơn vẫn chờ chuyển khoản. Nếu có khoản tiền đã ghi nhận, kiểm tra giao dịch và xác nhận trước khi bỏ. Khoản cần hoàn được chuyển sang đối soát, hệ thống không tự trả tiền.
+- Nếu quầy khác vừa thu tiền hoặc giao dịch SePay đã thay đổi, máy chủ trả 409 và quầy tải lại dữ liệu. Đọc thông báo kèm mã hóa đơn trước khi thao tác tiếp.
+- Chỉ chủ tiệm được mở chi tiết hóa đơn đã thanh toán, chọn **Hủy hóa đơn**, nhập lý do và xác nhận hủy. Hàng được cộng lại vào đúng lô trên kệ. Phiếu chuyển tự động trước đó vẫn được giữ.
+- Quầy mới gửi `expectedStatus` và phiên bản giao dịch đã thấy (`expectedPaymentVersion`) khi bỏ hóa đơn chờ. API vẫn nhận yêu cầu chỉ có lý do từ phiên bản cũ. Cần cập nhật và tải lại tất cả các quầy để áp dụng kiểm tra trên mọi máy.
+
 ## 13.4. Chuyển kho (UC-07)
+
+Khi quét liên tiếp, đợi quầy tra cứu xong tất cả các mã rồi kiểm tra số lượng. Trong lúc chờ, quầy vẫn nhận mã mới và tạm khóa đổi vị trí, đảo chiều và **Kiểm tra phiếu**.
 
 **21/12/2026 · Đã duyệt D1–D7 tại f8f4db8.** Đã triển khai SC-11 và tự bù khi thanh toán theo BR-18 trên nhánh tính năng. Xem [kế hoạch](stock-transfers-test-plan.md), [ADR 0014](adr/0014-stock-transfers.md) và [kết quả còn chờ nghiệm thu](stock-transfers-test-results.md).
 
@@ -210,6 +278,8 @@ flowchart TD
 
 ## 13.5. Xuất hủy (UC-08)
 
+Khi mở từ **Hạn dùng**, kiểm tra lại vị trí, lô và số lượng. Quầy tải đủ các trang tồn của sản phẩm. Nếu lô đã hết hàng tại vị trí đã chọn, hãy chọn lại lô hoặc chủ động chọn **Để hệ thống chọn (hạn sớm nhất)**. Không thể thêm dòng vượt tồn của lô hoặc vị trí. Trong lúc tra mã tiếp theo, quầy tạm khóa nút gửi phiếu.
+
 ```mermaid
 flowchart TD
   A[Lô sắp/đã hết hạn] --> C[Chọn lô, số lượng, lý do]
@@ -223,6 +293,8 @@ flowchart TD
 ```
 
 ## 13.6. Kiểm kê (UC-09)
+
+Quét mã để đưa con trỏ vào ô của đơn vị vừa quét. Dòng chưa đếm có các ô trống. Nhập ít nhất một số trước khi lưu, nhập **0** nếu không còn hàng. Nếu đếm nhiều đơn vị, quầy cộng theo hệ số của từng đơn vị và chỉ lưu tổng quy đổi. Ví dụ 2 thùng 24 chai và 3 chai lẻ được lưu thành 51 chai. Dùng **Đánh dấu chưa đếm** để bỏ kết quả đã lưu.
 
 ```mermaid
 flowchart TD

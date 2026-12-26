@@ -3,6 +3,7 @@ import { LockSimpleIcon, PlusIcon, UsersIcon } from '@phosphor-icons/react'
 import type { Account } from '../../../api/users'
 import { StaffDialog } from '../components/StaffDialog'
 import { useStaff } from '../hooks/useStaff'
+import { OwnerApprovals } from '../../../offline/OwnerApprovals'
 
 const messages = {
   create: 'Đã thêm nhân viên.', manage: 'Đã lưu tên.', pin: 'Đã đặt lại PIN.',
@@ -74,6 +75,7 @@ export function StaffPage() {
         </li>)}
         </ul>
       </div>}
+    {list.isSuccess && <OwnerApprovals staff={staff} />}
     {editing !== undefined && <StaffDialog user={editing} save={save} close={action => {
       setEditing(undefined)
       if (action) {
