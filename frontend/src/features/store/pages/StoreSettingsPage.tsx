@@ -7,6 +7,7 @@ import { ApiError } from '../../../api/types'
 import type { StoreSettings } from '../../../api/store'
 import { bankName } from '../../../lib/vietqr'
 import { useStoreAdmin } from '../hooks/useStoreAdmin'
+import { QuickButtonSettings } from '../../catalog/components/QuickButtonSettings'
 import { fieldsOf, storeSettingsSchema, toSettings, type StoreFields } from '../schemas/storeSettingsSchema'
 
 const secondary = 'min-h-12 rounded-xl border border-line bg-surface px-4 font-semibold hover:bg-paper'
@@ -187,5 +188,6 @@ export function StoreSettingsPage() {
         <button className={secondary} onClick={reload}>Thử lại</button>
       </div> : settings.data && <Editor key={settings.data.version} current={settings.data} reload={reload}
         save={async input => { await save(input); setSaved(true) }} saved={saved} clearNotice={() => setSaved(false)} />}
+    <QuickButtonSettings />
   </section>
 }

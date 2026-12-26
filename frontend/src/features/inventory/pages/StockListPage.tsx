@@ -1,6 +1,12 @@
+import { ExportExcel } from '../../report/ExportExcel'
 import { CalendarXIcon, CaretRightIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
+import { ScanBarcode, RotateCcw } from 'lucide-react'
+import { ScanPanel } from '../../../components/ui/ScanPanel'
+import { normalizeBarcode } from '../../../lib/barcode'
+import { useListFilters } from '../../../lib/useListFilters'
+import { useReferences, type Category } from '../../catalog/catalogAdmin'
 import { useAuthStore } from '../../../stores/useAuthStore'
 import type { ProductListItemResponse, ProductStockFilter } from '../../../api/catalog'
 import { ChoiceChips, type Choice } from '../../../components/ui/ChoiceChips'
@@ -37,26 +43,27 @@ const columns: DataColumn<ProductListItemResponse>[] = [
 // Tồn kho (UC-10, SC-06/07): danh sách sản phẩm và tổng tồn, lọc sắp hết / tồn âm / cần kiểm kê; chạm để xem lô và thẻ kho.
 export function StockListPage() {
   const owner = useAuthStore(state => state.session?.user.role === 'owner')
-  const [keyword, setKeyword] = useState('')
-  const [params, setParams] = useSearchParams()
+  const [scanning, setScanning] = useState(false)
+  const { params, change, id, clear, suffix } = useListFilters()
+  const keyword = params.get('keyword') ?? ''
+  const categories = useReferences<Category>('categories')
+  const categoryId = id('categoryId')
+  const status = params.get('status')
   const filter = filterChoices.find(choice => choice.value === params.get('stockFilter'))?.value ?? ''
-  const setFilter = (value: ProductStockFilter | '') => setParams(previous => {
-    const next = new URLSearchParams(previous)
-    if (value) next.set('stockFilter', value)
-    else next.delete('stockFilter')
-    return next
-  })
+  const setFilter = (value: ProductStockFilter | '') => change('stockFilter', value)
   const locations = useLocations()
   const summary = useExpirySummary()
   const pendingDisposals = usePendingDisposalCount().data
-  const products = useProductBrowse({ keyword: keyword.trim() || undefined, stockFilter: filter || undefined, pageSize: 30 })
+  const products = useProductBrowse({ keyword: keyword.trim() || undefined, stockFilter: filter || undefined,
+    categoryId, status: status === 'active' || status === 'inactive' || status === 'incomplete' ? status : undefined, pageSize: 30 })
   const items = products.data?.pages.flatMap((page) => page.items) ?? []
   const totalCount = products.data?.pages[0]?.totalCount ?? 0
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 lg:max-w-none">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h1 className="text-2xl font-bold">Tồn kho</h1>
+        <h1 className="text-2xl font-bold">Tồn kho</h1><ExportExcel data="catalog" />
+        {owner && <Link className="min-h-12 py-3 font-semibold text-brand-700" to="/danh-muc">Quản lý danh mục</Link>}
         {/* Trên điện thoại các màn hình phụ (Hạn dùng, Xuất hủy) vào từ đây; trên máy tính có thêm ở menu bên. */}
         <span className="flex flex-wrap gap-x-4 text-sm font-semibold">
           {owner && <Link to="/dat-hang/goi-y" className="flex min-h-12 items-center text-brand-700 underline-offset-4 hover:underline">Gợi ý đặt hàng</Link>}
@@ -87,8 +94,8 @@ export function StockListPage() {
         </Link>
       )}
 
-      <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3 lg:flex-row lg:items-end lg:gap-6 lg:p-4">
-        <div className="flex flex-col gap-1 lg:w-96">
+      <div className="grid min-w-0 gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-1 sm:col-span-2 xl:col-span-1">
           <label htmlFor="stock-search" className="text-sm font-semibold">
             Tìm sản phẩm
           </label>
@@ -100,12 +107,39 @@ export function StockListPage() {
               autoComplete="off"
               placeholder="Tên không dấu hoặc mã vạch"
               value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
+              maxLength={200}
+              onChange={(event) => change('keyword', event.target.value)}
               className="h-12 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-base focus:border-brand-600 focus:outline-2 focus:outline-brand-500/40"
             />
           </div>
         </div>
-        <ChoiceChips label="Lọc theo tồn" choices={filterChoices} value={filter} onChange={setFilter} />
+        <label className="grid min-w-0 gap-1 text-sm font-semibold">Nhóm hàng
+          <select className="h-12 w-full min-w-0 rounded-lg border border-line bg-surface px-3 text-base font-normal"
+            value={categoryId ?? ''} onChange={e => change('categoryId', e.target.value)}>
+            <option value="">Tất cả nhóm</option>
+            {categoryId && !categories.data?.some(g => g.id === categoryId) && <option value={categoryId}>Nhóm #{categoryId}</option>}
+            {categories.data?.map(g => <option key={g.id} value={g.id}>{g.name}{!g.isActive && ' (đã ẩn)'}</option>)}
+          </select>
+        </label>
+        <label className="grid min-w-0 gap-1 text-sm font-semibold">Trạng thái sản phẩm
+          <select className="h-12 w-full min-w-0 rounded-lg border border-line bg-surface px-3 text-base font-normal"
+            value={status ?? ''} onChange={e => change('status', e.target.value)}>
+            <option value="">Mọi trạng thái</option><option value="active">Đang bán</option>
+            <option value="incomplete">Chờ duyệt giá</option><option value="inactive">Ngừng bán</option>
+          </select>
+        </label>
+        {categories.isError && <p role="alert" className="col-span-full text-bad">Không tải được nhóm hàng. <button onClick={() => void categories.refetch()} className="underline">Thử lại</button></p>}
+        <div className="col-span-full flex flex-wrap items-end gap-3">
+          <ChoiceChips label="Lọc theo tồn" choices={filterChoices} value={filter} onChange={setFilter} />
+          <button aria-expanded={scanning} onClick={() => setScanning(!scanning)} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-brand-600 px-3 font-semibold text-brand-700">
+            <ScanBarcode size={20} />{scanning ? 'Đóng quét mã' : 'Quét mã'}
+          </button>
+          {suffix && <button className="inline-flex min-h-12 items-center gap-2 font-semibold text-brand-700" onClick={clear}><RotateCcw size={17} />Xóa bộ lọc</button>}
+        </div>
+        {scanning && <div className="col-span-full"><ScanPanel onCode={code => {
+          change('keyword', normalizeBarcode(code))
+          setScanning(false)
+        }} /></div>}
       </div>
 
       <p className="text-sm text-ink-muted" aria-live="polite">
@@ -119,7 +153,7 @@ export function StockListPage() {
           rows={items}
           columns={columns}
           rowKey={(item) => item.id}
-          rowHref={(item) => `/ton-kho/${item.id}`}
+          rowHref={(item) => `/ton-kho/${item.id}${suffix}`}
           dimmed={products.isPlaceholderData}
           renderCard={(item) => (
             <>
