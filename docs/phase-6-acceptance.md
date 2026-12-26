@@ -1,6 +1,6 @@
 # Giai đoạn 6 — PWA và xuất Excel
 
-Cập nhật ngày 25/12/2026. Bản triển khai đang chờ nghiệm thu. Không dùng để thu tiền thật khi còn thiếu đối soát ngoại tuyến.
+Cập nhật ngày 26/12/2026. Bản triển khai đang chờ nghiệm thu. Xem [rà soát UC-01 đến UC-11 và thử tải API](phase-6-review.md). Chưa dùng để thu tiền thật khi còn thiếu nghiệm thu đối soát ngoại tuyến.
 
 ## Cách sử dụng
 
@@ -28,7 +28,8 @@ Ngày 25/12/2026, 13 kiểm thử Vitest trong receipt-review, offline-queue và
 - [ ] Cài và mở độc lập trên Android, iPhone, máy quầy. Nâng phiên bản khi nhiều tab đang bán, kiểm tra bàn phím, trình đọc màn hình và máy quét thật.
 - [ ] Mở lại khi phiên hết hạn, đổi người dùng, thu hồi quyền, sai đồng hồ và danh mục ở mốc 24 giờ. Kiểm tra mất điện, đầy bộ nhớ và khôi phục đơn.
 - [ ] Đối chiếu tám báo cáo trong Excel và LibreOffice với nguồn, gồm dữ liệu nhiều trang thay đổi trong lúc tải, thiếu giá vốn, số lớn và quyền nhân viên.
-- [ ] Đo thời gian tìm kiếm, bán hàng và đồng bộ với 1.000 sản phẩm và nhiều quầy. Chưa chạy thử tại tiệm, chưa kiểm chứng webhook SePay thật qua HTTPS hay khôi phục từ bản sao lưu.
+- [x] Đo API tìm kiếm, tra mã, bán tiền mặt và đồng bộ với 5.000 sản phẩm bổ sung và 5 tài khoản đồng thời trên SQL Server tạm. Xem [số đo và giới hạn](phase-6-review.md).
+- [ ] Đo từ lúc quét đến khi giỏ hiển thị và thời gian thu tiền tại tiệm. Chưa kiểm chứng webhook SePay thật qua HTTPS hay khôi phục từ bản sao lưu.
 - [ ] Thử duyệt ngoại lệ trên quầy thật sau đổi ca, hai tab gửi đồng thời, mất kết nối sau khi ghi và ranh giới 24 giờ của lịch sử giá. Kiểm tra quyền SQL bằng tài khoản ứng dụng và diễn tập nâng cấp từ bản V009 có dữ liệu.
 
 ### Duyệt ngoại lệ ngày 25/12/2026
