@@ -3,6 +3,8 @@ import { LockSimpleIcon, PlusIcon, UsersIcon } from '@phosphor-icons/react'
 import type { Account } from '../../../api/users'
 import { StaffDialog } from '../components/StaffDialog'
 import { useStaff } from '../hooks/useStaff'
+import { OwnerApprovals } from '../../../offline/OwnerApprovals'
+import { foldVietnamese } from '../../../lib/search'
 
 const messages = {
   create: 'Đã thêm nhân viên.', manage: 'Đã lưu tên.', pin: 'Đã đặt lại PIN.',
@@ -20,10 +22,11 @@ export function StaffPage() {
 
   const staff = list.data ?? []
   const active = staff.filter(person => person.isActive).length
-  const keyword = search.trim().toLocaleLowerCase('vi')
+  const keyword = foldVietnamese(search)
+  const digits = keyword.replace(/[\s().-]/g, '')
   const rows = staff.filter(person =>
     (status === 'all' || person.isActive === (status === 'active')) &&
-    (person.name.toLocaleLowerCase('vi').includes(keyword) || person.phone.includes(keyword)))
+    (foldVietnamese(person.name).includes(keyword) || (digits !== '' && person.phone.includes(digits))))
   const open = (person: Account | null) => {
     setNotice('')
     setEditing(person)
@@ -74,6 +77,7 @@ export function StaffPage() {
         </li>)}
         </ul>
       </div>}
+    {list.isSuccess && <OwnerApprovals staff={staff} />}
     {editing !== undefined && <StaffDialog user={editing} save={save} close={action => {
       setEditing(undefined)
       if (action) {
