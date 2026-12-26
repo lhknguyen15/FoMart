@@ -89,10 +89,29 @@ export function IdleGuard({ loginId, children }: { loginId: string, children: Re
       if (current()) localStorage.setItem(key, JSON.stringify({ stamp, until }))
     }
 
+    // Chỉ tiếp tục ở quầy đến hạn đã xác minh. Không gia hạn khi máy chủ chưa trả lời.
+    function resumeTillOffline() {
+      if (navigator.onLine || window.location.pathname !== '/' || !current()) return false
+      try {
+        const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
+        const session = useAuthStore.getState().session
+        if (!session || !Number.isFinite(saved?.stamp) || !Number.isFinite(saved?.until)) return false
+        const until = Math.min(saved.until, deadline || saved.until, Date.parse(session.accessTokenExpiresAt))
+        if (!Number.isFinite(until) || until <= Date.now() || until - Date.now() > 480 * 60000) return false
+        apply(saved.stamp, until)
+        if (!current() || deadline <= Date.now()) return false
+        ready = true
+        setVerified(true)
+        setPhase('ready')
+        return true
+      } catch { return false }
+    }
+
     async function check(activity: boolean) {
       if (!current() || (activity && extending)) return
       const start = Date.now()
       if (deadline && start >= deadline) return lock()
+      if (!activity && resumeTillOffline()) return
       const id = ++requestId
       if (activity) {
         extending = true
@@ -157,6 +176,7 @@ export function IdleGuard({ loginId, children }: { loginId: string, children: Re
     }
     for (const name of inputs) window.addEventListener(name, input, { signal, capture: true })
     window.addEventListener('storage', storage, { signal })
+    window.addEventListener('online', () => { if (!document.hidden) void check(false) }, { signal })
     document.addEventListener('visibilitychange', visibility, { signal })
     window.addEventListener('fomart-policy-changed', visibility, { signal })
     window.addEventListener('pageshow', event => { if (event.persisted) visibility() }, { signal })

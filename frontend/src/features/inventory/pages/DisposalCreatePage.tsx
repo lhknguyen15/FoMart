@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { TrashIcon, WarningIcon } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { ProductResponse } from '../../../api/catalog'
@@ -43,6 +43,9 @@ export function DisposalCreatePage() {
 
   const [editing, setEditing] = useState<Editing | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const lookupBusy = useRef(false)
+  const [scanning, setScanning] = useState(false)
+  const loadingPrefill = !prefillDone && prefillProduct.isPending
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const {
@@ -83,18 +86,31 @@ export function DisposalCreatePage() {
 
   // Quét mã hàng bể / hư (camera, máy quét bàn phím, ảnh, gõ mã): tra mã → mở dòng với đúng đơn vị vừa quét.
   const handleCode = async (raw: string) => {
+    if (lookupBusy.current || shownEditing || create.isPending || loadingPrefill) return
+    lookupBusy.current = true
+    setScanning(true)
+    setNotice(null)
     try {
       const item = await lookup(raw)
       const product = await loadProduct(item.productId)
+      if (!product.units.some(unit => unit.id === item.unitId && unit.isActive)) {
+        scanFeedback('warn')
+        setNotice('Đơn vị vừa quét đã ngừng dùng. Hãy chọn đơn vị khác.')
+        return
+      }
       scanFeedback('ok')
       open(product, item.unitId)
     } catch (caught) {
       scanFeedback('warn')
       setNotice(caught instanceof ApiError && caught.status === 404 ? `Mã ${raw.trim()} chưa có trong danh mục.` : 'Không tra được mã.')
+    } finally {
+      lookupBusy.current = false
+      setScanning(false)
     }
   }
 
   const submit = (values: DisposalValues) => {
+    if (scanning || shownEditing || create.isPending) return
     setSubmitError(null)
     create.mutate(
       {
@@ -137,7 +153,13 @@ export function DisposalCreatePage() {
             }}
           />
         )}
-        {!shownEditing && (
+        {scanning && <p role="status">Đang tìm hàng theo mã…</p>}
+        {!shownEditing && !loadingPrefill && !prefillDone && prefillProduct.isError && (
+          <p role="alert" className="text-bad">Không tải được sản phẩm từ danh sách hạn dùng.
+            <button type="button" className="min-h-11 px-3 underline" onClick={() => void prefillProduct.refetch()}>Thử lại</button>
+          </p>
+        )}
+        {!shownEditing && !loadingPrefill && !scanning && !create.isPending && (
           <>
             <ScanPanel onCode={(code) => void handleCode(code)} />
             {notice && (
@@ -155,7 +177,7 @@ export function DisposalCreatePage() {
             />
           </>
         )}
-        {shownEditing === null && prefillProductId > 0 && !prefillDone && prefillProduct.isPending && <p className="text-ink-muted">Đang tải sản phẩm…</p>}
+        {loadingPrefill && <p className="text-ink-muted">Đang tải sản phẩm…</p>}
       </div>
 
       {/* Chỉ cột phải là <form> của phiếu; form con soạn dòng ở cột trái là <form> riêng (HTML không cho lồng form). */}
@@ -180,6 +202,7 @@ export function DisposalCreatePage() {
                 <button
                   type="button"
                   onClick={() => remove(index)}
+                  disabled={create.isPending}
                   aria-label={`Bỏ dòng ${field.productName}`}
                   className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-line text-bad active:bg-bad/10"
                 >
@@ -197,6 +220,7 @@ export function DisposalCreatePage() {
           </label>
           <input
             id="disposal-note"
+            readOnly={create.isPending}
             autoComplete="off"
             placeholder="Dọn kệ cuối tuần…"
             className="h-12 w-full rounded-lg border border-line bg-surface px-3 text-base focus:border-brand-600 focus:outline-2 focus:outline-brand-500/40"
@@ -214,7 +238,7 @@ export function DisposalCreatePage() {
             <div className="grid grid-cols-[1fr_auto] gap-2">
               <button
                 type="submit"
-                disabled={create.isPending || fields.length === 0 || shownEditing !== null}
+                disabled={create.isPending || scanning || loadingPrefill || fields.length === 0 || shownEditing !== null}
                 className="h-12 rounded-lg bg-brand-600 px-4 font-semibold whitespace-nowrap text-white active:bg-brand-700 disabled:opacity-60"
               >
                 {create.isPending ? 'Đang lưu…' : role === 'owner' ? 'Lưu và trừ tồn' : 'Gửi chủ tiệm duyệt'}

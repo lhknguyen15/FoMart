@@ -46,8 +46,14 @@ export interface StockMoveResponse {
 
 // GET /api/stock?productId=: tồn theo lô và vị trí của một sản phẩm (bỏ lô đã hết).
 export async function getProductStock(productId: number, signal?: AbortSignal): Promise<StockLotResponse[]> {
-  const response = await request<PagedResult<StockLotResponse>>(`/api/stock?productId=${productId}&pageSize=200`, { signal })
-  return response.dataResponse.items
+  const url = `/api/stock?productId=${productId}&pageSize=200`
+  const { dataResponse: first } = await request<PagedResult<StockLotResponse>>(url, { signal })
+  const items = [...first.items]
+  for (let page = 2; page <= first.totalPages; page++) {
+    const next = await request<PagedResult<StockLotResponse>>(`${url}&page=${page}`, { signal })
+    items.push(...next.dataResponse.items)
+  }
+  return items
 }
 
 // GET /api/stock/moves: thẻ kho một sản phẩm, có phân trang.

@@ -1,6 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { cancelSale, confirmSalePayment, createSale, getSale, searchSales, type CreateSaleRequest, type SaleSearchParams } from '../../../api/sales'
 import { productKeys } from '../../catalog/hooks/useProducts'
+import { ApiError } from '../../../api/types'
 
 // Query key của chủ đề Sale.
 export const saleKeys = {
@@ -77,7 +78,10 @@ export function useConfirmSalePayment() {
 export function useCancelSale() {
   const invalidate = useInvalidateAfterSale()
   return useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) => cancelSale(id, reason),
+    mutationFn: cancelSale,
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) return invalidate()
+    },
     onSuccess: invalidate,
   })
 }
