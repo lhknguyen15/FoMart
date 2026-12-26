@@ -89,3 +89,12 @@ Trước khi sửa, hai yêu cầu bỏ hóa đơn chờ đã trả 200 dù hóa
 
 - [ ] Thử hai quầy trên trình duyệt cùng thao tác với một hóa đơn, kiểm tra khi SePay báo tiền vào và khi mất mạng giữa lúc hủy. Cập nhật cả hai quầy để gửi trạng thái dự kiến.
 - [ ] Thử máy quét thật với nhiều mã khi mạng chậm, kiểm tra đổi vị trí và đối chiếu tồn sau khi chuyển.
+
+## UC-08 và UC-09 · Lô xuất hủy và số đếm thực tế
+
+Trước khi sửa, bốn ca mới tái hiện lỗi chọn đơn vị khi quét, thiếu lô ở trang sau, lô điền sẵn không còn tồn và gửi phiếu trong lúc tra cứu. Sau khi sửa, 11 ca Vitest trong inventory-entry và stock-transfers đạt, gồm cả mở lại số đếm 0 và 51 chai. Build và lint đạt. Vite còn cảnh báo gói lớn hơn 500 kB.
+
+Playwright trên Chrome với API giả ở 360 px và 1280 px đã kiểm tra chọn đúng lô trang hai, chặn thêm vượt tồn, thêm dòng hợp lệ, gõ mã để vào đúng ô đơn vị, khóa lưu khi chưa đếm và gửi số 0. Hai trang không tràn ngang trong các bước đã thử.
+
+- [ ] Thử camera và máy quét thật khi mạng chậm, kiểm tra lô thay đổi giữa lúc lập và duyệt phiếu.
+- [ ] Chạy xuyên suốt trên SQL Server riêng với sản phẩm có hơn 200 dòng tồn, nhiều vị trí, nhiều dòng hủy cùng lô và biến động trong lúc đếm. Đối chiếu sổ kho sau duyệt.

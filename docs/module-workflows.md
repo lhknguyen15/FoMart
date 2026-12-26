@@ -278,6 +278,8 @@ flowchart TD
 
 ## 13.5. Xuất hủy (UC-08)
 
+Khi mở từ **Hạn dùng**, kiểm tra lại vị trí, lô và số lượng. Quầy tải đủ các trang tồn của sản phẩm. Nếu lô đã hết hàng tại vị trí đã chọn, hãy chọn lại lô hoặc chủ động chọn **Để hệ thống chọn (hạn sớm nhất)**. Không thể thêm dòng vượt tồn của lô hoặc vị trí. Trong lúc tra mã tiếp theo, quầy tạm khóa nút gửi phiếu.
+
 ```mermaid
 flowchart TD
   A[Lô sắp/đã hết hạn] --> C[Chọn lô, số lượng, lý do]
@@ -291,6 +293,8 @@ flowchart TD
 ```
 
 ## 13.6. Kiểm kê (UC-09)
+
+Quét mã để đưa con trỏ vào ô của đơn vị vừa quét. Dòng chưa đếm có các ô trống. Nhập ít nhất một số trước khi lưu, nhập **0** nếu không còn hàng. Nếu đếm nhiều đơn vị, quầy cộng theo hệ số của từng đơn vị và chỉ lưu tổng quy đổi. Ví dụ 2 thùng 24 chai và 3 chai lẻ được lưu thành 51 chai. Dùng **Đánh dấu chưa đếm** để bỏ kết quả đã lưu.
 
 ```mermaid
 flowchart TD
