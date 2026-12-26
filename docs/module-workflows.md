@@ -1,8 +1,33 @@
 # Sơ đồ workflow theo module
 
+## Tự xác nhận chuyển khoản qua SePay
+
+**25/12/2026 · Chờ duyệt D1–D7.** [Kế hoạch kiểm thử](sepay-test-plan.md) sau khi [PR #53](https://github.com/lhknguyen15/FoMart/pull/53) đã merge vào develop tại `b81a34a`. Đây là luồng đề xuất cho UC-05 và SC-15. Hiện tại thu ngân vẫn xác nhận thủ công.
+
+```mermaid
+flowchart TD
+  A[Hóa đơn chờ và VietQR] --> B[Thu ngân kiểm tra tiền và xác nhận tay]
+  A --> C[SePay gửi webhook khi tiệm bật]
+  C --> D{Chữ ký và dữ liệu hợp lệ?}
+  D -->|Không| E[Từ chối và giữ nguyên sổ]
+  D -->|Có| F{Tiền vào đúng tài khoản và ID mới?}
+  F -->|Không| G[Không ghi thêm hoặc báo xung đột ID]
+  F -->|Có| H{Khớp duy nhất hóa đơn chờ?}
+  H -->|Không| I[Chủ đối soát hoặc xem xét hoàn]
+  I -->|Gán khoản chưa khớp hợp lệ| J{Đủ tiền?}
+  H -->|Có| J
+  J -->|Không| K[Hiện số thiếu và giữ chờ]
+  J -->|Có| L{Chỉ còn hàng hết hạn?}
+  B --> L
+  L -->|Có| M[Chờ người bán kiểm hàng]
+  M -->|Đã kiểm| N[Chốt bán và trừ kho một lần]
+  L -->|Không| N
+  N --> O[Phát tín hiệu sau commit và đọc lại theo quyền]
+```
+
 ## Đồng bộ tồn kho và hóa đơn chờ giữa các máy
 
-**24/12/2026 · Đã duyệt D1–D6 tại cc3f1bb.** Đã triển khai trên nhánh tính năng. Xem [kế hoạch](realtime-sync-test-plan.md), [ADR 0015](adr/0015-realtime-sync.md) và [kết quả, phạm vi còn lại](realtime-sync-test-results.md). Tự xác nhận qua SePay thuộc [ADR-0004](adr/0004-sepay-transfer-confirmation.md).
+**24/12/2026 · Đã duyệt D1–D6 tại cc3f1bb.** Đã merge qua PR #53 tại `b81a34a`. Xem [kế hoạch](realtime-sync-test-plan.md), [ADR 0015](adr/0015-realtime-sync.md) và [kết quả, phạm vi còn lại](realtime-sync-test-results.md). Tự xác nhận qua SePay thuộc [ADR-0004](adr/0004-sepay-transfer-confirmation.md).
 
 ```mermaid
 flowchart TD
