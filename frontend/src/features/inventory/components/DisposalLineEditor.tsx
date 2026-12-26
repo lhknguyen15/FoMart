@@ -55,11 +55,16 @@ export function DisposalLineEditor({ product, initial, onAdd, onCancel }: Dispos
   const baseQty = unit && Number.isInteger(qty) ? qty * unit.factor : null
   const chosenLot = locationLots.find((lot) => lot.lotId === lotId)
   const available = lotId ? (chosenLot?.qty ?? 0) : locationLots.reduce((sum, lot) => sum + lot.qty, 0)
+  const missingLot = lotId > 0 && !chosenLot
+  const loading = lots.isPending || locations.isPending
+  const failed = lots.isError || locations.isError
+  const blocked = loading || failed || missingLot || !unit || !locations.data?.some(l => l.id === locationId)
+    || (baseQty !== null && baseQty > available)
   const lotText = (lot: (typeof locationLots)[number]) =>
     [lot.lotNo ? `Lô ${lot.lotNo}` : 'Lô không số', lot.expiryDate ? `HSD ${formatDate(lot.expiryDate)}` : null, `còn ${lot.qty}`].filter(Boolean).join(' · ')
 
   const submit = (values: DisposalLineValues) => {
-    if (!unit || baseQty === null) return
+    if (blocked || !unit || baseQty === null) return
     const location = locations.data?.find((item) => item.id === values.locationId)
     onAdd({
       productId: product.id,
@@ -109,6 +114,7 @@ export function DisposalLineEditor({ product, initial, onAdd, onCancel }: Dispos
           {/* Điều khiển bằng value: danh sách lô tải sau, ô chọn vẫn hiện đúng lô điền sẵn từ màn hình Hạn dùng. */}
           <select id="disposal-lot" className={selectClass} value={lotId} onChange={(event) => setValue('lotId', Number(event.target.value))}>
             <option value={0}>Để hệ thống chọn (hạn sớm nhất)</option>
+            {missingLot && <option disabled value={lotId}>Lô đã chọn · #{lotId}</option>}
             {locationLots.map((lot) => (
               <option key={lot.lotId} value={lot.lotId}>
                 {lotText(lot)}
@@ -144,11 +150,18 @@ export function DisposalLineEditor({ product, initial, onAdd, onCancel }: Dispos
         </label>
         <input id="disposal-qty" inputMode="numeric" aria-invalid={errors.qty ? true : undefined} className={`${inputClass} tabular-nums sm:w-40`} {...register('qty', { valueAsNumber: true })} />
         {errors.qty && <p className="text-sm font-semibold text-bad">{errors.qty.message}</p>}
-        <p className={`text-sm tabular-nums ${baseQty !== null && baseQty > available ? 'font-semibold text-bad' : 'text-ink-muted'}`}>
+        {failed ? <div role="alert" className="text-bad">Không tải được tồn hoặc vị trí.
+          <button type="button" className="min-h-11 px-3 underline" onClick={() => {
+            void lots.refetch()
+            void locations.refetch()
+          }}>Thử lại</button>
+        </div> : loading ? <p role="status">Đang kiểm tra tồn…</p>
+        : missingLot ? <p role="alert" className="text-bad">Lô đã chọn không còn hàng tại vị trí này. Hãy kiểm tra và chọn lại lô.</p>
+        : <p className={`text-sm tabular-nums ${baseQty !== null && baseQty > available ? 'font-semibold text-bad' : 'text-ink-muted'}`}>
           {baseQty !== null && unit && unit.factor > 1 ? `= ${baseQty} ${baseUnit?.name ?? ''} · ` : ''}
           Hệ thống còn {available} {baseUnit?.name ?? ''} {lotId ? 'ở lô này' : 'ở vị trí này'}
           {baseQty !== null && baseQty > available ? ': không đủ để hủy, hãy kiểm kê trước.' : ''}
-        </p>
+        </p>}
       </div>
 
       <ChoiceChips label="Lý do" choices={reasonChoices} value={reason} onChange={(value) => value && setValue('reason', value)} />
@@ -162,7 +175,7 @@ export function DisposalLineEditor({ product, initial, onAdd, onCancel }: Dispos
       </div>
 
       <div className="grid grid-cols-[1fr_auto] gap-2">
-        <button type="submit" className="h-12 rounded-lg bg-brand-600 font-semibold text-white active:bg-brand-700">
+        <button type="submit" disabled={blocked} className="h-12 rounded-lg bg-brand-600 font-semibold text-white active:bg-brand-700 disabled:opacity-50">
           Thêm vào phiếu
         </button>
         <button type="button" onClick={onCancel} className="h-12 rounded-lg border border-line bg-surface px-4 font-semibold">
