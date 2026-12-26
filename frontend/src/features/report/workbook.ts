@@ -4,12 +4,13 @@ import { getInventoryValue, getLoss, getSlowMoving, type BestSellersReportRespon
   type GrossProfitReportResponse, type InventoryValueReportResponse, type LossReportResponse,
   type OverviewResponse, type RecordingRateReportResponse, type RevenueReportResponse,
   type SlowMovingReportResponse } from '../../api/report'
-import { formatDateTime } from '../../lib/format'
+import { formatDateTime, stockDocumentLabels, todayInVietnam } from '../../lib/format'
+import { getStockMoves } from '../../api/inventory'
 import { useAuthStore } from '../../stores/useAuthStore'
 
 export type ExportData = 'catalog' | OverviewResponse | RevenueReportResponse | BestSellersReportResponse |
   GrossProfitReportResponse | InventoryValueReportResponse | LossReportResponse | SlowMovingReportResponse |
-  RecordingRateReportResponse
+  RecordingRateReportResponse | { kind: 'stock-card'; productId: number; name: string; unit: string; firstId: number; totalCount: number }
 
 type Tab = Sheet<FileContent>
 type Value = string | number | null
@@ -50,6 +51,16 @@ async function sheets(d: ExportData, signal: AbortSignal): Promise<Tab[]> {
     return [table('Danh mục', ['Mã SP', 'Sản phẩm', 'Nhóm', 'Đơn vị cơ sở', 'Mã vạch', 'Giá bán (đ)', 'Tổng tồn', 'Tồn tối thiểu', 'Cần kiểm kê', 'Trạng thái'],
       products.map(p => [p.id, p.name, p.categoryName, p.baseUnitName, p.baseBarcode, p.baseSalePrice, p.totalStock, p.minStock,
         p.needsCount ? 'Có' : 'Không', p.status === 'active' ? 'Đang bán' : p.status === 'inactive' ? 'Ngừng bán' : 'Chưa hoàn chỉnh']))]
+  }
+  if ('kind' in d) {
+    const moves = await pages(async page => {
+      const result = await getStockMoves(d.productId, page, signal)
+      if (result.totalCount !== d.totalCount || (page === 1 && result.items[0]?.id !== d.firstId)) throw Error('changed')
+      return result
+    }, move => String(move.id))
+    return [table('Thẻ kho', ['Thời gian', 'Chứng từ', 'Loại', 'Vị trí', 'Số lô', 'Hạn dùng', 'Tăng', 'Giảm', 'Tồn sau', 'Người làm'],
+      moves.map(m => [formatDateTime(m.createdAt), m.docCode, stockDocumentLabels[m.docType], m.locationName,
+        m.lotNo, m.expiryDate, Math.max(0, m.qtyChange), Math.max(0, -m.qtyChange), m.balance, m.userName]))]
   }
   if ('sales' in d) {
     const a = d.attention
@@ -103,7 +114,10 @@ export async function downloadExcel(d: ExportData, signal: AbortSignal) {
   if (session?.user.role !== 'owner' || signal.aborted) return
   const tabs = await sheets(d, signal)
   const info: Value[][] = [['Xuất lúc', formatDateTime(new Date().toISOString())], ['Ô trống', 'Chưa xác định hoặc không áp dụng']]
-  if (d !== 'catalog') {
+  if (d !== 'catalog' && 'kind' in d) {
+    info.push(['Mã sản phẩm', d.productId], ['Sản phẩm', d.name], ['Đơn vị cơ sở', d.unit],
+      ['Số biến động', d.totalCount], ['Thứ tự', 'Mới nhất trước, giờ Việt Nam'])
+  } else if (d !== 'catalog') {
     info.push(['Cập nhật trên màn hình', formatDateTime(d.updatedAt)])
     if ('from' in d) info.push(['Từ ngày', d.from], ['Đến ngày', d.to])
     if ('date' in d) info.push(['Ngày', d.date])
@@ -118,7 +132,8 @@ export async function downloadExcel(d: ExportData, signal: AbortSignal) {
   if (signal.aborted || current?.user.role !== 'owner' || current.user.id !== session.user.id || current.loginId !== session.loginId) return
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)
-  link.download = 'FoMart-' + tabs[0]?.sheet + '-' + new Date().toISOString().slice(0, 10) + '.xlsx'
+  const product = d !== 'catalog' && 'kind' in d ? '-' + d.productId : ''
+  link.download = 'FoMart-' + tabs[0]?.sheet + product + '-' + todayInVietnam() + '.xlsx'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 }

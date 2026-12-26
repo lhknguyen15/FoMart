@@ -2,10 +2,11 @@ import { Link, useLocation, useParams } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { approveProductPrice, type ProductResponse } from '../../../api/catalog'
 import { useAuthStore } from '../../../stores/useAuthStore'
-import type { DocType, StockLotResponse, StockMoveResponse } from '../../../api/inventory'
+import type { StockLotResponse, StockMoveResponse } from '../../../api/inventory'
+import { ExportExcel } from '../../report/ExportExcel'
 import { ApiError } from '../../../api/types'
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable'
-import { formatDate, formatDateTime, formatMoney } from '../../../lib/format'
+import { formatDate, formatDateTime, formatMoney, stockDocumentLabels as docText } from '../../../lib/format'
 import { productKeys, useProduct } from '../../catalog/hooks/useProducts'
 import { useProductStock, useStockMoves } from '../hooks/useStock'
 
@@ -30,17 +31,6 @@ function PriceReview({ product }: { product: ProductResponse }) {
     </button>}
     {approve.isError && <p role="alert">{approve.error.message}</p>}
   </div>
-}
-
-const docText: Record<DocType, string> = {
-  receipt: 'Nhập hàng',
-  receipt_cancel: 'Hủy phiếu nhập',
-  sale: 'Bán',
-  sale_cancel: 'Hủy hóa đơn',
-  transfer_out: 'Chuyển đi',
-  transfer_in: 'Chuyển đến',
-  disposal: 'Xuất hủy',
-  count_adjust: 'Kiểm kê',
 }
 
 const badge = 'rounded px-1.5 text-xs font-semibold whitespace-nowrap'
@@ -210,9 +200,12 @@ export function StockDetailPage() {
         </section>
 
         <section aria-labelledby="moves" className="flex flex-col gap-2">
-          <h2 id="moves" className="text-lg font-semibold">
-            Thẻ kho · {moveCount} biến động
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="moves" className="text-lg font-semibold">Thẻ kho · {moveCount} biến động</h2>
+            {moves.isSuccess && moveRows[0] && <ExportExcel key={id} data={{
+              kind: 'stock-card', productId: id, name: data.name, unit: baseUnit, totalCount: moveCount, firstId: moveRows[0].id,
+            }} />}
+          </div>
           {moves.isPending && <p className="text-sm text-ink-muted">Đang tải…</p>}
           {moves.isError && <p className="text-sm font-semibold text-bad">{moves.error.message}</p>}
           {moves.isSuccess && moveRows.length === 0 && <p className="text-sm text-ink-muted">Chưa có biến động nào.</p>}
