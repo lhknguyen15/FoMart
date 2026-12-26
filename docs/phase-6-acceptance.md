@@ -98,3 +98,12 @@ Playwright trên Chrome với API giả ở 360 px và 1280 px đã kiểm tra c
 
 - [ ] Thử camera và máy quét thật khi mạng chậm, kiểm tra lô thay đổi giữa lúc lập và duyệt phiếu.
 - [ ] Chạy xuyên suốt trên SQL Server riêng với sản phẩm có hơn 200 dòng tồn, nhiều vị trí, nhiều dòng hủy cùng lô và biến động trong lúc đếm. Đối chiếu sổ kho sau duyệt.
+
+## UC-10 và UC-11 · Excel thẻ kho và tìm nhân viên
+
+Trước khi sửa, kiểm thử xuất thẻ kho và tìm nhân viên không dấu đều thất bại. Sau khi sửa, 20 ca Vitest trong stock-card-export, staff-management, offline-sales và till-product đạt. Build và lint đạt. Vite còn cảnh báo gói lớn hơn 500 kB.
+
+Playwright trên Chrome với API giả ở 360 px và 1280 px đã kiểm tra tìm tên không dấu, số điện thoại có khoảng trắng và dấu gạch nối, cùng việc xuất Excel từ thẻ kho. Đã đọc lại dữ liệu trong hai tệp XLSX, xác nhận đủ 31 biến động từ hai trang, đúng thứ tự chứng từ, tồn sau và mã lô 001.
+
+- [ ] Chạy với API và SQL Server riêng trên thẻ kho lớn, có nhập, bán, chuyển kho và kiểm kê. Kiểm tra tải tệp khi quầy khác ghi thêm giao dịch.
+- [ ] Mở tệp bằng Excel trên máy tính và điện thoại, kiểm tra tài liệu dài, hiển thị tiếng Việt và bộ nhớ.

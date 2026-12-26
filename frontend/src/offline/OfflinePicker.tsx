@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { formatMoney } from '../lib/format'
 import type { OfflineUnit } from './db'
 
-const fold = (text: string) => text.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd')
+import { foldVietnamese as fold } from '../lib/search'
 
 export function OfflinePicker({ items, pick, scan }: {
   items: OfflineUnit[]

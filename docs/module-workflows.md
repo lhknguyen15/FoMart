@@ -115,6 +115,8 @@ flowchart TD
   X --> A[Máy cũ phải đăng nhập lại khi gọi API]
 ```
 
+Tại **Nhân viên**, có thể gõ `do my hanh` để tìm Đỗ Mỹ Hạnh hoặc dán số dạng `0901 234-567`. Kết quả vẫn theo bộ lọc trạng thái đang chọn.
+
 Từ 01/12/2026, module mới phải được duyệt test case/fixture/expected trước implementation theo [quy trình phát triển](dev-workflow.md). Lãi gộp PR #25, Bán chạy PR #27 và Hàng tồn lâu PR #29 đã merge; develop xác minh tại `d487318`. Giá trị tồn kho được duyệt bằng yêu cầu “Hãy thực hiện” ngày 09/12/2026, khóa [IV-D1…D5/expected/wireframe](inventory-value-test-plan.md) tại `72810e3`; triển khai trên `feature/report-inventory-value`. Xem [bằng chứng API/component/CUA/E2E và giới hạn](inventory-value-test-results.md). Đã xác minh ngày 09/12/2026: PR #30 merge `ac86051`, PR #31 merge vào develop `7fede87`; CI push/PR head `7a86f28` success. Local develop đã đồng bộ; giữ nguyên các giới hạn nghiệm thu browser. Hoàn tất module mới trước khi bổ sung test toàn bộ module cũ; chỉ hồi quy trực tiếp liên quan. Module mới sau Giá trị tồn kho là Tổn thất, phải lập bộ test để duyệt trước code.
 
 **Tiến độ ngày 12/12/2026.** Giai đoạn 4 đã merge 8 phần báo cáo vào `develop`. Tổn thất #33 tại `3d0b3ce`, V005 đã áp dụng trên FoMart ngày 09/12, không seed hoặc backfill. Tỷ lệ ghi nhận đã merge kế hoạch #34 tại `09c7e63` và triển khai #35 tại `8915697`. Kế hoạch được duyệt tại `e5c24d7`, có test riêng `37b1008` và `8e0768e` trước code. Giữ nguyên [giới hạn kiểm thử Tổn thất](loss-test-results.md) và [Tỷ lệ ghi nhận](recording-rate-test-results.md), gồm các ca trình duyệt và trợ năng chưa nghiệm thu đầy đủ.
@@ -317,6 +319,12 @@ Nguyên nhân: âm → bán không ghi nhận / thất thoát / không rõ; dư�
 Chi tiết triển khai: [ADR-0005](adr/0005-stock-count-snapshots-and-lot-reconciliation.md). Duyệt chỉ áp dụng chênh lệch đã chốt khi gửi, giữ giao dịch phát sinh sau đó. Bù lô âm và cân bằng giữa các lô bằng sổ `count_adjust`, tổng cân bằng giữa lô bằng 0. Giữ cờ cần kiểm kê nếu vị trí khác còn âm. Dòng chưa đếm phải được chọn bỏ qua rõ ràng, không tự coi là 0.
 
 ## 13.7. Tổng quan và báo cáo doanh thu (UC-10, SC-05/14)
+
+### Xuất thẻ kho
+
+Chủ tiệm mở **Tồn kho → Chi tiết sản phẩm → Thẻ kho** và chọn **Xuất thẻ kho Excel** khi đã có biến động. Tệp gồm toàn bộ lịch sử theo thứ tự mới nhất trước, kể cả các trang chưa mở. Các cột tăng, giảm và tồn sau tính theo đơn vị cơ sở ghi ở trang **Thông tin**. Tệp không chứa giá vốn. Nếu số biến động hoặc dòng mới nhất khác màn hình, hoặc dữ liệu giữa các trang bị trùng hay thiếu, hãy tải lại trang trước khi xuất lại.
+
+### Xem doanh thu
 
 ```mermaid
 flowchart TD
