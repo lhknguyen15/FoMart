@@ -1,5 +1,6 @@
 import { CheckCircleIcon, WarningIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
+import { usePaymentNotice } from '../hooks/usePayments'
 import { Link } from 'react-router'
 import type { PaymentMethod, SaleResponse } from '../../../api/sales'
 import { ApiError } from '../../../api/types'
@@ -32,6 +33,7 @@ export function SalePage() {
   const resetCart = useCartStore((state) => state.reset)
   const lookup = useBarcodeLookup()
   const createSale = useCreateSale()
+  const paymentNotice = usePaymentNotice()
 
   const [notice, setNotice] = useState<Notice | null>(null)
   const [undeclaredFor, setUndeclaredFor] = useState<{ code?: string } | null>(null)
@@ -170,13 +172,17 @@ export function SalePage() {
       </div>
 
       <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
+        {paymentNotice && <p role="status" className="rounded-xl border border-ok bg-ok/10 p-3 font-bold">
+          {paymentNotice.code} đã nhận {formatMoney(paymentNotice.amount)} qua SePay
+          {paymentNotice.difference > 0 && ' · Dư ' + formatMoney(paymentNotice.difference)}
+        </p>}
         {outcome && (
           <div role="status" className={`flex flex-col gap-1 rounded-xl border-2 px-4 py-3 ${outcome.status === 'paid' ? 'border-ok bg-ok/10' : 'border-warn bg-warn/10'}`}>
             <p className="font-semibold">
               {outcome.status === 'paid' ? 'Đã bán' : outcome.status === 'cancelled' ? 'Đã hủy' : 'Chờ chuyển khoản'} <span className="tabular-nums">{outcome.code}</span> ·{' '}
               <span className="tabular-nums">{formatMoney(outcome.total)}</span>
             </p>
-            {outcome.status === 'pending_payment' && <p className="text-sm">Khách quét mã QR bên dưới. Thấy tiền về thì bấm “Đã nhận tiền”.</p>}
+            {outcome.status === 'pending_payment' && <p className="text-sm">Kiểm tra trạng thái nhận tiền bên dưới trước khi xác nhận.</p>}
             {outcome.change !== null && outcome.change > 0 && (
               <p className="text-lg font-bold tabular-nums">Thối {formatMoney(outcome.change)}</p>
             )}

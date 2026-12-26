@@ -62,6 +62,7 @@ export interface SaleResponse {
   createdByName: string
   createdAt: string
   paidAt: string | null
+  paymentSource?: 'manual' | 'sepay' | 'assignment' | null
   syncedAt: string
   cancelledByName: string | null
   cancelledAt: string | null

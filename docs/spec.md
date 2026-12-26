@@ -200,7 +200,7 @@ Bán hàng luôn trừ ở kệ bán; tiệm chỉ có một vị trí thì kho 
 4. Tổng tiền hiển thị lớn, cập nhật sau mỗi lần quét.
 5. Thanh toán:
    - **Tiền mặt** (mặc định): bấm “Xong”. Có thể chọn nhanh mệnh giá khách đưa để xem tiền thối, không bắt buộc.
-   - **Chuyển khoản:** hiện mã VietQR có sẵn số tiền và nội dung là mã hóa đơn. Khách chuyển xong, người bán bấm “Đã nhận”. Tiệm bật SePay thì hóa đơn tự xác nhận khi tiền về đúng mã và đủ số tiền; nút “Đã nhận” vẫn giữ làm dự phòng (ADR-0004).
+   - **Chuyển khoản** dùng VietQR với số tiền và mã hóa đơn. Người bán kiểm tra tiền và bấm “Đã nhận tiền”. Nếu chủ tiệm bật SePay tại SC-15, hệ thống tự xác nhận khoản vào đúng tài khoản, đúng một mã và đủ tiền. Nếu chỉ còn hàng hết hạn, phải chờ người bán kiểm hàng. Khoản thiếu không tự cộng dồn. Chủ tiệm đối soát tại `/doi-soat`, xử lý khoản dư, giao dịch đến sau khi hủy hoặc sau khi xác nhận tay. Không tự hoàn. Xem [ADR-0016](adr/0016-sepay.md).
 6. Hệ thống lưu hóa đơn, quy đổi ra đơn vị cơ sở, trừ tồn tại vị trí kệ bán theo FEFO/FIFO (BR-04), ghi giá vốn theo lô bị trừ, rồi quay về màn hình quét trống.
 
 **Nhánh phụ và ngoại lệ**
