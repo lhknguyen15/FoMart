@@ -1,3 +1,4 @@
+import { ExportExcel } from '../../report/ExportExcel'
 import { CalendarXIcon, CaretRightIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -56,7 +57,7 @@ export function StockListPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 lg:max-w-none">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h1 className="text-2xl font-bold">Tồn kho</h1>
+        <h1 className="text-2xl font-bold">Tồn kho</h1><ExportExcel data="catalog" />
         {/* Trên điện thoại các màn hình phụ (Hạn dùng, Xuất hủy) vào từ đây; trên máy tính có thêm ở menu bên. */}
         <span className="flex flex-wrap gap-x-4 text-sm font-semibold">
           {owner && <Link to="/dat-hang/goi-y" className="flex min-h-12 items-center text-brand-700 underline-offset-4 hover:underline">Gợi ý đặt hàng</Link>}

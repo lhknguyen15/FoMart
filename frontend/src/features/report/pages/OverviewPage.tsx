@@ -1,3 +1,4 @@
+import { ExportExcel } from '../ExportExcel'
 import { ArrowClockwiseIcon, CaretRightIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -25,7 +26,7 @@ export function OverviewPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 lg:max-w-none">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="text-2xl font-bold">Tổng quan</h1>
+        <div><h1 className="text-2xl font-bold">Tổng quan</h1>{data && <ExportExcel data={data} />}
           {data && <p className="mt-1 text-sm text-ink-muted tabular-nums">Ngày {formatDate(data.date)} · Cập nhật {formatTime(data.updatedAt)} (giờ Việt Nam)</p>}
         </div>
         <span className="flex flex-wrap gap-4"><Link to="/bao-cao/ty-le-ghi-nhan" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Tỷ lệ ghi nhận</Link><Link to="/bao-cao/ton-that" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Tổn thất</Link><Link to="/bao-cao/gia-tri-ton" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Giá trị tồn</Link><Link to="/bao-cao/doanh-thu" className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline">Báo cáo doanh thu</Link>

@@ -1,3 +1,4 @@
+import { ExportExcel } from '../ExportExcel'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useRef } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -57,7 +58,7 @@ export function LossPage() {
     { header: 'Lưu ý', cell: notes, className: 'max-w-56 whitespace-normal! wrap-anywhere' },
   ]
   return <div className="min-w-0 space-y-6">
-    <header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold">Tổn thất</h1><p className="mt-2 max-w-prose text-ink-muted">Hàng hủy và chênh lệch kiểm kê được phân loại là tổn thất, theo ngày duyệt.</p></div><Link className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline" to="/bao-cao/gia-tri-ton">Giá trị tồn</Link></header>
+    <header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold">Tổn thất</h1>{data && <ExportExcel data={data} />}<p className="mt-2 max-w-prose text-ink-muted">Hàng hủy và chênh lệch kiểm kê được phân loại là tổn thất, theo ngày duyệt.</p></div><Link className="flex min-h-12 items-center font-semibold text-brand-700 underline-offset-4 hover:underline" to="/bao-cao/gia-tri-ton">Giá trị tồn</Link></header>
     <form noValidate onSubmit={form.handleSubmit(apply)} className="space-y-4 rounded-xl border border-line bg-surface p-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">{(['from', 'to'] as const).map(name => <div key={name} className="flex min-w-0 flex-1 flex-col gap-1 sm:max-w-60"><label className="text-sm font-semibold" htmlFor={`ls-${name}`}>{name === 'from' ? 'Từ ngày' : 'Đến ngày'}</label><input id={`ls-${name}`} type="date" max={today} {...form.register(name)} className={input} aria-invalid={!!form.formState.errors[name]} aria-describedby={`ls-hint ls-${name}-preview${form.formState.errors[name] ? ` ls-${name}-error` : ''}`} /><p id={`ls-${name}-preview`} className="text-sm text-ink-muted tabular-nums">{draft[name] && /^\d{4}-\d{2}-\d{2}$/.test(draft[name]) ? `Ngày đã chọn: ${formatDate(draft[name])}` : 'Chọn ngày hợp lệ.'}</p>{form.formState.errors[name] && <p role="alert" id={`ls-${name}-error`} className="text-sm text-bad">{form.formState.errors[name]?.message}</p>}</div>)}<button type="submit" className="min-h-12 rounded-xl bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 sm:mt-6">Xem báo cáo</button></div>
       <p id="ls-hint" className="max-w-prose text-sm text-ink-muted">Ngày duyệt theo giờ Việt Nam, tính cả hai ngày, tối đa 366 ngày.</p>
