@@ -147,7 +147,13 @@ async function send<T>(
     }
     const message = payload?.message ?? `Máy chủ trả lỗi ${response.status}.`
     const fieldErrors = response.status === 400 ? toFieldErrors(payload?.dataResponse) : undefined
-    throw new ApiError(response.status, message, fieldErrors)
+    const error = new ApiError(response.status, message, fieldErrors)
+    const retry = response.headers.get('Retry-After')
+    if (retry) {
+      const delay = /^\d+$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry) - Date.now()
+      if (Number.isFinite(delay) && delay > 0) error.retryAfterMs = delay
+    }
+    throw error
   }
   if (payload === null) throw new ApiError(response.status, 'Phản hồi của máy chủ không đọc được.')
   return payload

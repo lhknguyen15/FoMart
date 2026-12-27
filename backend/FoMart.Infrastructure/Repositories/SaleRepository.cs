@@ -9,6 +9,26 @@ namespace FoMart.Infrastructure.Repositories;
 public sealed class SaleRepository(FoMartDbContext dbContext)
     : RepositoryBase<Sale>(dbContext), ISaleRepository
 {
+    // Khóa theo từng UUID, kể cả khi chưa có dòng để UPDLOCK. Tự nhả khi kết thúc transaction.
+    public async Task LockCreationAsync(Guid id, CancellationToken ct)
+    {
+        var resource = "sales.create." + id.ToString("D");
+        await DbContext.Database.ExecuteSqlInterpolatedAsync($"""
+            DECLARE @result int;
+            EXEC @result = sys.sp_getapplock @Resource={resource}, @LockMode='Exclusive',
+                @LockOwner='Transaction', @LockTimeout=10000;
+            IF @result < 0 THROW 51017, 'Could not acquire sale creation lock', 1;
+            """, ct);
+    }
+
+    public Task<List<OfflineUnit>> OfflineUnitsAsync(CancellationToken ct) =>
+        DbContext.ProductUnits.AsNoTracking()
+            .Where(u => u.IsActive && u.Product.Status != FoMart.Domain.Enums.ProductStatus.Inactive)
+            .OrderBy(u => u.Id)
+            .Select(u => new OfflineUnit(u.ProductId, u.Product.Name, u.Product.TrackExpiry,
+                u.Id, u.Name, u.Factor, u.SalePrice, u.Barcode))
+            .ToListAsync(ct);
+
     // Tìm hóa đơn, mới nhất trước (theo seq, khóa cụm tăng dần).
     public async Task<PagedResult<SaleListItemResponse>> SearchAsync(
         SaleSearchRequest request, DateTime? fromUtc, DateTime? toUtc, CancellationToken cancellationToken = default)

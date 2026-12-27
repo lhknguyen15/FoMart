@@ -49,6 +49,7 @@ export interface SaleLineResponse {
 }
 
 export interface SaleResponse {
+  isOffline?: boolean
   id: string
   code: string
   status: SaleStatus
