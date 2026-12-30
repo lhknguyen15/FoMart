@@ -9,7 +9,7 @@ namespace FoMart.Tests;
 [Collection("ReportWebHosts")]
 public sealed class MultiTillLoadTests(GrossProfitFixture db, ITestOutputHelper output) : IClassFixture<GrossProfitFixture>
 {
-    private sealed class LoadFactAttribute : FactAttribute
+    public sealed class LoadFactAttribute : FactAttribute
     {
         public LoadFactAttribute()
         {
@@ -18,20 +18,25 @@ public sealed class MultiTillLoadTests(GrossProfitFixture db, ITestOutputHelper 
         }
     }
 
-    [LoadFact, Trait("Category", "Manual")]
-    public async Task FiveUsersSellOneThousandItemsWithoutDuplicateMovements()
+    internal static Task SeedCatalogAsync(GrossProfitFixture fixture)
     {
-        await db.SqlAsync($"""
+        return fixture.SqlAsync($"""
             ;WITH numbers AS (
                 SELECT TOP (5000) ROW_NUMBER() OVER (ORDER BY a.object_id,b.object_id) AS n
                 FROM sys.all_objects a CROSS JOIN sys.all_objects b
             )
             INSERT catalog.products(name,created_by)
-                SELECT CONCAT('LoadItem', n), {db.OwnerId} FROM numbers;
+                SELECT CONCAT('LoadItem', n), {fixture.OwnerId} FROM numbers;
             INSERT catalog.product_units(product_id,name,factor,barcode,sale_price,is_base,is_default_purchase)
                 SELECT id,N'chai',1,CONCAT('88800000',RIGHT(CONCAT('00000',SUBSTRING(name,9,5)),5)),10000,1,1
                 FROM catalog.products WHERE name LIKE 'LoadItem%';
             """);
+    }
+
+    [LoadFact, Trait("Category", "Manual")]
+    public async Task FiveUsersSellOneThousandItemsWithoutDuplicateMovements()
+    {
+        await SeedCatalogAsync(db);
         var tokens = new List<string> { db.OwnerToken, db.StaffToken };
         for (var i = 0; i < 3; i++)
         {

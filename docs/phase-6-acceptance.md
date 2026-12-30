@@ -108,3 +108,16 @@ Playwright trên Chrome với API giả ở 360 px và 1280 px đã kiểm tra t
 
 - [ ] Chạy với API và SQL Server riêng trên thẻ kho lớn, có nhập, bán, chuyển kho và kiểm kê. Kiểm tra tải tệp khi quầy khác ghi thêm giao dịch.
 - [ ] Mở tệp bằng Excel trên máy tính và điện thoại, kiểm tra tài liệu dài, hiển thị tiếng Việt và bộ nhớ.
+
+## NFR-04 · Đo quầy bán trên trình duyệt ngày 30/12/2026
+
+Chạy [MeasureTillBrowser](browser-testing.md#đo-thời-gian-bán-hàng-nfr-04) bằng Chrome trên máy phát triển, Vite preview, API thật và SQL Server tạm với 5.000 sản phẩm bổ sung. Hai chiều rộng chạy lần lượt. Mỗi lượt có năm hóa đơn một món và năm hóa đơn ba món. Cả 20 hóa đơn đều có đúng tổng tiền, đã thanh toán và giỏ được xóa. Đối chiếu sổ kho không có chênh lệch.
+
+| Chiều rộng | Số mã | P95 vào giỏ | Chậm nhất vào giỏ | Số hóa đơn | Lâu nhất từ mã đầu đến bán xong |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 360 px | 20 | 48 ms | 52 ms | 10 | 1.322 ms |
+| 1280 px | 20 | 56 ms | 60 ms | 10 | 394 ms |
+
+Lần đầu Playwright gửi từng phím riêng, quầy 1280 px chỉ nhận phần cuối của một mã. Bộ nhận phím tách chuỗi sau khoảng nghỉ trên 50 ms. Lần đo trong bảng phát các sự kiện phím trong cùng một lượt xử lý JavaScript để loại độ trễ truyền phím của công cụ. Không sửa mã nhận diện máy quét. Thời gian vào giỏ bắt đầu khi ứng dụng nhận mã. Cả 40 mẫu dưới 300 ms và 20 lượt bán dưới 5 giây trong điều kiện này.
+
+- [ ] Thử đầu đọc USB, Bluetooth và camera trên thiết bị thật. Kiểm tra trường hợp đứt chuỗi phím, kể cả khi phần cuối trùng mã sản phẩm khác. Đo lại ở mạng cửa hàng có nhiều quầy cùng bán.
