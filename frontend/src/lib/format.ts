@@ -1,3 +1,16 @@
+import type { DocType } from '../api/inventory'
+
+export const stockDocumentLabels: Record<DocType, string> = {
+  receipt: 'Nhập hàng',
+  receipt_cancel: 'Hủy phiếu nhập',
+  sale: 'Bán',
+  sale_cancel: 'Hủy hóa đơn',
+  transfer_out: 'Chuyển đi',
+  transfer_in: 'Chuyển đến',
+  disposal: 'Xuất hủy',
+  count_adjust: 'Kiểm kê',
+}
+
 // Định dạng hiển thị theo quy ước FoMart: tiền 18.000đ, ngày dd/mm/yyyy, giờ Việt Nam. Server luôn trả UTC.
 
 const timeZone = 'Asia/Ho_Chi_Minh'
