@@ -13,6 +13,29 @@ npm run test:e2e
 
 Nếu đã có Chrome, có thể đặt `$env:FOMART_BROWSER_CHANNEL = 'chrome'` trong PowerShell thay cho bước cài Chromium. Chỉ cần chạy lại `npm run test:e2e` khi đã có đủ phụ thuộc. Không cần mở cửa sổ Chrome, chạy API hoặc Vite thủ công.
 
+## Đo thời gian bán hàng NFR-04
+
+Chạy riêng từ gốc repo sau khi cài phụ thuộc. Cần cổng 5187 trống. Lệnh dùng bản build Vite mới nhất, API loopback và SQL Server riêng do Testcontainers tạo. Không chạy đồng thời với bộ Playwright khác vì dùng chung cổng và thư mục kết quả.
+
+```powershell
+npm.cmd --prefix frontend run build
+if ($LASTEXITCODE -ne 0) { throw 'Không tạo được bản build' }
+$env:FOMART_LOAD_TEST = '1'
+try {
+    dotnet test backend/FoMart.Tests --filter FullyQualifiedName~MeasureTillBrowser
+    if ($LASTEXITCODE -ne 0) { throw 'Bài đo thất bại' }
+    Select-String -Path frontend/test-results/browser.xml -Pattern 'TILL_TIMING'
+} finally {
+    Remove-Item Env:FOMART_LOAD_TEST
+}
+```
+
+Playwright mô phỏng đầu đọc bàn phím trên Chrome hoặc Chromium. Mỗi chiều rộng 360 và 1280 px dùng 20 sản phẩm khác nhau trong danh mục có thêm 5.000 sản phẩm. Quầy đã kết nối, mỗi giao dịch gồm 1 hoặc 3 món xen kẽ và một lần bấm **Xong · Tiền mặt**. Kiểm tra phản hồi tạo mới, tổng tiền, trạng thái đã thu, mã hóa đơn khác nhau, giỏ trống và sổ kho sau cả hai lượt.
+
+- `scanMs` đo từ sự kiện nhận mã đến khung hình sau khi dòng có tên sản phẩm xuất hiện trong bố cục giỏ. Dòng có thể nằm ngoài vùng nhìn thấy khi phải cuộn. Không bao gồm thời gian nhận diện mã của camera.
+- `cashMs` đo từ trước khi gõ mã đầu tiên đến khi Playwright thấy kết quả bán và giỏ trống, gồm cả độ trễ công cụ. Không mô phỏng thời gian người bán cầm sản phẩm, nhận tiền hoặc trả tiền thừa.
+- `overTarget` đếm mẫu từ 300 ms hoặc 5.000 ms trở lên. Đánh giá các mẫu này riêng. Bài kiểm tra tự động xác minh tính đúng của giao dịch, không dùng tốc độ máy phát triển làm điều kiện chặn CI.
+
 ## Phạm vi
 
 | Nhóm | Bằng chứng |

@@ -2,9 +2,10 @@ import { z } from 'zod'
 
 // UC-09: NULL là chưa đếm; số 0 là kết quả đếm hợp lệ.
 export const stockCountLineSchema = z.object({
-  parts: z.array(z.object({ factor: z.number().int().positive(), qty: z.number().int().min(0, 'Số đếm không được âm.').max(1_000_000_000) })).min(1),
+  parts: z.array(z.object({ factor: z.number().int().positive(), qty: z.number().int().min(0, 'Số đếm không được âm.').max(1_000_000_000).nullable() })).min(1),
   note: z.string().max(300, 'Ghi chú tối đa 300 ký tự.'),
-}).refine(v => v.parts.reduce((sum, p) => sum + p.qty * p.factor, 0) <= 1_000_000_000, { path: ['parts'], message: 'Tổng số đếm quá lớn.' })
+}).refine(v => v.parts.some(p => p.qty !== null), { path: ['parts'], message: 'Nhập số đếm hoặc nhập 0 nếu hết hàng.' })
+  .refine(v => v.parts.reduce((sum, p) => sum + (p.qty ?? 0) * p.factor, 0) <= 1_000_000_000, { path: ['parts'], message: 'Tổng số đếm quá lớn.' })
 export type StockCountLineValues = z.infer<typeof stockCountLineSchema>
 
 export const createStockCountSchema = z.object({

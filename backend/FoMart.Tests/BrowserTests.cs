@@ -21,7 +21,10 @@ public sealed class BrowserTests
     [BrowserFact, Trait("Category", "Browser")]
     public Task StoreBrowser() => RunAsync(new SettingsFixture());
 
-    private static async Task RunAsync(SettingsFixture? settings)
+    [MultiTillLoadTests.LoadFact, Trait("Category", "Manual")]
+    public Task MeasureTillBrowser() => RunAsync(null, measure: true);
+
+    private static async Task RunAsync(SettingsFixture? settings, bool measure = false)
     {
         var db = settings?.Db ?? new GrossProfitFixture();
         try
@@ -29,7 +32,8 @@ public sealed class BrowserTests
             if (settings is null)
             {
                 await db.InitializeAsync();
-                await db.F1Async();
+                if (measure) await MultiTillLoadTests.SeedCatalogAsync(db);
+                else await db.F1Async();
             }
             else await settings.InitializeAsync();
             var store = "E2E-" + Guid.NewGuid().ToString("N");
@@ -47,6 +51,7 @@ public sealed class BrowserTests
             start.Environment["FOMART_E2E_STORE"] = store;
             start.Environment["FOMART_TEST_OWNER_TOKEN"] = db.OwnerToken;
             start.Environment["FOMART_SETTINGS_ONLY"] = settings is null ? "0" : "1";
+            start.Environment["FOMART_TILL_TIMING"] = measure ? "1" : "0";
             if (settings is not null)
             {
                 start.Environment["FOMART_PENDING_ID"] = settings.Pending.ToString();
@@ -65,6 +70,12 @@ public sealed class BrowserTests
             Assert.True(File.GetLastWriteTimeUtc(report) >= started, "Missing current Playwright report");
             var results = XDocument.Load(report).Root!;
             Assert.Equal("0", (string?)results.Attribute("skipped"));
+            if (measure)
+            {
+                Assert.Equal(2, results.Descendants("testcase").Count());
+                Assert.Empty((await db.SendAsync("/api/stock/ledger-check"))!.AsArray());
+                return;
+            }
             var prefix = settings is null ? "E2E-01 " : "Store-E06 ";
             Assert.Equal(5, results.Descendants("testcase").Count(test =>
                 ((string?)test.Attribute("name"))?.StartsWith(prefix, StringComparison.Ordinal) == true));

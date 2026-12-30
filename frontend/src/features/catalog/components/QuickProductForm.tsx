@@ -17,9 +17,9 @@ const inputClass =
   'h-12 w-full rounded-lg border border-line bg-surface px-3 text-base focus:border-brand-600 focus:outline-2 focus:outline-brand-500/40 aria-invalid:border-bad'
 
 // Tạo nhanh sản phẩm khi quét ra mã chưa có (UC-01 nhánh tạo nhanh, UC-04 ngoại lệ): tên, đơn vị, giá bán.
-// Một đơn vị cơ sở hệ số 1 mang mã vừa quét; lốc / thùng khai báo sau ở danh mục. Chỉ chủ tiệm (API chặn ở server).
+// Một đơn vị cơ sở hệ số 1 mang mã vừa quét. Chủ tiệm duyệt giá trong danh mục.
 export function QuickProductForm({ barcode, defaultSupplierId, onCreated, onCancel, atTill = false }: QuickProductFormProps) {
-  const create = useCreateProduct(atTill)
+  const create = useCreateProduct(true)
   const {
     register,
     handleSubmit,
@@ -55,6 +55,7 @@ export function QuickProductForm({ barcode, defaultSupplierId, onCreated, onCanc
       <p className="font-semibold">
         Tạo sản phẩm cho mã <span className="tabular-nums">{barcode}</span>
       </p>
+      <p className="text-sm text-ink-muted">Giá bán sẽ chờ chủ tiệm duyệt.</p>
       <div className="flex flex-col gap-1">
         <label htmlFor="quick-name" className="text-sm font-semibold">
           Tên sản phẩm
