@@ -12,7 +12,14 @@ Theo [ADR 0017](adr/0017-offline-sales.md), [kế hoạch](offline-sales-test-pl
 6. Nếu hóa đơn còn trên máy, chọn **Xem chi tiết** để đối chiếu mã đầy đủ, phương thức, các dòng và tiền khách đưa (nếu có). Tên hàng lưu tại quầy từ lúc thu. Với bản cũ thiếu tên, tra theo mã đơn vị. Chênh lệch giá và quy đổi hiển thị theo danh mục còn hạn trên máy. Danh mục này có thể chậm hơn máy chủ.
 7. Khi đã xử lý nguyên nhân, chọn **Thử đồng bộ lại**. Hóa đơn ngoại tuyến giữ nguyên mã và giá lúc bán. Khoản chưa rõ kết quả từ lần bán trực tuyến chỉ được tra cứu. Nếu vẫn bị từ chối, giữ bản trên máy để chủ tiệm đối chiếu, không tạo hóa đơn thay thế.
 
-Có thể mở lại quầy `/` khi trình duyệt đã lưu ứng dụng và phiên còn hạn. Lần đầu đăng nhập cần có mạng. Chưa hỗ trợ phê duyệt ngoại lệ trên tài khoản khác. Chưa dùng để thu tiền thật. Xem [cách cài đặt, xuất Excel và phần chưa kiểm thử](phase-6-acceptance.md).
+Có thể mở lại quầy `/` khi trình duyệt đã lưu ứng dụng và phiên còn hạn. Lần đầu đăng nhập cần có mạng. Chưa dùng để thu tiền thật. Xem [cách cài đặt, xuất Excel và phần chưa kiểm thử](phase-6-acceptance.md).
+
+### Chủ tiệm duyệt hóa đơn tiền mặt ngoại tuyến
+
+1. Dùng cùng trình duyệt, hồ sơ và địa chỉ quầy đã lưu đơn. Khi có mạng, chủ tiệm đăng nhập và vào **Nhân viên → Duyệt hóa đơn ngoại tuyến trên máy này**. Danh sách gồm khoản bị từ chối và khoản chưa gửi của nhân viên bị khóa. Khoản trực tuyến chưa rõ phản hồi chỉ được tra cứu qua tài khoản gốc.
+2. Mở chi tiết và đối chiếu mã, người bán, từng món, giá và tiền thực thu với sổ ca. Không dựa riêng vào dữ liệu trên máy. Nếu khớp, ghi lý do, xác nhận và bấm **Duyệt và ghi nhận**. Không thu tiền lần nữa.
+3. API `POST /api/sales/offline/approve` chỉ cho chủ tiệm ghi nhận thay khi tài khoản bị khóa hoặc giá thay đổi. Giá khác hiện tại phải có trong lịch sử của đơn vị vào thời điểm bán hoặc 24 giờ trước đó. Thay đổi quy đổi, vị trí, hàng ngừng bán hay thiếu kiểm tra hạn vẫn chặn. Nếu không có ngoại lệ, dùng đồng bộ thông thường.
+4. Giữ mã, người bán và giờ thu ban đầu. Ghi người duyệt, giờ và lý do vào `sales.offline_approvals` cùng giao dịch trừ kho. Khi mất phản hồi, tải lại và đối chiếu cùng mã. Không tạo hóa đơn mới. Bản trên máy chỉ được dọn khi phản hồi xác nhận đã thanh toán và khớp dữ liệu.
 
 ## Tự xác nhận chuyển khoản qua SePay
 

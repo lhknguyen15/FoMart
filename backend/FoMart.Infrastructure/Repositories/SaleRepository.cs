@@ -21,6 +21,22 @@ public sealed class SaleRepository(FoMartDbContext dbContext)
             """, ct);
     }
 
+    public async Task<bool> WasCatalogPriceAsync(int unitId, long price, DateTime soldAt, CancellationToken ct)
+    {
+        // A valid snapshot can be up to 24 hours older than the sale.
+        var start = soldAt.AddDays(-1);
+        var changes = DbContext.PriceHistories.Where(h => h.UnitId == unitId && h.ChangedAt >= start);
+        if (await changes.AnyAsync(h => h.ChangedAt <= soldAt && h.NewPrice == price, ct)) return true;
+        return await changes.OrderBy(h => h.ChangedAt).ThenBy(h => h.Id)
+            .Select(h => h.OldPrice).FirstOrDefaultAsync(ct) == price;
+    }
+
+    public Task RecordApprovalAsync(Guid saleId, int ownerId, string reason, CancellationToken ct) =>
+        DbContext.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT sales.offline_approvals (sale_id, approved_by, reason)
+            VALUES ({saleId}, {ownerId}, {reason})
+            """, ct);
+
     public Task<List<OfflineUnit>> OfflineUnitsAsync(CancellationToken ct) =>
         DbContext.ProductUnits.AsNoTracking()
             .Where(u => u.IsActive && u.Product.Status != FoMart.Domain.Enums.ProductStatus.Inactive)

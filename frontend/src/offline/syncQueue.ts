@@ -3,7 +3,7 @@ import { getSale, type SaleResponse } from '../api/sales'
 import { ApiError } from '../api/types'
 import { db, receipts, type Receipt } from './db'
 
-function matches(row: Receipt, sale: SaleResponse, userId: number) {
+export function matches(row: Receipt, sale: SaleResponse, userId: number) {
   const { body, id, total } = row
   return sale.id === id && sale.createdBy === userId && body.paymentMethod === sale.paymentMethod &&
     (row.verifyOnly || (sale.isOffline && sale.locationId === body.locationId)) &&
