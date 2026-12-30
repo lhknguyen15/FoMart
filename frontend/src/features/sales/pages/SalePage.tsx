@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { db, enqueue, type OfflineUnit, type Snapshot } from '../../../offline/db'
 import { useOfflineSales } from '../../../offline/useOfflineSales'
 import { OfflinePicker } from '../../../offline/OfflinePicker'
+import { ReceiptReview } from '../../../offline/ReceiptReview'
 import { normalizeBarcode } from '../../../lib/barcode'
 import { usePaymentNotice } from '../hooks/usePayments'
 import { Link } from 'react-router'
@@ -77,7 +78,8 @@ export function SalePage() {
             checkedExpiry: checked === lines }),
     }
     try {
-      await enqueue(account, body, total, verifyOnly)
+      const labels = lines.map(line => [line.productName, line.unitName].filter(Boolean).join(' · '))
+      await enqueue(account, body, total, verifyOnly, labels)
       if (useCartStore.getState().saleId === saleId) resetCart()
       setOutcome(null)
       setNotice(null)
@@ -246,6 +248,7 @@ export function SalePage() {
           {rows.map(r => <div key={r.id} className="border-t border-line py-2">
             {formatDateTime(new Date(r.savedAt).toISOString())} · …{r.id.slice(-6)} · {formatMoney(r.total)}
             <p>{r.issue ?? (r.verifyOnly ? 'Chưa rõ kết quả' : 'Chờ gửi')}</p>
+            <ReceiptReview row={r} catalog={catalog} />
             {online && r.issue && <button type="button" className="min-h-12 font-semibold underline"
               onClick={() => void db.receipts.update(r.id, { issue: undefined, next: 0 })}>Thử đồng bộ lại</button>}
           </div>)}
