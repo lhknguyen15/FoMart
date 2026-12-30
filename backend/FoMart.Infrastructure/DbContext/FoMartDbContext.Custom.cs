@@ -13,6 +13,13 @@ public partial class FoMartDbContext
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Sale>().Property(s => s.PaymentSource).HasColumnName("payment_source");
+        modelBuilder.Entity<Sale>().Property(s => s.ShiftId).HasColumnName("shift_id");
+        var shifts = modelBuilder.Entity<SalesShift>();
+        shifts.ToTable("shifts", "sales");
+        shifts.HasKey(s => s.Id);
+        shifts.Property(s => s.Id).ValueGeneratedNever();
+        foreach (var field in shifts.Metadata.GetProperties())
+            field.SetColumnName(System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(field.Name));
         var store = modelBuilder.Entity<Store>();
         store.Property(s => s.SePayEnabled).HasColumnName("sepay_enabled");
         store.Property(s => s.SePaySince).HasColumnName("sepay_since");

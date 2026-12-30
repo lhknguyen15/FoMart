@@ -72,7 +72,10 @@ public sealed record SaleResponse(
     long? CostTotal,
     long? GrossProfit,
     IReadOnlyList<SaleLineResponse> Lines,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings)
+{
+    public Guid? ShiftId { get; init; }
+}
 
 // Một dòng hóa đơn. Name, UnitPrice là snapshot lúc bán (BR-07). IsUndeclared = hàng chưa khai báo (không trừ kho).
 public sealed record SaleLineResponse(
@@ -101,6 +104,7 @@ public sealed record ApproveOfflineRequest(
 
 public sealed record CreateSaleRequest
 {
+    public Guid? ShiftId { get; init; }
     public int? LocationId { get; init; }
 
     [Required]

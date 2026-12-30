@@ -8,6 +8,15 @@ namespace FoMart.Application.Interfaces.Repositories;
 public interface ISaleRepository : IRepositoryBase<Sale>
 {
     Task LockCreationAsync(Guid id, CancellationToken ct);
+    Task LockShiftAsync(int seller, bool exclusive, CancellationToken ct);
+    Task<SalesShift?> ShiftAsync(Guid id, CancellationToken ct);
+    Task<int?> ShiftSellerAsync(Guid id, CancellationToken ct);
+    Task<Guid?> ActiveShiftAsync(int seller, CancellationToken ct);
+    void AddShift(SalesShift shift);
+    Task<PagedResult<SalesShift>> ShiftsAsync(int? seller, int page, bool active, CancellationToken ct);
+    Task<ShiftTotals?> OutsideAsync(DateTime start, DateTime until, CancellationToken ct);
+    Task<List<ShiftBill>> ShiftBillsAsync(Guid[] ids, CancellationToken ct);
+    Task<Dictionary<int, string>> SellerNamesAsync(int[] ids, CancellationToken ct);
     Task<IReadOnlyList<SaleSeller>> SellersAsync(CancellationToken ct);
     Task<bool> WasCatalogPriceAsync(int unitId, long price, DateTime soldAt, CancellationToken ct);
     Task RecordApprovalAsync(Guid saleId, int ownerId, string reason, CancellationToken ct);

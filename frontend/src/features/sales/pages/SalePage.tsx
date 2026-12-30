@@ -6,6 +6,7 @@ import { OfflinePicker } from '../../../offline/OfflinePicker'
 import { ReceiptReview } from '../../../offline/ReceiptReview'
 import { normalizeBarcode } from '../../../lib/barcode'
 import { usePaymentNotice } from '../hooks/usePayments'
+import { useActiveShift } from '../hooks/useShifts'
 import { Link } from 'react-router'
 import type { PaymentMethod, SaleResponse } from '../../../api/sales'
 import { ApiError } from '../../../api/types'
@@ -39,6 +40,7 @@ export function SalePage() {
   const resetCart = useCartStore((state) => state.reset)
   const lookup = useBarcodeLookup()
   const createSale = useCreateSale()
+  const { shiftId, known, refresh } = useActiveShift()
   const paymentNotice = usePaymentNotice()
 
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -76,7 +78,7 @@ export function SalePage() {
     recording.current = true
     setSaving(true)
     const body: Snapshot = {
-      id: saleId, paymentMethod: method, cashGiven, createdAt: new Date().toISOString(),
+      id: saleId, shiftId, paymentMethod: method, cashGiven, createdAt: new Date().toISOString(),
       locationId: catalog?.locationId,
       lines: lines.map((l, i) => l.unitId === null
         ? { name: l.productName, unitPrice: l.unitPrice, qty: l.qty }
@@ -138,7 +140,7 @@ export function SalePage() {
     }
     createSale.mutate(
       {
-        id: saleId,
+        id: saleId, shiftId,
         paymentMethod: method,
         cashGiven: method === 'cash' ? cashGiven : undefined,
         lines: lines.map((line) =>
@@ -156,6 +158,7 @@ export function SalePage() {
           scanFeedback('ok')
         },
         onError: (error) => {
+            if (error instanceof ApiError && error.status === 409) void refresh()
           if (error instanceof ApiError && (error.isNetworkError || error.status >= 500)) {
             void record(method, cashGiven, true)
           } else if (error instanceof ApiError && error.status === 409 && error.message.includes('hết hạn')) {
@@ -240,6 +243,10 @@ export function SalePage() {
           />
         )}
 
+        <Link to="/ca-ban" className="flex min-h-12 items-center justify-between rounded-xl bg-white px-4 text-sm font-semibold text-brand-700">
+          {shiftId ? 'Đang bán trong ca' : known ? 'Đang bán ngoài ca' : 'Chưa xác định ca'}
+          <span className="underline">Ca của tôi</span>
+        </Link>
         {!online ? <OfflinePicker items={catalog?.items ?? []} pick={pickLocal} scan={code => void handleCode(code)} /> :
         <ProductPicker
           inputId="sale-search"

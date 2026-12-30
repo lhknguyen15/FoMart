@@ -16,6 +16,7 @@ export interface SaleLineRequest {
 }
 
 export interface CreateSaleRequest {
+  shiftId?: string
   id: string // UUID v7 sinh trên máy; gửi lại cùng id thì server không ghi trùng
   paymentMethod: PaymentMethod
   cashGiven?: number
@@ -49,6 +50,7 @@ export interface SaleLineResponse {
 }
 
 export interface SaleResponse {
+  shiftId?: string | null
   isOffline?: boolean
   id: string
   code: string

@@ -1,5 +1,14 @@
 # Sơ đồ workflow theo module
 
+## Ca bán và bàn giao
+
+Theo [quy tắc D1–D5](sales-shifts-test-plan.md) và [kết quả kiểm thử](sales-shifts-test-results.md). Cần V011 trước khi triển khai API.
+
+1. Từ Bán hàng, chọn Ca của tôi → Mở ca khi có mạng. Khi chưa mở, hóa đơn vẫn ghi nhận ngoài ca. Mỗi tài khoản chỉ có một ca mở trên mọi thiết bị.
+2. Kiểm tra người bán, tiền mặt, chuyển khoản đã nhận và mã đơn chờ. Đồng bộ đơn đang lưu trên từng máy trước khi bàn giao. Nếu máy khác mở hoặc đóng ca trong lúc bán, tải lại và kiểm tra ca trước khi gửi lại giỏ.
+3. Chọn Đóng ca, soát số liệu và xác nhận. Chủ tiệm có thể vào Tất cả nhân viên, chọn Đóng hộ và ghi lý do. Nếu đơn thay đổi trước khi chốt, xem lại số mới.
+4. Đối chiếu Khi bàn giao với Hiện tại trong lịch sử. Xem các đơn gửi muộn, bị hủy hoặc được thanh toán sau đó. Chủ tiệm xem riêng doanh thu ngoài ca theo ngày nhận tiền tại Việt Nam.
+
 ## Thu tiền mặt khi quầy đã mở mất mạng
 
 Theo [ADR 0017](adr/0017-offline-sales.md), [kế hoạch](offline-sales-test-plan.md) và [kết quả](offline-sales-test-results.md).

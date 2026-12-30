@@ -3,6 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router'
+import { db, enqueue } from '../src/offline/db'
+import { receiptAccount } from '../src/offline/useOfflineSales'
 import { router } from '../src/app/router'
 import { useAuthStore } from '../src/stores/useAuthStore'
 
@@ -25,7 +27,14 @@ it('staff reviews the current shift and must review again after a close conflict
   })
   const memory = createMemoryRouter(router.routes, { initialEntries: ['/ca-ban'] })
   render(<QueryClientProvider client={new QueryClient()}><RouterProvider router={memory} /></QueryClientProvider>)
-  fireEvent.click(await screen.findByRole('button', { name: 'Đóng ca' }, { timeout: 5000 }))
+  const close = await screen.findByRole('button', { name: 'Đóng ca' }, { timeout: 5000 })
+  await enqueue(receiptAccount(2), { id: 'local', shiftId: 'a', paymentMethod: 'cash', lines: [] }, 80000)
+  fireEvent.click(close)
+  await screen.findByText(/Còn 1 đơn trên máy này/)
+  expect(screen.getByRole('button', { name: 'Xác nhận đóng ca' }).hasAttribute('disabled')).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Quay lại' }))
+  await db.receipts.delete('local')
+  fireEvent.click(close)
   expect(screen.queryByText('Tất cả nhân viên')).toBeNull()
   expect(posts).toHaveLength(0)
   const confirm = await screen.findByRole('button', { name: 'Xác nhận đóng ca' })

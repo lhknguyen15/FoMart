@@ -1,6 +1,6 @@
 # Ca bán và doanh thu cá nhân · UC-05, UC-10, UC-11
 
-**Đề xuất ngày 26/12/2026, chờ chủ dự án duyệt.** Chưa thay đổi API, quyền, schema hay dữ liệu. Căn cứ [phân quyền và báo cáo](spec.md), [phiên nhân viên](adr/0011-staff-sessions.md), [khóa khi không dùng](adr/0013-idle-lock.md) và [SePay](adr/0016-sepay.md).
+**Đề xuất ngày 26/12/2026.** Đã có [bản triển khai nháp và kết quả ngày 30/12](sales-shifts-test-results.md), chờ chủ dự án xác nhận D1–D5 trước khi triển khai thực tế. Căn cứ [phân quyền và báo cáo](spec.md), [phiên nhân viên](adr/0011-staff-sessions.md), [khóa khi không dùng](adr/0013-idle-lock.md) và [SePay](adr/0016-sepay.md).
 
 ## Quyết định cần duyệt
 

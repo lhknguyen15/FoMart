@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Xunit;
 
@@ -11,12 +12,39 @@ public sealed class ShiftTests(GrossProfitFixture db) : IClassFixture<GrossProfi
         db.SendAsync(Root, HttpMethod.Post, new { id }, status, db.StaffToken);
 
     [Fact]
+    public async Task A02_A07_TwoRegistersOpenAndCloseOnce()
+    {
+        async Task<int> Submit(string url, object body)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
+            request.Headers.Authorization = new("Bearer", db.StaffToken);
+            using var response = await db.Client.SendAsync(request);
+            return (int)response.StatusCode;
+        }
+        var ids = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        var statuses = await Task.WhenAll(ids.Select(id => Submit(Root, new { id })));
+        Assert.Equal(201, statuses.Min());
+        Assert.Equal(409, statuses.Max());
+        var active = await db.SendAsync(Root + "?active=true", token: db.StaffToken);
+        var row = Assert.Single(active!["items"]!.AsArray());
+        var path = Root + "/" + ids[Array.IndexOf(statuses, 201)] + "/close";
+        var close = new { closeId = Guid.NewGuid(), version = row!["version"]!.ToString() };
+        Assert.All(await Task.WhenAll(Submit(path, close), Submit(path, close)), code => Assert.Equal(200, code));
+        await db.SendAsync(path, HttpMethod.Post, close with { closeId = Guid.NewGuid() }, 409, db.StaffToken);
+    }
+
+    [Fact]
     public async Task A01_A02_A05_A07_OwnershipRetryAndStaleClose()
     {
         await db.SendAsync(Root, status: 401, token: "");
         await db.SendAsync(Root + "?all=true", status: 403, token: db.StaffToken);
         var id = Guid.NewGuid();
         var path = Root + "/" + id;
+        var outside = Root + "/outside?date=" + DateTime.UtcNow.AddHours(7).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        await db.SendAsync(outside, status: 403, token: db.StaffToken);
+        var baseline = (await db.SendAsync(outside))!["total"]!.GetValue<long>();
+        await db.SendAsync("/api/sales", HttpMethod.Post, new { id = Guid.CreateVersion7(),
+            lines = new[] { new { name = "Tea", qty = 1, unitPrice = 10000 } } }, 201, db.StaffToken);
         var start = await Open(id);
         await Open(id, 200);
         await Open(Guid.NewGuid(), 409);
@@ -27,6 +55,7 @@ public sealed class ShiftTests(GrossProfitFixture db) : IClassFixture<GrossProfi
         await db.SendAsync("/api/sales", HttpMethod.Post, body, 409);
         await db.SendAsync("/api/sales", HttpMethod.Post, body, 201, db.StaffToken);
         await db.SendAsync(path + "/close", HttpMethod.Post, old, 409, db.StaffToken);
+        Assert.Equal(baseline + 10000, (await db.SendAsync(outside))!["total"]!.GetValue<long>());
         var detail = await db.SendAsync(path);
         Assert.Equal(80000, detail!["current"]!["cash"]!.GetValue<int>());
         var close = new { closeId, version = detail["version"]!.ToString() };
