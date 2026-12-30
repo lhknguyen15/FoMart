@@ -27,6 +27,7 @@ export function StockCountDetailPage() {
   const loadProduct = useProductLoader()
   const [editing, setEditing] = useState<StockCountLineResponse | null>(null)
   const [adding, setAdding] = useState<ProductResponse | null>(null)
+  const [scannedUnitId, setScannedUnitId] = useState<number>()
   const [locationId, setLocationId] = useState(0)
   const [skip, setSkip] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
@@ -41,12 +42,13 @@ export function StockCountDetailPage() {
   const isOwner = user?.role === 'owner'
   const canEdit = count?.status === 'counting' && (isOwner || count.createdBy === user?.id)
 
-  const pick = (product: ProductResponse) => {
+  const pick = (product: ProductResponse, unitId?: number) => {
     if (selectionLocked.current) return
     selectionLocked.current = true
     save.reset()
     setSaved(null)
     setAdding(product)
+    setScannedUnitId(unitId)
     setEditing(null)
     setLocationId(count?.locationId ?? 0)
   }
@@ -55,7 +57,7 @@ export function StockCountDetailPage() {
     lookupBusy.current = true
     setScanning(true)
     setNotice(null)
-    try { const match = await lookup(code); pick(await loadProduct(match.productId)); scanFeedback('ok') }
+    try { const match = await lookup(code); pick(await loadProduct(match.productId), match.unitId); scanFeedback('ok') }
     catch (error) { setNotice(error instanceof Error ? error.message : 'Không tìm được hàng. Hãy thử tìm theo tên.') }
     finally { lookupBusy.current = false; setScanning(false) }
   }
@@ -87,7 +89,7 @@ export function StockCountDetailPage() {
           {adding && locations.isPending && <p role="status">Đang tải vị trí…</p>}
           {adding && locations.isError && <p role="alert" className="text-bad">Không tải được vị trí. <button type="button" onClick={() => void locations.refetch()} className="min-h-11 px-3 font-semibold underline">Thử lại</button></p>}
           {adding && !editor && <button type="button" onClick={closeEditor} className="min-h-11 self-start px-3 font-semibold text-brand-700">Bỏ chọn hàng</button>}
-          {editor && <StockCountLineEditor key={`${editor.productId}-${editor.locationId}`} {...editor} busy={save.isPending} error={save.error?.message} onCancel={closeEditor}
+          {editor && <StockCountLineEditor key={`${editor.productId}-${editor.locationId}`} {...editor} scannedUnitId={adding ? scannedUnitId : undefined} busy={save.isPending} error={save.error?.message} onCancel={closeEditor}
             onSave={line => save.mutate(line, { onSuccess: () => { setSaved(`Đã lưu số đếm ${editor.productName} tại ${editor.locationName}.`); closeEditor() } })} />}
         </>}
         {saved && <p role="status" className="font-semibold text-ok">{saved}</p>}

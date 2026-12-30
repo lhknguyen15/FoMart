@@ -1,11 +1,12 @@
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { approveProductPrice, type ProductResponse } from '../../../api/catalog'
 import { useAuthStore } from '../../../stores/useAuthStore'
-import type { DocType, StockLotResponse, StockMoveResponse } from '../../../api/inventory'
+import type { StockLotResponse, StockMoveResponse } from '../../../api/inventory'
+import { ExportExcel } from '../../report/ExportExcel'
 import { ApiError } from '../../../api/types'
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable'
-import { formatDate, formatDateTime, formatMoney } from '../../../lib/format'
+import { formatDate, formatDateTime, formatMoney, stockDocumentLabels as docText } from '../../../lib/format'
 import { productKeys, useProduct } from '../../catalog/hooks/useProducts'
 import { useProductStock, useStockMoves } from '../hooks/useStock'
 
@@ -32,23 +33,13 @@ function PriceReview({ product }: { product: ProductResponse }) {
   </div>
 }
 
-const docText: Record<DocType, string> = {
-  receipt: 'Nhập hàng',
-  receipt_cancel: 'Hủy phiếu nhập',
-  sale: 'Bán',
-  sale_cancel: 'Hủy hóa đơn',
-  transfer_out: 'Chuyển đi',
-  transfer_in: 'Chuyển đến',
-  disposal: 'Xuất hủy',
-  count_adjust: 'Kiểm kê',
-}
-
 const badge = 'rounded px-1.5 text-xs font-semibold whitespace-nowrap'
-const backLink = (
-  <Link to="/ton-kho" className="flex min-h-11 items-center self-start font-semibold text-brand-700 underline-offset-4 hover:underline">
+function BackLink() {
+  const { search } = useLocation()
+  return <Link to={'/ton-kho' + search} className="flex min-h-11 items-center self-start font-semibold text-brand-700 underline-offset-4 hover:underline">
     Về danh sách tồn kho
   </Link>
-)
+}
 
 // Lô cho người dùng: số lô in trên thùng + hạn dùng; lô tạm (bán khi kệ chưa có lô, BR-01) ghi rõ.
 const lotName = (lot: { lotNo: string | null; expiryDate: string | null }, provisional = false) =>
@@ -81,7 +72,7 @@ export function StockDetailPage() {
     return (
       <div className="flex flex-col gap-2">
         <p className="font-semibold">Không tìm thấy sản phẩm này.</p>
-        {backLink}
+        <BackLink />
       </div>
     )
   }
@@ -209,9 +200,12 @@ export function StockDetailPage() {
         </section>
 
         <section aria-labelledby="moves" className="flex flex-col gap-2">
-          <h2 id="moves" className="text-lg font-semibold">
-            Thẻ kho · {moveCount} biến động
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="moves" className="text-lg font-semibold">Thẻ kho · {moveCount} biến động</h2>
+            {moves.isSuccess && moveRows[0] && <ExportExcel key={id} data={{
+              kind: 'stock-card', productId: id, name: data.name, unit: baseUnit, totalCount: moveCount, firstId: moveRows[0].id,
+            }} />}
+          </div>
           {moves.isPending && <p className="text-sm text-ink-muted">Đang tải…</p>}
           {moves.isError && <p className="text-sm font-semibold text-bad">{moves.error.message}</p>}
           {moves.isSuccess && moveRows.length === 0 && <p className="text-sm text-ink-muted">Chưa có biến động nào.</p>}
@@ -248,7 +242,7 @@ export function StockDetailPage() {
             </button>
           )}
         </section>
-        {backLink}
+        <BackLink />
       </div>
     </div>
   )

@@ -9,6 +9,12 @@ namespace FoMart.Infrastructure.Repositories;
 public sealed class SaleRepository(FoMartDbContext dbContext)
     : RepositoryBase<Sale>(dbContext), ISaleRepository
 {
+    public async Task<IReadOnlyList<SaleSeller>> SellersAsync(CancellationToken ct) =>
+        await DbContext.Users.AsNoTracking()
+            .Where(user => DbContext.Sales.Any(sale => sale.CreatedBy == user.Id))
+            .OrderBy(user => user.Name).ThenBy(user => user.Id)
+            .Select(user => new SaleSeller(user.Id, user.Name)).ToListAsync(ct);
+
     // Khóa theo từng UUID, kể cả khi chưa có dòng để UPDLOCK. Tự nhả khi kết thúc transaction.
     public async Task LockCreationAsync(Guid id, CancellationToken ct)
     {
@@ -42,7 +48,7 @@ public sealed class SaleRepository(FoMartDbContext dbContext)
             .Where(u => u.IsActive && u.Product.Status != FoMart.Domain.Enums.ProductStatus.Inactive)
             .OrderBy(u => u.Id)
             .Select(u => new OfflineUnit(u.ProductId, u.Product.Name, u.Product.TrackExpiry,
-                u.Id, u.Name, u.Factor, u.SalePrice, u.Barcode))
+                u.Id, u.Name, u.Factor, u.SalePrice, u.Barcode, u.IsBase ? u.Product.QuickButtonOrder : null))
             .ToListAsync(ct);
 
     // Tìm hóa đơn, mới nhất trước (theo seq, khóa cụm tăng dần).

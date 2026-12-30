@@ -6,6 +6,27 @@ namespace FoMart.Tests;
 public sealed class TillProductTests(GrossProfitFixture db) : IClassFixture<GrossProfitFixture>
 {
     [Fact]
+    public async Task QuickReceiptKeepsSupplierOwnerOnlyAndRequiresPriceBeforeCompletion()
+    {
+        var supplier = await db.SendAsync("/api/suppliers", HttpMethod.Post, new { name = "Receipt " + Guid.NewGuid() }, 201);
+        var supplierId = supplier!["id"]!.GetValue<int>();
+        var unit = new { name = "Chai", factor = 1, barcode = "8931234567895", salePrice = 15000, isBase = true };
+        var body = new { name = "Nước", defaultSupplierId = supplierId, units = new[] { unit } };
+        const string path = "/api/products/quick";
+        await db.SendAsync(path, HttpMethod.Post, body, 400, db.StaffToken);
+        var ownerProduct = await db.SendAsync(path, HttpMethod.Post, body, 201);
+        Assert.Equal(supplierId, ownerProduct!["defaultSupplierId"]!.GetValue<int>());
+        Assert.Equal("incomplete", ownerProduct["status"]!.ToString());
+        var product = await db.SendAsync(path, HttpMethod.Post,
+            new { name = "Trà", units = new[] { unit with { barcode = "8931234567896" } } }, 201, db.StaffToken);
+        var unitId = product!["units"]![0]!["id"]!.GetValue<int>();
+        var receipt = await db.SendAsync("/api/goods-receipts", HttpMethod.Post,
+            new { supplierId, locationId = 1, lines = new[] { new { unitId, qty = 2 } } }, 201, db.StaffToken);
+        Assert.Equal(1, receipt!["missingPriceLines"]!.GetValue<int>());
+        await db.SendAsync($"/api/goods-receipts/{receipt["id"]}/complete", HttpMethod.Post, new { }, 409);
+    }
+
+    [Fact]
     public async Task StaffCreatesOneIncompleteUnitAndOnlyOwnerCanApproveItsCurrentPrice()
     {
         const string path = "/api/products/quick";

@@ -8,6 +8,7 @@ namespace FoMart.Application.Interfaces.Repositories;
 public interface ISaleRepository : IRepositoryBase<Sale>
 {
     Task LockCreationAsync(Guid id, CancellationToken ct);
+    Task<IReadOnlyList<SaleSeller>> SellersAsync(CancellationToken ct);
     Task<bool> WasCatalogPriceAsync(int unitId, long price, DateTime soldAt, CancellationToken ct);
     Task RecordApprovalAsync(Guid saleId, int ownerId, string reason, CancellationToken ct);
     Task<List<OfflineUnit>> OfflineUnitsAsync(CancellationToken ct);
