@@ -9,6 +9,17 @@ namespace FoMart.Infrastructure.Repositories;
 public sealed class ProductRepository(FoMartDbContext dbContext)
     : RepositoryBase<Product>(dbContext), IProductRepository
 {
+    public async Task<IReadOnlyList<QuickButton>> QuickButtonsAsync(CancellationToken ct) =>
+        await DbContext.Products.Where(p => p.QuickButtonOrder != null)
+            .OrderBy(p => p.QuickButtonOrder)
+            .Select(p => new QuickButton(p.Id, p.Name, p.Status)).ToListAsync(ct);
+
+    public Task<List<Product>> LockButtonsAsync(int[] ids, CancellationToken ct) =>
+        DbContext.Products.FromSqlRaw("SELECT * FROM catalog.products WITH (UPDLOCK, HOLDLOCK)")
+            .Where(p => p.QuickButtonOrder != null || ids.Contains(p.Id))
+            .Include(p => p.ProductUnits.Where(u => u.IsBase))
+            .ToListAsync(ct);
+
     public async Task<bool> ApprovePriceAsync(int id, int unitId, long price, CancellationToken ct) =>
         await DbContext.Products
             .Where(p => p.Id == id && p.Status == FoMart.Domain.Enums.ProductStatus.Incomplete &&

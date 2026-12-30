@@ -1,6 +1,9 @@
 import { CaretRightIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
-import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
+import { RotateCcw } from 'lucide-react'
+import { saleSellers } from '../../../api/sales'
+import { useListFilters } from '../../../lib/useListFilters'
 import type { PaymentMethod, SaleListItemResponse, SaleSearchParams, SaleStatus } from '../../../api/sales'
 import { ChoiceChips, type Choice } from '../../../components/ui/ChoiceChips'
 import { DataTable, type DataColumn } from '../../../components/ui/DataTable'
@@ -43,23 +46,25 @@ const inputClass = 'h-12 w-full rounded-lg border border-line bg-surface px-3 te
 
 // Danh sách hóa đơn (SC-04, UC-05/06): lọc theo ngày, trạng thái, hình thức, mã; chạm để xem chi tiết và hủy.
 export function SaleListPage() {
-  const [day, setDay] = useState(todayInVietnam)
-  const [search, setSearch] = useSearchParams()
+  const { params: search, change, id, suffix, clear } = useListFilters()
+  const createdBy = id('createdBy')
+  const sellers = useQuery({ queryKey: ['sales', 'sellers'], queryFn: ({ signal }) => saleSellers(signal) })
+  const selectedDay = search.get('day') ?? ''
+  const parsedDay = new Date(selectedDay)
+  const day = Number.isFinite(parsedDay.valueOf()) && parsedDay.toISOString().slice(0, 10) === selectedDay &&
+    selectedDay >= '0001-01-01' && selectedDay <= todayInVietnam() ? selectedDay : todayInVietnam()
   const status = statusChoices.find(choice => choice.value === search.get('status'))?.value ?? ''
-  const setStatus = (value: SaleStatus | '') => setSearch(previous => {
-    const next = new URLSearchParams(previous)
-    if (value) next.set('status', value)
-    else next.delete('status')
-    return next
-  })
+  const setStatus = (value: SaleStatus | '') => change('status', value)
   const allDays = search.get('scope') === 'all'
-  const [payment, setPayment] = useState<PaymentMethod | ''>('')
-  const [keyword, setKeyword] = useState('')
+  const payment = paymentChoices.find(choice => choice.value === search.get('paymentMethod'))?.value ?? ''
+  const setPayment = (value: PaymentMethod | '') => change('paymentMethod', value)
+  const keyword = search.get('keyword') ?? ''
 
   // Gõ mã hóa đơn thì tìm trên mọi ngày; không gõ thì xem theo ngày đã chọn.
   const code = keyword.trim()
   const params: Omit<SaleSearchParams, 'page'> = {
     keyword: code || undefined,
+    createdBy,
     from: code || allDays ? undefined : day,
     to: code || allDays ? undefined : day,
     status: status || undefined,
@@ -80,7 +85,7 @@ export function SaleListPage() {
             <label htmlFor="sale-day" className="text-sm font-semibold">
               Ngày bán
             </label>
-            <input id="sale-day" type="date" value={day} max={todayInVietnam()} disabled={code !== '' || allDays} onChange={(event) => setDay(event.target.value || todayInVietnam())} className={`${inputClass} disabled:opacity-60`} />
+            <input id="sale-day" type="date" value={day} max={todayInVietnam()} disabled={code !== '' || allDays} onChange={(event) => change('day', event.target.value)} className={`${inputClass} disabled:opacity-60`} />
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="sale-code" className="text-sm font-semibold">
@@ -88,23 +93,27 @@ export function SaleListPage() {
             </label>
             <div className="relative">
               <MagnifyingGlassIcon size="1.125rem" aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted" />
-              <input id="sale-code" type="search" autoComplete="off" placeholder="HD…" value={keyword} onChange={(event) => setKeyword(event.target.value)} className={`${inputClass} pl-9 uppercase`} />
+              <input id="sale-code" type="search" autoComplete="off" placeholder="HD…" maxLength={12} value={keyword} onChange={(event) => change('keyword', event.target.value)} className={`${inputClass} pl-9 uppercase`} />
             </div>
           </div>
+        </div>
+        <div className="grid min-w-0 gap-1 lg:w-60">
+          <label htmlFor="sale-seller" className="text-sm font-semibold">Người bán</label>
+          <select id="sale-seller" className={inputClass} value={createdBy ?? ''} onChange={event => change('createdBy', event.target.value)}>
+            <option value="">Tất cả người bán</option>
+            {createdBy && !sellers.data?.some(s => s.id === createdBy) && <option value={createdBy}>Người bán #{createdBy}</option>}
+            {sellers.data?.map(s => <option key={s.id} value={s.id}>{s.name} · #{s.id}</option>)}
+          </select>
+          {sellers.isError && <p role="alert" className="text-bad">Chưa tải được người bán. <button className="underline" onClick={() => void sellers.refetch()}>Thử lại</button></p>}
         </div>
         <ChoiceChips label="Trạng thái" choices={statusChoices} value={status} onChange={setStatus} />
         <ChoiceChips label="Hình thức" choices={paymentChoices} value={payment} onChange={setPayment} />
         <label className="flex min-h-12 items-center gap-2 font-semibold">
           <input type="checkbox" checked={allDays} onChange={event => {
-            const checked = event.target.checked
-            setSearch(previous => {
-              const next = new URLSearchParams(previous)
-              if (checked) next.set('scope', 'all')
-              else next.delete('scope')
-              return next
-            })
+            change('scope', event.target.checked ? 'all' : '')
           }} className="size-5 accent-brand-600" />Mọi ngày
         </label>
+        {suffix && <button className="inline-flex min-h-12 items-center gap-2 font-semibold text-brand-700" onClick={clear}><RotateCcw size={17} />Xóa bộ lọc</button>}
       </div>
 
       <p className="text-sm text-ink-muted" aria-live="polite">
@@ -118,7 +127,7 @@ export function SaleListPage() {
             caption="Danh sách hóa đơn"
             rows={items}
             rowKey={(sale) => sale.id}
-            rowHref={(sale) => `/hoa-don/${sale.id}`}
+            rowHref={(sale) => `/hoa-don/${sale.id}${suffix}`}
             dimmed={history.isPlaceholderData}
             columns={saleColumns(code === '' && !allDays)}
           />
@@ -128,7 +137,7 @@ export function SaleListPage() {
         <ul className={`flex flex-col overflow-hidden rounded-xl border border-line bg-surface lg:hidden ${history.isPlaceholderData ? 'opacity-60' : ''}`}>
           {items.map((sale) => (
             <li key={sale.id} className="border-b border-line last:border-b-0">
-              <Link to={`/hoa-don/${sale.id}`} className="flex min-h-16 items-center gap-3 px-3 py-2.5 active:bg-brand-50">
+              <Link to={`/hoa-don/${sale.id}${suffix}`} className="flex min-h-16 items-center gap-3 px-3 py-2.5 active:bg-brand-50">
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold tabular-nums">{sale.code}</span>

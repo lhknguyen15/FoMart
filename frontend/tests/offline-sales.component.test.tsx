@@ -6,6 +6,8 @@ import { MemoryRouter } from 'react-router'
 import { SalePage } from '../src/features/sales/pages/SalePage'
 import { useCartStore } from '../src/stores/useCartStore'
 import { useAuthStore } from '../src/stores/useAuthStore'
+import { remember } from '../src/offline/db'
+import { receiptAccount } from '../src/offline/useOfflineSales'
 
 afterEach(() => {
   cleanup()
@@ -69,6 +71,25 @@ async function ready(id: number) {
   const cash = await screen.findByRole('button', { name: /Thu tiền mặt và lưu trên máy/i })
   return { ...till, cash }
 }
+
+it('sorts quick buttons and adds the base unit twice offline without a lookup', async () => {
+  const till = await ready(87)
+  const item = { productId: 1, productName: 'Trứng', unitId: 5, unitName: 'Quả', trackExpiry: false,
+    salePrice: 3000, barcode: null, factor: 1, quickButtonOrder: 2 }
+  await remember(receiptAccount(87), { generatedAt: new Date().toISOString(), locationId: 1, items: [
+    item, { ...item, productId: 2, unitId: 6, productName: 'Chanh', quickButtonOrder: 1 },
+    { ...item, unitId: 7, unitName: 'Vỉ', factor: 10, quickButtonOrder: null },
+  ] })
+  const grid = await screen.findByRole('group', { name: 'Bán nhanh' })
+  const buttons = grid.querySelectorAll('button')
+  expect(buttons).toHaveLength(2)
+  expect(buttons[0].textContent).toContain('Chanh')
+  till.read.mockClear()
+  fireEvent.click(buttons[1])
+  fireEvent.click(buttons[1])
+  expect(useCartStore.getState().lines.find(l => l.unitId === 5)?.qty).toBe(2)
+  expect(till.read).not.toHaveBeenCalled()
+})
 
 it('U03 double checkout persists one cash receipt and a different cashier cannot see it', async () => {
   const till = await ready(21)

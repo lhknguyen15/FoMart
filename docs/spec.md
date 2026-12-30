@@ -2,6 +2,10 @@
 
 Cập nhật: 28/11/2026 · Bản gốc có sơ đồ: https://claude.ai/artifact/DszUWnwqBqLE91zYA5Nd2v
 
+### Bổ sung ngày 30/12/2026 · Ca bán (UC-05, UC-10, UC-11)
+
+Bản triển khai nháp theo [D1–D5](sales-shifts-test-plan.md). Ca là tùy chọn và có thể qua đêm. Đăng xuất, đổi người hoặc khóa màn hình giữ nguyên ca. Nhân viên xem và đóng ca của mình. Chủ tiệm có thể xem tất cả, đóng hộ có lý do và đối chiếu hóa đơn ngoài ca. Doanh thu tính theo giá trị đơn đã trả, loại đơn chờ và đã hủy. Giữ số lúc bàn giao riêng với thay đổi về sau. Xem [quy trình](module-workflows.md) và [phạm vi kiểm thử](sales-shifts-test-results.md).
+
 ## 1. Tổng quan
 
 Hệ thống là một web app giúp tiệm tạp hóa biết chính xác tồn kho, bán hàng bằng quét mã vạch và nhập hàng dựa trên dữ liệu bán thực tế. Nó chạy được chỉ với một chiếc điện thoại.

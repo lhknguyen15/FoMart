@@ -2,9 +2,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FoMart.Application.DTO.Sales;
 
+public sealed record SaleSeller(int Id, string Name);
+
 public sealed record OfflineCatalog(int LocationId, DateTime GeneratedAt, IReadOnlyList<OfflineUnit> Items);
 public sealed record OfflineUnit(int ProductId, string ProductName, bool TrackExpiry,
-    int UnitId, string UnitName, int Factor, long SalePrice, string? Barcode);
+    int UnitId, string UnitName, int Factor, long SalePrice, string? Barcode, short? QuickButtonOrder);
 
 // GET /api/sales: lọc danh sách hóa đơn. From/To là ngày bán theo giờ Việt Nam.
 public sealed record SaleSearchRequest
@@ -70,7 +72,10 @@ public sealed record SaleResponse(
     long? CostTotal,
     long? GrossProfit,
     IReadOnlyList<SaleLineResponse> Lines,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings)
+{
+    public Guid? ShiftId { get; init; }
+}
 
 // Một dòng hóa đơn. Name, UnitPrice là snapshot lúc bán (BR-07). IsUndeclared = hàng chưa khai báo (không trừ kho).
 public sealed record SaleLineResponse(
@@ -99,6 +104,7 @@ public sealed record ApproveOfflineRequest(
 
 public sealed record CreateSaleRequest
 {
+    public Guid? ShiftId { get; init; }
     public int? LocationId { get; init; }
 
     [Required]
@@ -153,6 +159,12 @@ public sealed record ConfirmSalePaymentRequest
 // POST /api/sales/{id}/cancel: bỏ hóa đơn chờ thanh toán, hoặc chủ tiệm hủy hóa đơn đã thanh toán (UC-06).
 public sealed record CancelSaleRequest
 {
+    // Các phiên bản quầy cũ chỉ gửi lý do.
+    [RegularExpression("^(pending_payment|paid)$")]
+    public string? ExpectedStatus { get; init; }
+    [StringLength(64)]
+    public string? ExpectedPaymentVersion { get; init; }
+
     [Required, StringLength(300, MinimumLength = 1)]
     public string Reason { get; init; } = "";
 }

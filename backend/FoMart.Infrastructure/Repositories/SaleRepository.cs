@@ -2,6 +2,7 @@ using FoMart.Application.DTO;
 using FoMart.Application.DTO.Sales;
 using FoMart.Application.Interfaces.Repositories;
 using FoMart.Domain.Entities;
+using FoMart.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace FoMart.Infrastructure.Repositories;
@@ -9,6 +10,62 @@ namespace FoMart.Infrastructure.Repositories;
 public sealed class SaleRepository(FoMartDbContext dbContext)
     : RepositoryBase<Sale>(dbContext), ISaleRepository
 {
+    public async Task LockShiftAsync(int seller, bool exclusive, CancellationToken ct)
+    {
+        var resource = $"sales.shift.{seller}";
+        var mode = exclusive ? "Exclusive" : "Shared";
+        await DbContext.Database.ExecuteSqlInterpolatedAsync($"""
+            DECLARE @rc int;
+            EXEC @rc = sys.sp_getapplock @Resource={resource}, @LockMode={mode},
+                @LockOwner='Transaction', @LockTimeout=10000;
+            IF @rc < 0 THROW 51017, 'Could not lock sales shift', 1;
+            """, ct);
+    }
+
+    public Task<SalesShift?> ShiftAsync(Guid id, CancellationToken ct) =>
+        DbContext.Set<SalesShift>().SingleOrDefaultAsync(s => s.Id == id, ct);
+
+    public Task<int?> ShiftSellerAsync(Guid id, CancellationToken ct) =>
+        DbContext.Set<SalesShift>().Where(s => s.Id == id).Select(s => (int?)s.SellerId).SingleOrDefaultAsync(ct);
+
+    public Task<Guid?> ActiveShiftAsync(int seller, CancellationToken ct) =>
+        DbContext.Set<SalesShift>().Where(s => s.SellerId == seller && s.ClosedAt == null)
+            .Select(s => (Guid?)s.Id).SingleOrDefaultAsync(ct);
+
+    public void AddShift(SalesShift shift) => DbContext.Add(shift);
+
+    public async Task<PagedResult<SalesShift>> ShiftsAsync(int? seller, int page, bool active, CancellationToken ct)
+    {
+        const int size = 10;
+        var query = DbContext.Set<SalesShift>().AsNoTracking();
+        if (seller.HasValue) query = query.Where(s => s.SellerId == seller.Value);
+        if (active) query = query.Where(s => s.ClosedAt == null);
+        var count = await query.CountAsync(ct);
+        var items = await query.OrderBy(s => s.ClosedAt != null).ThenByDescending(s => s.OpenedAt).ThenBy(s => s.Id)
+            .Skip((page - 1) * size).Take(size).ToListAsync(ct);
+        return new(items, page, size, count);
+    }
+
+    public Task<ShiftTotals?> OutsideAsync(DateTime start, DateTime until, CancellationToken ct) =>
+        DbContext.Sales.AsNoTracking().Where(s => s.ShiftId == null && s.Status == SaleStatus.Paid &&
+            s.PaidAt >= start && s.PaidAt < until).GroupBy(s => s.Status)
+            .Select(g => new ShiftTotals(g.Count(), g.Sum(s => s.PaymentMethod == PaymentMethod.Cash ? s.Total : 0),
+                g.Sum(s => s.PaymentMethod == PaymentMethod.Transfer ? s.Total : 0), 0, 0)).SingleOrDefaultAsync(ct);
+
+    public Task<List<ShiftBill>> ShiftBillsAsync(Guid[] ids, CancellationToken ct) =>
+        DbContext.Sales.AsNoTracking().Where(s => s.ShiftId.HasValue && ids.Contains(s.ShiftId.Value))
+            .OrderBy(s => s.Seq).Select(s => new ShiftBill(s.ShiftId!.Value, s.Id, s.Code, s.Status, s.PaymentMethod, s.Total))
+            .ToListAsync(ct);
+
+    public Task<Dictionary<int, string>> SellerNamesAsync(int[] ids, CancellationToken ct) =>
+        DbContext.Users.Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name, ct);
+
+    public async Task<IReadOnlyList<SaleSeller>> SellersAsync(CancellationToken ct) =>
+        await DbContext.Users.AsNoTracking()
+            .Where(user => DbContext.Sales.Any(sale => sale.CreatedBy == user.Id))
+            .OrderBy(user => user.Name).ThenBy(user => user.Id)
+            .Select(user => new SaleSeller(user.Id, user.Name)).ToListAsync(ct);
+
     // Khóa theo từng UUID, kể cả khi chưa có dòng để UPDLOCK. Tự nhả khi kết thúc transaction.
     public async Task LockCreationAsync(Guid id, CancellationToken ct)
     {
@@ -42,7 +99,7 @@ public sealed class SaleRepository(FoMartDbContext dbContext)
             .Where(u => u.IsActive && u.Product.Status != FoMart.Domain.Enums.ProductStatus.Inactive)
             .OrderBy(u => u.Id)
             .Select(u => new OfflineUnit(u.ProductId, u.Product.Name, u.Product.TrackExpiry,
-                u.Id, u.Name, u.Factor, u.SalePrice, u.Barcode))
+                u.Id, u.Name, u.Factor, u.SalePrice, u.Barcode, u.IsBase ? u.Product.QuickButtonOrder : null))
             .ToListAsync(ct);
 
     // Tìm hóa đơn, mới nhất trước (theo seq, khóa cụm tăng dần).

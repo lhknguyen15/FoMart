@@ -1,11 +1,12 @@
 import { CheckCircleIcon, WarningIcon } from '@phosphor-icons/react'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { db, enqueue, type OfflineUnit, type Snapshot } from '../../../offline/db'
 import { useOfflineSales } from '../../../offline/useOfflineSales'
 import { OfflinePicker } from '../../../offline/OfflinePicker'
 import { ReceiptReview } from '../../../offline/ReceiptReview'
 import { normalizeBarcode } from '../../../lib/barcode'
 import { usePaymentNotice } from '../hooks/usePayments'
+import { useActiveShift } from '../hooks/useShifts'
 import { Link } from 'react-router'
 import type { PaymentMethod, SaleResponse } from '../../../api/sales'
 import { ApiError } from '../../../api/types'
@@ -16,7 +17,7 @@ import { cartTotal, useCartStore } from '../../../stores/useCartStore'
 import { ProductPicker } from '../../catalog/components/ProductPicker'
 import { useBarcodeLookup } from '../../catalog/hooks/useProducts'
 import { QuickProductForm } from '../../catalog/components/QuickProductForm'
-import { CartList } from '../components/CartList'
+import { CartList, QuantityDialog } from '../components/CartList'
 import { CheckoutBar } from '../components/CheckoutBar'
 import { PendingSales } from '../components/PendingSales'
 import { UndeclaredItemForm } from '../components/UndeclaredItemForm'
@@ -39,19 +40,24 @@ export function SalePage() {
   const resetCart = useCartStore((state) => state.reset)
   const lookup = useBarcodeLookup()
   const createSale = useCreateSale()
+  const { shiftId, known, refresh } = useActiveShift()
   const paymentNotice = usePaymentNotice()
 
   const [notice, setNotice] = useState<Notice | null>(null)
   const [undeclaredFor, setUndeclaredFor] = useState<{ code?: string } | null>(null)
   const [quickCode, setQuickCode] = useState('')
+  const [selectedLine, setSelectedLine] = useState<(typeof lines)[number] | null>(null)
+  const editing = selectedLine && lines.includes(selectedLine) ? selectedLine : null
   const [created, setOutcome] = useState<SaleResponse | null>(null)
   const latest = useSale(created?.status === 'pending_payment' ? created.id : '')
   const outcome = latest.data ?? created
   const [checkoutError, setCheckoutError] = useState<string | null>(null)
   // Chỉ còn lô hết hạn (409, BR-05): người bán xác nhận đã kiểm hàng trên tay rồi gửi lại cùng id hóa đơn.
-  const [expiredPrompt, setExpiredPrompt] = useState<{ method: PaymentMethod; cashGiven?: number; message: string } | null>(null)
+  const [expiredPrompt, setExpiredPrompt] = useState<{ lines: typeof lines; method: PaymentMethod; cashGiven?: number; message: string } | null>(null)
 
   const { online, catalog, rows, account, message, setMessage } = useOfflineSales()
+  const buttons = useMemo(() => catalog?.items.filter(item => item.quickButtonOrder != null)
+    .sort((a, b) => a.quickButtonOrder! - b.quickButtonOrder!) ?? [], [catalog])
   const [checked, setChecked] = useState<typeof lines>()
   const [saving, setSaving] = useState(false)
   const recording = useRef(false)
@@ -72,7 +78,7 @@ export function SalePage() {
     recording.current = true
     setSaving(true)
     const body: Snapshot = {
-      id: saleId, paymentMethod: method, cashGiven, createdAt: new Date().toISOString(),
+      id: saleId, shiftId, paymentMethod: method, cashGiven, createdAt: new Date().toISOString(),
       locationId: catalog?.locationId,
       lines: lines.map((l, i) => l.unitId === null
         ? { name: l.productName, unitPrice: l.unitPrice, qty: l.qty }
@@ -98,7 +104,7 @@ export function SalePage() {
 
   // Một mã vừa nhận được, từ bất kỳ nguồn nào: tra mã → thêm vào giỏ (UC-05 bước 2-3).
   const handleCode = async (raw: string) => {
-    if (busy || quickCode) return
+    if (busy || quickCode || editing) return
     if (!online) {
       const unit = catalog?.items.find(u => u.barcode && u.barcode === normalizeBarcode(raw))
       if (unit) pickLocal(unit)
@@ -126,7 +132,7 @@ export function SalePage() {
   const checkout = (method: PaymentMethod, cashGiven?: number, confirmExpired = false) => {
     unlockAudio()
     setCheckoutError(null)
-    if (busy || quickCode || !lines.length) return
+    if (busy || quickCode || editing || !lines.length) return
     if (!online) {
       if (method === 'cash' && !blocked && catalog && Date.now() - Date.parse(catalog.generatedAt) <= 86400000)
         void record(method, cashGiven, false)
@@ -134,12 +140,12 @@ export function SalePage() {
     }
     createSale.mutate(
       {
-        id: saleId,
+        id: saleId, shiftId,
         paymentMethod: method,
         cashGiven: method === 'cash' ? cashGiven : undefined,
         lines: lines.map((line) =>
           line.unitId !== null
-            ? { unitId: line.unitId, qty: line.qty, confirmExpired }
+            ? { unitId: line.unitId, unitPrice: line.unitPrice, qty: line.qty, confirmExpired }
             : { name: line.productName, unitPrice: line.unitPrice, qty: line.qty },
         ),
       },
@@ -152,10 +158,11 @@ export function SalePage() {
           scanFeedback('ok')
         },
         onError: (error) => {
+            if (error instanceof ApiError && error.status === 409) void refresh()
           if (error instanceof ApiError && (error.isNetworkError || error.status >= 500)) {
             void record(method, cashGiven, true)
           } else if (error instanceof ApiError && error.status === 409 && error.message.includes('hết hạn')) {
-            setExpiredPrompt({ method, cashGiven, message: error.message })
+            setExpiredPrompt({ lines, method, cashGiven, message: error.message })
           } else {
             // Giỏ và id hóa đơn giữ nguyên: bấm lại an toàn, server không ghi trùng (NFR-05).
             setCheckoutError(error instanceof ApiError ? error.message : 'Không lưu được hóa đơn. Thử lại.')
@@ -236,6 +243,10 @@ export function SalePage() {
           />
         )}
 
+        <Link to="/ca-ban" className="flex min-h-12 items-center justify-between rounded-xl bg-white px-4 text-sm font-semibold text-brand-700">
+          {shiftId ? 'Đang bán trong ca' : known ? 'Đang bán ngoài ca' : 'Chưa xác định ca'}
+          <span className="underline">Ca của tôi</span>
+        </Link>
         {!online ? <OfflinePicker items={catalog?.items ?? []} pick={pickLocal} scan={code => void handleCode(code)} /> :
         <ProductPicker
           inputId="sale-search"
@@ -247,6 +258,16 @@ export function SalePage() {
             setNotice({ kind: 'added', name: product.name, unit: unit.name, price: unit.salePrice })
           }}
         />}
+        {!undeclaredFor && !quickCode && buttons.length > 0 && (
+          <div role="group" aria-label="Bán nhanh" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+            {buttons.map(unit => <button type="button" key={unit.unitId} disabled={busy}
+              className="min-h-16 min-w-0 rounded-xl border border-brand-600 bg-surface px-3 py-2 text-left hover:bg-brand-50 active:bg-brand-100 disabled:opacity-60"
+              onClick={() => { setOutcome(null); pickLocal(unit) }}>
+              <span className="block break-words font-semibold">{unit.productName}</span>
+              <span className="block text-sm text-brand-700">{formatMoney(unit.salePrice)} / {unit.unitName}</span>
+            </button>)}
+          </div>
+        )}
         {!undeclaredFor && !quickCode && (
           <button type="button" onClick={() => setUndeclaredFor({})} className="min-h-11 self-start text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">
             Món không có mã, chưa khai báo?
@@ -298,12 +319,16 @@ export function SalePage() {
           </div>
         )}
 
-        <CartList lines={lines} onQty={setQty} disabled={busy} />
+        <CartList lines={lines} onQty={setQty} onEdit={setSelectedLine} disabled={busy} />
+        {editing && <QuantityDialog line={editing} close={() => setSelectedLine(null)} save={qty => {
+          if (qty !== editing.qty) setQty(editing.key, qty)
+          setSelectedLine(null)
+        }} />}
         <PendingSales focusId={outcome?.status === 'pending_payment' ? outcome.id : undefined} />
 
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface px-[max(1rem,env(safe-area-inset-left))] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:rounded-xl lg:border lg:p-4">
           <div className="mx-auto flex max-w-3xl flex-col gap-2 lg:max-w-none">
-            {online && expiredPrompt && (
+            {online && expiredPrompt?.lines === lines && (
               <div role="alert" className="flex flex-col gap-2 rounded-lg border border-warn/50 bg-warn/10 p-2">
                 <p className="text-sm font-semibold text-warn">{expiredPrompt.message}</p>
                 <div className="grid grid-cols-[1fr_auto] gap-2">

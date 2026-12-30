@@ -34,6 +34,9 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
     // Kết quả trừ kho: lỗi (cần xác nhận lô hết hạn) hoặc danh sách cảnh báo.
     private sealed record DeductOutcome(HTTPResponseData<SaleResponse?>? Error, IReadOnlyList<string> Warnings);
 
+    public async Task<HTTPResponseData<IReadOnlyList<SaleSeller>?>> SellersAsync(CancellationToken ct) =>
+        HTTPResponse.Success(await unitOfWork.SaleRepository.SellersAsync(ct), "Danh sách người bán.");
+
     // Tìm hóa đơn có phân trang (lọc trạng thái, hình thức, người bán, mã, khoảng ngày).
     public async Task<HTTPResponseData<PagedResult<SaleListItemResponse>?>> SearchAsync(
         SaleSearchRequest request, CancellationToken cancellationToken)
@@ -91,7 +94,7 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
 
     private static bool Matches(Sale sale, CreateSaleRequest request, bool offline)
     {
-        if (sale.IsOffline != offline || sale.PaymentMethod != request.PaymentMethod ||
+        if (sale.ShiftId != request.ShiftId || sale.IsOffline != offline || sale.PaymentMethod != request.PaymentMethod ||
             sale.CashGiven != request.CashGiven || sale.SaleLines.Count != request.Lines.Count)
             return false;
         if (offline && (sale.LocationId != request.LocationId ||
@@ -132,10 +135,19 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
             return await BuildResponseAsync(existing, role, [], SalesResponseMessageDTO.AlreadyRecorded, 200, cancellationToken);
         }
 
+        await unitOfWork.SaleRepository.LockShiftAsync(userId, false, cancellationToken);
         var now = DateTime.UtcNow;
         var createdAt = request.CreatedAt?.ToUniversalTime() ?? now;
         if (createdAt > now + MaxClockSkew) return Fail(400, SalesResponseMessageDTO.CreatedAtInFuture);
         if (offline) createdAt = ToMilliseconds(createdAt);
+        if (!offline && request.ShiftId != await unitOfWork.SaleRepository.ActiveShiftAsync(userId, cancellationToken))
+            return Fail(409, "Ca bán đã thay đổi. Tải lại ca trước khi thanh toán.");
+        if (offline && request.ShiftId is Guid shiftId)
+        {
+            var shift = await unitOfWork.SaleRepository.ShiftAsync(shiftId, cancellationToken);
+            if (shift == null || shift.SellerId != userId || createdAt < shift.OpenedAt || createdAt >= shift.ClosedAt)
+                return Fail(409, "Ca hoặc giờ thu tiền không khớp. Giữ hóa đơn để đối soát.");
+        }
 
         var needsApproval = false;
         if (approver.HasValue)
@@ -166,6 +178,7 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
             CreatedAt = createdAt,
             PaidAt = offline ? createdAt : isCash ? now : null,
             IsOffline = offline,
+            ShiftId = request.ShiftId,
         };
 
         foreach (var (lineRequest, index) in request.Lines.Select((l, i) => (l, i)))
@@ -232,6 +245,7 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
     // Người bán bấm "Đã nhận" tiền chuyển khoản: hóa đơn chờ thanh toán chuyển sang đã thanh toán và trừ kho.
     internal async Task<bool> TrySettleAsync(Sale sale, int actor, CancellationToken ct)
     {
+        if (sale.ShiftId.HasValue) await unitOfWork.SaleRepository.LockShiftAsync(sale.CreatedBy, false, ct);
         // A decision made while preparing a QR cannot authorize expired lots chosen later.
         foreach (var line in sale.SaleLines) line.ExpiredConfirmed = false;
         var result = await DeductStockAsync(sale, actor, false, ct);
@@ -248,6 +262,7 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
         var sale = await unitOfWork.SaleRepository.GetWithLinesAsync(saleId, cancellationToken);
         if (sale is null) return Fail(404, SalesResponseMessageDTO.SaleNotFound);
         if (sale.Status != SaleStatus.PendingPayment) return Fail(409, SalesResponseMessageDTO.NotPending);
+        if (sale.ShiftId.HasValue) await unitOfWork.SaleRepository.LockShiftAsync(sale.CreatedBy, false, cancellationToken);
 
         sale.Status = SaleStatus.Paid;
         sale.PaidAt = DateTime.UtcNow;
@@ -279,9 +294,21 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
         var sale = await unitOfWork.SaleRepository.GetWithLinesAsync(saleId, cancellationToken);
         if (sale is null) return Fail(404, SalesResponseMessageDTO.SaleNotFound);
         if (sale.Status == SaleStatus.Cancelled) return Fail(409, SalesResponseMessageDTO.AlreadyCancelled);
+        if (sale.ShiftId.HasValue) await unitOfWork.SaleRepository.LockShiftAsync(sale.CreatedBy, false, cancellationToken);
 
         var wasPaid = sale.Status == SaleStatus.Paid;
+        if (request.ExpectedStatus != null && request.ExpectedStatus != sale.Status)
+            return Fail(409, "Trạng thái hóa đơn đã thay đổi. Kiểm tra lại hóa đơn trước khi hủy.");
         if (wasPaid && role != UserRole.Owner) return Fail(403, SalesResponseMessageDTO.OnlyOwnerCancelsPaid);
+
+        var payments = await unitOfWork.PaymentRepository.LinkedAsync(sale.Id, cancellationToken);
+        if (request.ExpectedStatus == SaleStatus.PendingPayment)
+        {
+            var payment = payments.FirstOrDefault(p => p.Status is "underpaid" or "awaiting_check");
+            var version = payment == null ? null : Convert.ToBase64String(payment.Version);
+            if (request.ExpectedPaymentVersion != version)
+                return Fail(409, "Khoản tiền nhận được đã thay đổi. Kiểm tra lại giao dịch trước khi bỏ hóa đơn.");
+        }
 
         if (wasPaid)
         {
@@ -304,7 +331,7 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
             }
         }
 
-        foreach (var payment in await unitOfWork.PaymentRepository.LinkedAsync(sale.Id, cancellationToken))
+        foreach (var payment in payments)
             if (payment.Status is "matched" or "underpaid" or "awaiting_check") payment.Status = "refund_needed";
         sale.Status = SaleStatus.Cancelled;
         sale.CancelledBy = userId;
@@ -524,7 +551,7 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
             exactCost is { } cost ? MoneyRules.ToDong(cost) : null,
             exactCost is { } costForProfit ? MoneyRules.GrossProfit(sale.Total, costForProfit) : null,
             lines,
-            warnings);
+            warnings) { ShiftId = sale.ShiftId };
         return HTTPResponse.Success(response, message, statusCode);
     }
 

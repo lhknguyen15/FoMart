@@ -5,7 +5,7 @@ import { db, receipts, type Receipt } from './db'
 
 export function matches(row: Receipt, sale: SaleResponse, userId: number) {
   const { body, id, total } = row
-  return sale.id === id && sale.createdBy === userId && body.paymentMethod === sale.paymentMethod &&
+  return (sale.shiftId ?? null) === (body.shiftId ?? null) && sale.id === id && sale.createdBy === userId && body.paymentMethod === sale.paymentMethod &&
     (row.verifyOnly || (sale.isOffline && sale.locationId === body.locationId)) &&
     sale.total === total && sale.cashGiven === (body.cashGiven ?? null) &&
     sale.lines.length === body.lines.length && body.lines.every((line, i) => {

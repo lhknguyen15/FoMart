@@ -25,7 +25,7 @@ export function ExportExcel({ data }: { data: ExportData }) {
   return <div className="flex flex-wrap items-center gap-2">
     <button type="button" disabled={busy} onClick={() => void download()}
       className="min-h-12 rounded-xl border border-brand-600 bg-surface px-4 font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60">
-      {busy ? 'Đang tạo tệp…' : data === 'catalog' ? 'Xuất toàn bộ danh mục Excel' : 'Xuất Excel'}
+      {busy ? 'Đang tạo tệp…' : data === 'catalog' ? 'Xuất toàn bộ danh mục Excel' : 'kind' in data ? 'Xuất thẻ kho Excel' : 'Xuất Excel'}
     </button>
     {error && <span role="alert" className="text-sm text-bad">Chưa xuất được tệp. Hãy làm mới dữ liệu rồi thử lại.</span>}
   </div>
