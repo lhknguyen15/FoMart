@@ -75,12 +75,12 @@ export function useProductLoader() {
   )
 }
 
-// Tạo sản phẩm (chủ tiệm). Xong thì ghi chi tiết vào cache và bỏ các kết quả tìm / tra mã cũ
+// Tạo sản phẩm theo quyền của chủ tiệm hoặc tạo nhanh tại quầy. Bỏ kết quả tìm / tra mã cũ
 // (mã vừa tạo trước đó tra ra 404 vẫn nằm trong cache).
-export function useCreateProduct() {
+export function useCreateProduct(quick = false) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (body: CreateProductRequest) => createProduct(body),
+    mutationFn: (body: CreateProductRequest) => createProduct(body, quick),
     onSuccess: (product) => {
       queryClient.setQueryData(productKeys.detail(product.id), product)
       return Promise.all([queryClient.invalidateQueries({ queryKey: productKeys.all }), queryClient.invalidateQueries({ queryKey: ['reports'] })])

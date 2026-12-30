@@ -201,6 +201,13 @@ flowchart TD
 
 Tồn không đủ không chặn bán: tự chuyển kho (BR-18) hoặc đánh dấu "cần kiểm kê" (BR-01). Khách chưa chuyển khoản xong thì giữ giỏ ở trạng thái "chờ thanh toán".
 
+### Mã vạch mới tại quầy (UC-01, UC-05)
+
+1. Khi có mạng, quét mã chưa có. Chọn **Tạo nhanh sản phẩm** để khai báo tên, đơn vị và giá hoặc **Bán như hàng chưa khai báo** để nhập tay. Khi ngoại tuyến chỉ có cách nhập tay cho mã lạ.
+2. **Tạo và thêm vào giỏ** tạo sản phẩm có một đơn vị cơ sở, hệ số 1 và trạng thái `incomplete`. Quầy thêm một món theo đơn vị máy chủ trả về. Nếu mã đã được tạo ở quầy khác, đóng biểu mẫu và quét lại. Hủy giỏ không xóa sản phẩm đã tạo.
+3. Có thể bán ngay và quét lại mã trong khi chờ chủ tiệm duyệt. Chưa nhập kho thì áp dụng quy tắc lô tạm và kiểm kê. Danh mục ngoại tuyến cần cập nhật trước khi nhận mã mới.
+4. Chủ tiệm mở **Tồn kho → Chỉ hiện sản phẩm chờ duyệt giá**, chọn sản phẩm, đối chiếu mã, đơn vị và giá rồi bấm **Duyệt giá**. Máy chủ chỉ chuyển sang `active` khi sản phẩm còn chờ và giá đơn vị cơ sở vẫn khớp. Nếu giá thay đổi, tải lại để kiểm tra. Nút duyệt không sửa giá và không thay đổi hóa đơn trước đó.
+
 ## 13.4. Chuyển kho (UC-07)
 
 **21/12/2026 · Đã duyệt D1–D7 tại f8f4db8.** Đã triển khai SC-11 và tự bù khi thanh toán theo BR-18 trên nhánh tính năng. Xem [kế hoạch](stock-transfers-test-plan.md), [ADR 0014](adr/0014-stock-transfers.md) và [kết quả còn chờ nghiệm thu](stock-transfers-test-results.md).

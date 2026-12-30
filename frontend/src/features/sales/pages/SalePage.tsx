@@ -15,6 +15,7 @@ import { formatDateTime, formatMoney } from '../../../lib/format'
 import { cartTotal, useCartStore } from '../../../stores/useCartStore'
 import { ProductPicker } from '../../catalog/components/ProductPicker'
 import { useBarcodeLookup } from '../../catalog/hooks/useProducts'
+import { QuickProductForm } from '../../catalog/components/QuickProductForm'
 import { CartList } from '../components/CartList'
 import { CheckoutBar } from '../components/CheckoutBar'
 import { PendingSales } from '../components/PendingSales'
@@ -42,6 +43,7 @@ export function SalePage() {
 
   const [notice, setNotice] = useState<Notice | null>(null)
   const [undeclaredFor, setUndeclaredFor] = useState<{ code?: string } | null>(null)
+  const [quickCode, setQuickCode] = useState('')
   const [created, setOutcome] = useState<SaleResponse | null>(null)
   const latest = useSale(created?.status === 'pending_payment' ? created.id : '')
   const outcome = latest.data ?? created
@@ -96,7 +98,7 @@ export function SalePage() {
 
   // Một mã vừa nhận được, từ bất kỳ nguồn nào: tra mã → thêm vào giỏ (UC-05 bước 2-3).
   const handleCode = async (raw: string) => {
-    if (busy) return
+    if (busy || quickCode) return
     if (!online) {
       const unit = catalog?.items.find(u => u.barcode && u.barcode === normalizeBarcode(raw))
       if (unit) pickLocal(unit)
@@ -124,7 +126,7 @@ export function SalePage() {
   const checkout = (method: PaymentMethod, cashGiven?: number, confirmExpired = false) => {
     unlockAudio()
     setCheckoutError(null)
-    if (busy || !lines.length) return
+    if (busy || quickCode || !lines.length) return
     if (!online) {
       if (method === 'cash' && !blocked && catalog && Date.now() - Date.parse(catalog.generatedAt) <= 86400000)
         void record(method, cashGiven, false)
@@ -182,11 +184,15 @@ export function SalePage() {
               </div>
             </div>
           )}
-          {notice?.kind === 'missing' && (
+          {notice?.kind === 'missing' && !quickCode && (
             <div className="flex flex-col gap-2 rounded-xl border-2 border-warn bg-warn/10 px-4 py-3">
               <p className="font-semibold text-warn">
                 Mã <span className="tabular-nums">{notice.code}</span> chưa có trong danh mục.
               </p>
+              {online && <button type="button" className="min-h-12 self-start rounded-xl bg-brand-600 px-4 font-semibold text-white"
+                onClick={() => { setUndeclaredFor(null); setQuickCode(normalizeBarcode(notice.code)) }}>
+                Tạo nhanh sản phẩm
+              </button>}
               <button
                 type="button"
                 onClick={() => setUndeclaredFor({ code: notice.code })}
@@ -204,6 +210,20 @@ export function SalePage() {
           )}
         </div>
 
+        {quickCode && <>
+          <p className="text-sm">Chủ tiệm duyệt giá trong Tồn kho sau khi tạo.</p>
+          <QuickProductForm atTill barcode={quickCode} onCancel={() => setQuickCode('')} onCreated={product => {
+            setQuickCode('')
+            const unit = product.units.find(u => u.isBase)
+            if (!unit) {
+              setNotice({ kind: 'blocked', message: 'Đã tạo sản phẩm. Hãy quét lại mã để thêm vào giỏ.' })
+              return
+            }
+            addDeclared({ unitId: unit.id, unitPrice: unit.salePrice, productName: product.name, unitName: unit.name })
+            setNotice({ kind: 'added', name: product.name, unit: unit.name, price: unit.salePrice })
+            scanFeedback('ok')
+          }} />
+        </>}
         {undeclaredFor && (
           <UndeclaredItemForm
             scannedCode={undeclaredFor.code}
@@ -227,7 +247,7 @@ export function SalePage() {
             setNotice({ kind: 'added', name: product.name, unit: unit.name, price: unit.salePrice })
           }}
         />}
-        {!undeclaredFor && (
+        {!undeclaredFor && !quickCode && (
           <button type="button" onClick={() => setUndeclaredFor({})} className="min-h-11 self-start text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">
             Món không có mã, chưa khai báo?
           </button>
@@ -309,7 +329,7 @@ export function SalePage() {
               <input type="checkbox" checked={checked === lines} onChange={e => setChecked(e.target.checked ? lines : undefined)} />
               Tôi đã kiểm tra hạn dùng trên hàng
             </label>}
-            <CheckoutBar
+            {quickCode ? <p className="py-3 font-semibold">Hoàn tất hoặc hủy tạo sản phẩm trước khi thanh toán.</p> : <CheckoutBar
               total={total}
               itemCount={itemCount}
               busy={busy}
@@ -317,7 +337,7 @@ export function SalePage() {
               blockCash={!online && blocked}
               onCash={(cashGiven) => checkout('cash', cashGiven)}
               onTransfer={() => checkout('transfer')}
-            />
+            />}
           </div>
         </div>
       </div>

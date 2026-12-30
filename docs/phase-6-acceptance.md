@@ -33,4 +33,11 @@ Ngày 25/12/2026, 13 kiểm thử Vitest trong receipt-review, offline-queue và
 
 ### Duyệt ngoại lệ ngày 25/12/2026
 
-Đã triển khai [quy trình duyệt](module-workflows.md#chủ-tiệm-duyệt-hóa-đơn-tiền-mặt-ngoại-tuyến). Cần V010 cho API duyệt. Trên SQL Server Testcontainers, 25 kiểm thử OfflineSaleTests đạt, gồm từ chối nhân viên duyệt, sai quy đổi, giá thiếu lịch sử, ghi đúng giá cũ, duyệt lại cùng mã và giữ người bán bị khóa. Kiểm thử giao diện dùng API giả và IndexedDB giả. Chưa áp dụng V010 trên database FoMart của máy phát triển.
+Đã triển khai [quy trình duyệt](module-workflows.md#chủ-tiệm-duyệt-hóa-đơn-tiền-mặt-ngoại-tuyến). Cần V010 cho API duyệt. Trên SQL Server Testcontainers, 25 kiểm thử OfflineSaleTests đạt, gồm từ chối nhân viên duyệt, sai quy đổi, giá thiếu lịch sử, ghi đúng giá cũ, duyệt lại cùng mã và giữ người bán bị khóa. Kiểm thử giao diện dùng API giả và IndexedDB giả. Đã áp dụng V010 trên database FoMart của máy phát triển ngày 25/12/2026, kiểm tra checksum, khóa ngoại và quyền cấm sửa, xóa nhật ký.
+
+### Tạo nhanh tại quầy ngày 25/12/2026
+
+Đã bổ sung [tạo nhanh và duyệt giá](module-workflows.md#mã-vạch-mới-tại-quầy-uc-01-uc-05) trên schema hiện tại. Kiểm thử API trên SQL Server riêng đã kiểm tra phân quyền, giới hạn dữ liệu tạo nhanh, trùng mã, giá cũ và duyệt lặp. Kiểm thử giao diện dùng API giả cho luồng thêm vào giỏ và chủ tiệm duyệt giá.
+
+- [ ] Quét bằng máy thật, hai quầy cùng tạo một mã, mất phản hồi ngay sau khi lưu và kiểm tra bố cục trên điện thoại.
+- [ ] Chạy liên tục từ tạo nhanh qua bán hàng, ghi lô tạm, duyệt giá và cập nhật danh mục ngoại tuyến trên quầy thứ hai.

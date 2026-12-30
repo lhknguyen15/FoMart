@@ -48,9 +48,28 @@ public sealed class ProductService(IUnitOfWork unitOfWork)
             : HTTPResponse.Success(result, CatalogResponseMessageDTO.GetProductSuccess);
     }
 
+    public async Task<HTTPResponseData<ProductResponse?>> CreateQuickAsync(
+        CreateProductRequest request, int userId, CancellationToken ct)
+    {
+        if (request.Units is not [{ IsBase: true, Factor: 1 } unit] || string.IsNullOrWhiteSpace(unit.Barcode)
+            || unit.SalePrice > 1_000_000_000 || request.CategoryId != null || request.DefaultSupplierId != null
+            || request.QuickButtonOrder != null || request.MinStock != 0 || request.MinShelfStock != 0)
+            return HTTPResponse.Fail<ProductResponse>(400, "Chỉ tạo nhanh một đơn vị cơ sở có mã vạch.");
+        return await CreateAsync(request with { Units = [unit with { IsDefaultPurchase = true }] }, userId, ct, quick: true);
+    }
+
+    public async Task<HTTPResponseData<ProductResponse?>> ApprovePriceAsync(
+        int id, ApprovePriceRequest request, CancellationToken ct)
+    {
+        if (request.SalePrice is not long price ||
+            !await unitOfWork.ProductRepository.ApprovePriceAsync(id, request.UnitId, price, ct))
+            return HTTPResponse.Fail<ProductResponse>(409, "Sản phẩm hoặc giá đã thay đổi. Hãy tải lại trước khi duyệt.");
+        return await GetByIdAsync(id, ct);
+    }
+
     // Tạo sản phẩm kèm các đơn vị và ghi lịch sử giá (UC-01 bước 1-4).
     public async Task<HTTPResponseData<ProductResponse?>> CreateAsync(
-        CreateProductRequest request, int userId, CancellationToken cancellationToken)
+        CreateProductRequest request, int userId, CancellationToken cancellationToken, bool quick = false)
     {
         var specs = request.Units
             .Select(u => new UnitSpec(u.Name.Trim(), u.Factor, NormalizeBarcode(u.Barcode), u.SalePrice, u.IsBase))
@@ -83,7 +102,7 @@ public sealed class ProductService(IUnitOfWork unitOfWork)
             MinStock = request.MinStock,
             MinShelfStock = request.MinShelfStock,
             QuickButtonOrder = request.QuickButtonOrder,
-            Status = ProductStatus.Active,
+            Status = quick ? ProductStatus.Incomplete : ProductStatus.Active,
             CreatedBy = userId,
         };
         foreach (var (spec, unitRequest) in specs.Zip(request.Units))
