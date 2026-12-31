@@ -4,7 +4,7 @@ namespace FoMart.Application.DTO.Sales;
 
 public sealed record OfflineCatalog(int LocationId, DateTime GeneratedAt, IReadOnlyList<OfflineUnit> Items);
 public sealed record OfflineUnit(int ProductId, string ProductName, bool TrackExpiry,
-    int UnitId, string UnitName, int Factor, long SalePrice, string? Barcode);
+    int UnitId, string UnitName, int Factor, long SalePrice, string? Barcode, short? QuickButtonOrder);
 
 // GET /api/sales: lọc danh sách hóa đơn. From/To là ngày bán theo giờ Việt Nam.
 public sealed record SaleSearchRequest

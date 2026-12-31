@@ -41,3 +41,11 @@ Ngày 25/12/2026, 13 kiểm thử Vitest trong receipt-review, offline-queue và
 
 - [ ] Quét bằng máy thật, hai quầy cùng tạo một mã, mất phản hồi ngay sau khi lưu và kiểm tra bố cục trên điện thoại.
 - [ ] Chạy liên tục từ tạo nhanh qua bán hàng, ghi lô tạm, duyệt giá và cập nhật danh mục ngoại tuyến trên quầy thứ hai.
+
+### Nút bán nhanh ngày 25/12/2026
+
+Đã nối [cấu hình và lưới bán nhanh](module-workflows.md#nút-bán-nhanh-uc-01-uc-05-uc-11) qua cột quick_button_order của V001. Không thêm migration. Đã chạy 26 kiểm thử API trên SQL Server Testcontainers và 20 kiểm thử frontend. Phạm vi mới gồm quyền lưu của chủ tiệm, trùng mã sản phẩm, thứ tự cũ, hoán đổi, xóa cả lưới, giữ bản nháp khi thu gọn và thêm hàng hai lần khi mất mạng.
+
+- [ ] Hai chủ tiệm bấm lưu cùng thời điểm, thử với 5.000 sản phẩm và kiểm tra tốc độ mở quầy trên thiết bị thật.
+- [ ] Kiểm tra bố cục màn hình nhỏ, tên hàng dài, bàn phím, trình đọc màn hình và chuyển giữa hai máy khi máy thứ hai chưa cập nhật giá.
+- [ ] Đối chiếu giá đổi giữa lúc chọn món và thanh toán trực tuyến. Thử chuỗi lưu cấu hình, cập nhật danh mục, ngắt mạng, bán và đồng bộ hóa đơn trên cùng trình duyệt thật.

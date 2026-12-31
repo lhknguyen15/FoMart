@@ -13,6 +13,34 @@ namespace FoMart.Application.Services.Catalog;
 public sealed class ProductService(IUnitOfWork unitOfWork)
 {
     private static readonly CultureInfo Vietnamese = CultureInfo.GetCultureInfo("vi-VN");
+
+    public async Task<HTTPResponseData<IReadOnlyList<QuickButton>?>> ButtonsAsync(CancellationToken ct) =>
+        HTTPResponse.Success(await unitOfWork.ProductRepository.QuickButtonsAsync(ct), "Danh sách nút bán nhanh.");
+
+    public async Task<HTTPResponseData<IReadOnlyList<QuickButton>?>> ArrangeAsync(ButtonLayout layout, CancellationToken ct)
+    {
+        if (layout.Ids.Any(id => id <= 0) || layout.Ids.Distinct().Count() != layout.Ids.Length)
+            return HTTPResponse.Fail<IReadOnlyList<QuickButton>>(400, "Chọn mỗi sản phẩm một lần.");
+
+        await using var write = await unitOfWork.BeginWriteAsync(ct);
+        var products = await unitOfWork.ProductRepository.LockButtonsAsync(layout.Ids, ct);
+        var current = products.Where(p => p.QuickButtonOrder.HasValue).OrderBy(p => p.QuickButtonOrder).ToList();
+        var byId = products.ToDictionary(p => p.Id);
+        if (!current.Select(p => p.Id).SequenceEqual(layout.Expected) ||
+            layout.Ids.Any(id => !byId.TryGetValue(id, out var p) || p.Status != ProductStatus.Active ||
+                !p.ProductUnits.Any(u => u.IsBase && u.IsActive)))
+            return HTTPResponse.Fail<IReadOnlyList<QuickButton>>(409, "Danh sách đã thay đổi hoặc có hàng không còn bán. Hãy tải lại.");
+
+        // Release occupied positions before swapping two buttons under the unique index.
+        foreach (var p in current) p.QuickButtonOrder = null;
+        await unitOfWork.SaveChangesAsync(ct);
+        for (var i = 0; i < layout.Ids.Length; i++)
+            byId[layout.Ids[i]].QuickButtonOrder = checked((short)(i + 1));
+        await unitOfWork.SaveChangesAsync(ct);
+        var result = await ButtonsAsync(ct);
+        await write.CommitAsync(ct);
+        return result;
+    }
     private static readonly CompositeFormat BarcodeAlreadyUsedFormat = CompositeFormat.Parse(CatalogResponseMessageDTO.BarcodeAlreadyUsed);
     private static readonly CompositeFormat PriceWarningFormat = CompositeFormat.Parse(CatalogResponseMessageDTO.PriceWarningNeedsConfirm);
 

@@ -1,5 +1,5 @@
 import { CheckCircleIcon, WarningIcon } from '@phosphor-icons/react'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { db, enqueue, type OfflineUnit, type Snapshot } from '../../../offline/db'
 import { useOfflineSales } from '../../../offline/useOfflineSales'
 import { OfflinePicker } from '../../../offline/OfflinePicker'
@@ -52,6 +52,8 @@ export function SalePage() {
   const [expiredPrompt, setExpiredPrompt] = useState<{ method: PaymentMethod; cashGiven?: number; message: string } | null>(null)
 
   const { online, catalog, rows, account, message, setMessage } = useOfflineSales()
+  const buttons = useMemo(() => catalog?.items.filter(item => item.quickButtonOrder != null)
+    .sort((a, b) => a.quickButtonOrder! - b.quickButtonOrder!) ?? [], [catalog])
   const [checked, setChecked] = useState<typeof lines>()
   const [saving, setSaving] = useState(false)
   const recording = useRef(false)
@@ -139,7 +141,7 @@ export function SalePage() {
         cashGiven: method === 'cash' ? cashGiven : undefined,
         lines: lines.map((line) =>
           line.unitId !== null
-            ? { unitId: line.unitId, qty: line.qty, confirmExpired }
+            ? { unitId: line.unitId, unitPrice: line.unitPrice, qty: line.qty, confirmExpired }
             : { name: line.productName, unitPrice: line.unitPrice, qty: line.qty },
         ),
       },
@@ -247,6 +249,16 @@ export function SalePage() {
             setNotice({ kind: 'added', name: product.name, unit: unit.name, price: unit.salePrice })
           }}
         />}
+        {!undeclaredFor && !quickCode && buttons.length > 0 && (
+          <div role="group" aria-label="Bán nhanh" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+            {buttons.map(unit => <button type="button" key={unit.unitId} disabled={busy}
+              className="min-h-16 min-w-0 rounded-xl border border-brand-600 bg-surface px-3 py-2 text-left hover:bg-brand-50 active:bg-brand-100 disabled:opacity-60"
+              onClick={() => { setOutcome(null); pickLocal(unit) }}>
+              <span className="block break-words font-semibold">{unit.productName}</span>
+              <span className="block text-sm text-brand-700">{formatMoney(unit.salePrice)} / {unit.unitName}</span>
+            </button>)}
+          </div>
+        )}
         {!undeclaredFor && !quickCode && (
           <button type="button" onClick={() => setUndeclaredFor({})} className="min-h-11 self-start text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">
             Món không có mã, chưa khai báo?
