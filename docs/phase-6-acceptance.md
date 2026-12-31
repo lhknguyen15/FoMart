@@ -49,3 +49,13 @@ Ngày 25/12/2026, 13 kiểm thử Vitest trong receipt-review, offline-queue và
 - [ ] Hai chủ tiệm bấm lưu cùng thời điểm, thử với 5.000 sản phẩm và kiểm tra tốc độ mở quầy trên thiết bị thật.
 - [ ] Kiểm tra bố cục màn hình nhỏ, tên hàng dài, bàn phím, trình đọc màn hình và chuyển giữa hai máy khi máy thứ hai chưa cập nhật giá.
 - [ ] Đối chiếu giá đổi giữa lúc chọn món và thanh toán trực tuyến. Thử chuỗi lưu cấu hình, cập nhật danh mục, ngắt mạng, bán và đồng bộ hóa đơn trên cùng trình duyệt thật.
+
+### Quản lý danh mục UC-01 và UC-02 ngày 25/12/2026
+
+Chủ tiệm vào [Danh mục](module-workflows.md#131-danh-mục-sản-phẩm-uc-01). Frontend dùng React, Vite, Tailwind CSS, Lucide React, Iconsax, Radix Dropdown Menu, Recharts, pdfmake và write-excel-file. Không đổi schema. Chỉ tải trình tạo PDF khi cần xuất và không lưu trước thư viện này trong PWA.
+
+Đạt 13 kiểm thử Vitest thuộc bốn tệp liên quan. Playwright trên Chrome với API giả đã tải PDF và Excel, kiểm tra chiều rộng trang 1280 px và 360 px, mở các biểu mẫu và xác nhận lại đơn vị hệ số 6 giá 65.000đ sau cảnh báo 409.
+
+- [ ] Kiểm tra từ giao diện tới API và SQL Server riêng, gồm đổi nhà cung cấp, khóa hệ số sau giao dịch, chuyển kệ bán mặc định và vị trí có tồn nhiều lô bù trừ.
+- [ ] Thử camera và máy quét thật, nhập trùng mã từ hai thiết bị, mất kết nối lúc lưu, điều hướng bằng bàn phím và trình đọc màn hình.
+- [ ] Đối chiếu PDF và Excel với danh mục nhiều trang, kiểm tra in tiếng Việt, ngắt dòng tên dài và mức dùng bộ nhớ trên điện thoại.

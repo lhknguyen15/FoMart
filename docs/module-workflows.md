@@ -140,6 +140,17 @@ Tiệm chỉ có một vị trí thì kho sau và kệ bán là một, bước c
 
 ## 13.1. Danh mục sản phẩm (UC-01)
 
+Chủ tiệm mở **Danh mục** tại `/danh-muc` hoặc chọn **Quản lý danh mục** trong Tồn kho trên điện thoại.
+
+1. Tìm theo tên hoặc mã vạch. Chọn **Quét mã** để mở sản phẩm có sẵn. Chỉ khi API trả 404 mới mở biểu mẫu tạo với mã đã quét.
+2. Tạo sản phẩm với đơn vị cơ sở, giá, mức tồn tối thiểu, quản lý hạn dùng, nhóm hàng và nhà cung cấp mặc định. Lưu rồi mở lại sản phẩm để chọn **Đơn vị và giá bán**. Thông tin chung và từng đơn vị được lưu riêng.
+3. Chọn đơn vị để sửa, đổi đơn vị nhập mặc định hoặc ngừng dùng đơn vị phụ. Đơn vị cơ sở luôn có hệ số 1. Khi máy chủ cảnh báo giá, kiểm tra lại rồi chọn **Xác nhận giá và lưu** nếu phù hợp.
+4. Xem biểu đồ và số lượng theo vị trí trong chi tiết sản phẩm. Dùng **Xuất tệp** để tải toàn bộ danh mục Excel hoặc bảng giá PDF của sản phẩm đang bán. Cả hai dùng đơn vị cơ sở, không giới hạn theo ô tìm kiếm. PDF cần mạng và không có số liệu giá vốn.
+
+### Nhóm hàng, nhà cung cấp và vị trí kho (UC-02)
+
+Chọn mục tương ứng trong **Danh mục**. Bấm một dòng để sửa. Bỏ chọn **Đang sử dụng** để ngừng dùng, giữ lịch sử. Nếu cần thay kệ mặc định, tạo kệ rồi mở lại để chọn **Kệ bán mặc định**. Chỉ ngừng dùng vị trí cũ sau khi chuyển hết hàng. Tồn tổng bằng 0 vẫn có thể còn số dư ở từng lô, máy chủ kiểm tra khi lưu.
+
 ```mermaid
 flowchart TD
   A[Quét mã vạch] --> B{Mã đã có?}
