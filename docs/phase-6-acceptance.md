@@ -82,3 +82,10 @@ Playwright trên Chrome với API giả ở 360 px và 1280 px đã kiểm tra c
 
 - [ ] Kiểm tra máy quét thật và bàn phím số trên điện thoại trong lúc sửa.
 - [ ] Kiểm tra với API và SQL Server riêng khi đổi số lượng sau cảnh báo hết hạn, thanh toán và đồng bộ ngoại tuyến.
+
+## UC-06 và UC-07 · Thay đổi khi đang thao tác
+
+Trước khi sửa, hai yêu cầu bỏ hóa đơn chờ đã trả 200 dù hóa đơn đã thanh toán hoặc mới nhận một phần tiền. Giao diện chuyển kho cũng cho kiểm tra phiếu khi chưa nhận kết quả quét. Sau khi sửa, 18 ca PaymentTests đạt trên SQL Server riêng. 10 ca Vitest thuộc sale-cancellation, stock-transfers, cart-quantity và till-product đạt. Build và lint đạt, Vite còn cảnh báo gói lớn hơn 500 kB.
+
+- [ ] Thử hai quầy trên trình duyệt cùng thao tác với một hóa đơn, kiểm tra khi SePay báo tiền vào và khi mất mạng giữa lúc hủy. Cập nhật cả hai quầy để gửi trạng thái dự kiến.
+- [ ] Thử máy quét thật với nhiều mã khi mạng chậm, kiểm tra đổi vị trí và đối chiếu tồn sau khi chuyển.

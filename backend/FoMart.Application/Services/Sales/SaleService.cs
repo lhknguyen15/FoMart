@@ -284,7 +284,18 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
         if (sale.Status == SaleStatus.Cancelled) return Fail(409, SalesResponseMessageDTO.AlreadyCancelled);
 
         var wasPaid = sale.Status == SaleStatus.Paid;
+        if (request.ExpectedStatus != null && request.ExpectedStatus != sale.Status)
+            return Fail(409, "Trạng thái hóa đơn đã thay đổi. Kiểm tra lại hóa đơn trước khi hủy.");
         if (wasPaid && role != UserRole.Owner) return Fail(403, SalesResponseMessageDTO.OnlyOwnerCancelsPaid);
+
+        var payments = await unitOfWork.PaymentRepository.LinkedAsync(sale.Id, cancellationToken);
+        if (request.ExpectedStatus == SaleStatus.PendingPayment)
+        {
+            var payment = payments.FirstOrDefault(p => p.Status is "underpaid" or "awaiting_check");
+            var version = payment == null ? null : Convert.ToBase64String(payment.Version);
+            if (request.ExpectedPaymentVersion != version)
+                return Fail(409, "Khoản tiền nhận được đã thay đổi. Kiểm tra lại giao dịch trước khi bỏ hóa đơn.");
+        }
 
         if (wasPaid)
         {
@@ -307,7 +318,7 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
             }
         }
 
-        foreach (var payment in await unitOfWork.PaymentRepository.LinkedAsync(sale.Id, cancellationToken))
+        foreach (var payment in payments)
             if (payment.Status is "matched" or "underpaid" or "awaiting_check") payment.Status = "refund_needed";
         sale.Status = SaleStatus.Cancelled;
         sale.CancelledBy = userId;

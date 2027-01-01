@@ -155,6 +155,12 @@ public sealed record ConfirmSalePaymentRequest
 // POST /api/sales/{id}/cancel: bỏ hóa đơn chờ thanh toán, hoặc chủ tiệm hủy hóa đơn đã thanh toán (UC-06).
 public sealed record CancelSaleRequest
 {
+    // Các phiên bản quầy cũ chỉ gửi lý do.
+    [RegularExpression("^(pending_payment|paid)$")]
+    public string? ExpectedStatus { get; init; }
+    [StringLength(64)]
+    public string? ExpectedPaymentVersion { get; init; }
+
     [Required, StringLength(300, MinimumLength = 1)]
     public string Reason { get; init; } = "";
 }
