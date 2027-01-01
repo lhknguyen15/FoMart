@@ -214,6 +214,10 @@ flowchart TD
 
 Tồn không đủ không chặn bán: tự chuyển kho (BR-18) hoặc đánh dấu "cần kiểm kê" (BR-01). Khách chưa chuyển khoản xong thì giữ giỏ ở trạng thái "chờ thanh toán".
 
+### Sửa số lượng trong giỏ (UC-05)
+
+Chạm số giữa hai nút trừ và cộng để nhập từ 1 đến 9.999, kiểm tra thành tiền rồi chọn **Cập nhật** hoặc nhấn Enter. **Thôi** hoặc Escape giữ số cũ. Khi đang sửa, quầy tạm bỏ qua mã quét mới. Nút thùng rác bỏ cả dòng, kể cả khi có nhiều món. Sau khi đổi số lượng, kiểm tra lại cảnh báo hạn dùng trước khi thanh toán.
+
 ### Nút bán nhanh (UC-01, UC-05, UC-11)
 
 1. Chủ tiệm mở **Cửa hàng → Nút bán nhanh**, nhập từ hai ký tự tên hoặc mã vạch và chọn sản phẩm đang hoạt động. Mỗi sản phẩm có tối đa một nút.
