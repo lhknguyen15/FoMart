@@ -34,6 +34,9 @@ public sealed class SaleService(IUnitOfWork unitOfWork)
     // Kết quả trừ kho: lỗi (cần xác nhận lô hết hạn) hoặc danh sách cảnh báo.
     private sealed record DeductOutcome(HTTPResponseData<SaleResponse?>? Error, IReadOnlyList<string> Warnings);
 
+    public async Task<HTTPResponseData<IReadOnlyList<SaleSeller>?>> SellersAsync(CancellationToken ct) =>
+        HTTPResponse.Success(await unitOfWork.SaleRepository.SellersAsync(ct), "Danh sách người bán.");
+
     // Tìm hóa đơn có phân trang (lọc trạng thái, hình thức, người bán, mã, khoảng ngày).
     public async Task<HTTPResponseData<PagedResult<SaleListItemResponse>?>> SearchAsync(
         SaleSearchRequest request, CancellationToken cancellationToken)

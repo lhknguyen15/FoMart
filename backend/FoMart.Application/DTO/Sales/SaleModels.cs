@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FoMart.Application.DTO.Sales;
 
+public sealed record SaleSeller(int Id, string Name);
+
 public sealed record OfflineCatalog(int LocationId, DateTime GeneratedAt, IReadOnlyList<OfflineUnit> Items);
 public sealed record OfflineUnit(int ProductId, string ProductName, bool TrackExpiry,
     int UnitId, string UnitName, int Factor, long SalePrice, string? Barcode, short? QuickButtonOrder);

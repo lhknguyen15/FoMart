@@ -50,6 +50,13 @@ Ngày 25/12/2026, 13 kiểm thử Vitest trong receipt-review, offline-queue và
 - [ ] Kiểm tra bố cục màn hình nhỏ, tên hàng dài, bàn phím, trình đọc màn hình và chuyển giữa hai máy khi máy thứ hai chưa cập nhật giá.
 - [ ] Đối chiếu giá đổi giữa lúc chọn món và thanh toán trực tuyến. Thử chuỗi lưu cấu hình, cập nhật danh mục, ngắt mạng, bán và đồng bộ hóa đơn trên cùng trình duyệt thật.
 
+### Tra cứu tồn kho và hóa đơn ngày 25/12/2026
+
+Đạt kiểm thử API SaleSellerTests trên SQL Server Testcontainers, 5 kiểm thử frontend trong ba tệp, build PWA và lint. Kiểm tra với API giả trên Chrome ở 360 px và 1280 px cho thấy có thể chọn và xóa nhóm hàng hoặc người bán, không tràn ngang. Vitest kiểm tra mã UPC, kết hợp bộ lọc, người bán trùng tên, trở lại danh sách khi sản phẩm không còn và khôi phục ngày sau khi xóa mã hóa đơn.
+
+- [ ] Kiểm tra camera, máy quét thật và thao tác quay lại bằng trình duyệt di động.
+- [ ] Kiểm tra xuyên suốt giao diện tới SQL Server với nhiều trang dữ liệu, người bán đã khóa và nhóm hàng đã ẩn.
+
 ### Quản lý danh mục UC-01 và UC-02 ngày 25/12/2026
 
 Chủ tiệm vào [Danh mục](module-workflows.md#131-danh-mục-sản-phẩm-uc-01). Frontend dùng React, Vite, Tailwind CSS, Lucide React, Iconsax, Radix Dropdown Menu, Recharts, pdfmake và write-excel-file. Không đổi schema. Chỉ tải trình tạo PDF khi cần xuất và không lưu trước thư viện này trong PWA.

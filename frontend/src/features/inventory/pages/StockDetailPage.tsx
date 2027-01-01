@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { approveProductPrice, type ProductResponse } from '../../../api/catalog'
 import { useAuthStore } from '../../../stores/useAuthStore'
@@ -44,11 +44,12 @@ const docText: Record<DocType, string> = {
 }
 
 const badge = 'rounded px-1.5 text-xs font-semibold whitespace-nowrap'
-const backLink = (
-  <Link to="/ton-kho" className="flex min-h-11 items-center self-start font-semibold text-brand-700 underline-offset-4 hover:underline">
+function BackLink() {
+  const { search } = useLocation()
+  return <Link to={'/ton-kho' + search} className="flex min-h-11 items-center self-start font-semibold text-brand-700 underline-offset-4 hover:underline">
     Về danh sách tồn kho
   </Link>
-)
+}
 
 // Lô cho người dùng: số lô in trên thùng + hạn dùng; lô tạm (bán khi kệ chưa có lô, BR-01) ghi rõ.
 const lotName = (lot: { lotNo: string | null; expiryDate: string | null }, provisional = false) =>
@@ -81,7 +82,7 @@ export function StockDetailPage() {
     return (
       <div className="flex flex-col gap-2">
         <p className="font-semibold">Không tìm thấy sản phẩm này.</p>
-        {backLink}
+        <BackLink />
       </div>
     )
   }
@@ -248,7 +249,7 @@ export function StockDetailPage() {
             </button>
           )}
         </section>
-        {backLink}
+        <BackLink />
       </div>
     </div>
   )

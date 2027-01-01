@@ -90,6 +90,7 @@ export interface SaleListItemResponse {
 
 // from / to: ngày bán theo giờ Việt Nam, dạng "yyyy-mm-dd" (gồm cả ngày to).
 export interface SaleSearchParams {
+  createdBy?: number
   keyword?: string
   status?: SaleStatus
   paymentMethod?: PaymentMethod
@@ -118,8 +119,13 @@ export async function cancelSale(id: string, reason: string): Promise<SaleRespon
 }
 
 // GET /api/sales: danh sách hóa đơn (ở màn hình bán hàng: các hóa đơn chờ chuyển khoản).
+export async function saleSellers(signal: AbortSignal) {
+  return (await request<{ id: number; name: string }[]>('/api/sales/sellers', { signal })).dataResponse
+}
+
 export async function searchSales(params: SaleSearchParams, signal?: AbortSignal): Promise<PagedResult<SaleListItemResponse>> {
   const query = new URLSearchParams()
+  if (params.createdBy) query.set('createdBy', String(params.createdBy))
   if (params.keyword) query.set('keyword', params.keyword)
   if (params.status) query.set('status', params.status)
   if (params.paymentMethod) query.set('paymentMethod', params.paymentMethod)
