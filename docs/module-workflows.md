@@ -191,6 +191,8 @@ flowchart TD
 
 Có thể bắt đầu thẳng từ "Nhà cung cấp giao" mà không cần phiếu đặt. Giá vốn quy về đơn vị cơ sở (BR-11).
 
+Khi nhập trực tiếp, nhân viên và chủ tiệm có thể tạo nhanh sản phẩm từ mã chưa có. Giá bán chờ chủ tiệm duyệt. Chỉ chủ tiệm được gán nhà cung cấp trên phiếu làm nhà cung cấp mặc định của sản phẩm. Tạo xong, người nhận nhập số lượng và lưu dòng riêng. Nếu nhận theo đơn, mã chưa có phải được kiểm tra hoặc nhập trên phiếu riêng. Phiếu còn thiếu giá nhập chưa thể hoàn tất.
+
 ## 13.3. Bán hàng (UC-05)
 
 ```mermaid

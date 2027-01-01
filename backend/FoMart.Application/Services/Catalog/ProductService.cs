@@ -77,10 +77,10 @@ public sealed class ProductService(IUnitOfWork unitOfWork)
     }
 
     public async Task<HTTPResponseData<ProductResponse?>> CreateQuickAsync(
-        CreateProductRequest request, int userId, CancellationToken ct)
+        CreateProductRequest request, int userId, bool isOwner, CancellationToken ct)
     {
         if (request.Units is not [{ IsBase: true, Factor: 1 } unit] || string.IsNullOrWhiteSpace(unit.Barcode)
-            || unit.SalePrice > 1_000_000_000 || request.CategoryId != null || request.DefaultSupplierId != null
+            || unit.SalePrice > 1_000_000_000 || request.CategoryId != null || (!isOwner && request.DefaultSupplierId != null)
             || request.QuickButtonOrder != null || request.MinStock != 0 || request.MinShelfStock != 0)
             return HTTPResponse.Fail<ProductResponse>(400, "Chỉ tạo nhanh một đơn vị cơ sở có mã vạch.");
         return await CreateAsync(request with { Units = [unit with { IsDefaultPurchase = true }] }, userId, ct, quick: true);

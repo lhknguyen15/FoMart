@@ -1,5 +1,5 @@
 import { CheckCircleIcon, WarningIcon } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ChangeOrder, Comparison, ReviewReceipt } from './OrderReceiving'
 import { useNavigate } from 'react-router'
 import type { ProductResponse } from '../../../api/catalog'
@@ -30,7 +30,6 @@ import { ReceiptLineList } from './ReceiptLineList'
 // Dòng đang nhập / đang sửa. key đổi mỗi lần mở để form tạo lại với giá trị mới.
 interface Editing {
   key: number
-  code?: string // mã vừa quét: camera thấy lại đúng mã này thì bỏ qua, không mở lại form
   lineId?: number
   product: ReceivingProduct
   initial: Partial<ReceiptLineValues> & { unitId: number }
@@ -67,12 +66,14 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
 
   const [editing, setEditing] = useState<Editing | null>(null)
   const [unknownCode, setUnknownCode] = useState<string | null>(null)
+  const scanning = useRef(false)
+  const creating = !!unknownCode && !receipt.purchaseOrderId
   const [notice, setNotice] = useState<Notice | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [expiryPrompt, setExpiryPrompt] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  const open = (product: ProductResponse, initial: Editing['initial'], extra: Pick<Editing, 'code' | 'lineId'> = {}) => {
+  const open = (product: ProductResponse, initial: Editing['initial'], extra: Pick<Editing, 'lineId'> = {}) => {
     setFormError(null)
     setUnknownCode(null)
     setEditing({
@@ -86,10 +87,14 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
   // Một mã vừa nhận được (camera, máy quét bàn phím, ảnh, gõ mã): tra mã → mở form dòng nhập (UC-04 bước 2).
   const handleCode = async (raw: string) => {
     const code = normalizeBarcode(raw)
-    if (editing?.code === code) return
+    if (!code || scanning.current || editing || creating) return
+    scanning.current = true
     setNotice(null)
+    setUnknownCode(null)
+    let matched = false
     try {
       const item = await lookup(code)
+      matched = true
       if (item.productStatus === 'inactive') {
         scanFeedback('warn')
         setNotice({ kind: 'bad', text: `${item.productName} đã ngừng kinh doanh.` })
@@ -97,13 +102,16 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
       }
       const product = await loadProduct(item.productId)
       scanFeedback('ok')
-      open(product, { unitId: item.unitId }, { code })
+      open(product, { unitId: item.unitId })
     } catch (caught) {
       scanFeedback('warn')
-      if (caught instanceof ApiError && caught.status === 404) {
-        setEditing(null)
+      if (!matched && caught instanceof ApiError && caught.status === 404) {
+        setExpiryPrompt(null)
+        setConfirmDelete(false)
         setUnknownCode(code)
       } else setNotice({ kind: 'bad', text: errorText(caught, 'Không tra được mã.') })
+    } finally {
+      scanning.current = false
     }
   }
 
@@ -180,7 +188,7 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
               <select
                 id="receipt-supplier"
                 value={receipt.supplierId ?? ''}
-                disabled={updateHeader.isPending || !!receipt.purchaseOrderId}
+                disabled={creating || updateHeader.isPending || !!receipt.purchaseOrderId}
                 onChange={(event) =>
                   saveHeader({ supplierId: event.target.value ? Number(event.target.value) : null }, 'Không đổi được nhà cung cấp.')
                 }
@@ -203,7 +211,7 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
                 <select
                   id="receipt-location"
                   value={receipt.locationId}
-                  disabled={updateHeader.isPending}
+                  disabled={creating || updateHeader.isPending}
                   onChange={(event) => saveHeader({ locationId: Number(event.target.value) }, 'Không đổi được vị trí nhận.')}
                   className={selectClass}
                 >
@@ -220,8 +228,8 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
           </div>
         </div>
 
-        {!receipt.lines.length && !editing && !deleteLine.isPending && <ChangeOrder receipt={receipt} />}
-        <ScanPanel onCode={(code) => void handleCode(code)} />
+        {!receipt.lines.length && !editing && !creating && !deleteLine.isPending && <ChangeOrder receipt={receipt} />}
+        {!creating && !editing && <ScanPanel onCode={(code) => void handleCode(code)} />}
 
         <div id="receipt-notice" tabIndex={-1} className="scroll-mt-32" aria-live="polite">
           {notice && (
@@ -241,25 +249,16 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
         {unknownCode &&
           (receipt.purchaseOrderId ? (
             <p role="alert">Mã chưa có trong danh mục. Kiểm tra mặt hàng hoặc nhập riêng nếu ngoài đơn.</p>
-          ) : role === 'owner' ? (
+          ) : (
             <QuickProductForm
               barcode={unknownCode}
-              defaultSupplierId={receipt.supplierId}
+              defaultSupplierId={role === 'owner' ? receipt.supplierId : null}
               onCancel={() => setUnknownCode(null)}
               onCreated={(product) => {
                 const unit = purchaseUnit(product.units)
-                if (unit) open(product, { unitId: unit.id }, { code: unknownCode })
+                if (unit) open(product, { unitId: unit.id })
               }}
             />
-          ) : (
-            <div className="flex flex-col gap-2 rounded-xl border-2 border-warn bg-warn/10 px-4 py-3">
-              <p className="font-semibold text-warn">
-                Mã <span className="tabular-nums">{unknownCode}</span> chưa có trong danh mục. Nhờ chủ tiệm khai báo sản phẩm rồi nhập tiếp.
-              </p>
-              <button type="button" onClick={() => setUnknownCode(null)} className="min-h-11 self-start rounded-lg border border-warn bg-surface px-3 text-sm font-semibold">
-                Đã hiểu
-              </button>
-            </div>
           ))}
 
         {editing && (
@@ -276,7 +275,7 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
           />
         )}
 
-        {!editing && (
+        {!editing && !creating && (
           <ProductPicker
             inputId="receipt-search"
             onBarcode={(code) => void handleCode(code)}
@@ -299,7 +298,7 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
         <ReceiptLineList
           lines={receipt.lines}
           pricesHidden={receipt.pricesHidden}
-          busy={deleteLine.isPending}
+          busy={creating || deleteLine.isPending}
           onEdit={(line) => void editLine(line)}
           onDelete={(line) =>
             deleteLine.mutate(line.id, { onError: (caught) => setNotice({ kind: 'bad', text: errorText(caught, 'Không xóa được dòng.') }) })
@@ -327,7 +326,7 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
               </button>
             </div>
           ) : (
-            <button type="button" onClick={() => setConfirmDelete(true)} className="min-h-11 self-start rounded-lg px-1 text-sm font-semibold text-bad underline-offset-4 hover:underline">
+            <button type="button" disabled={creating} onClick={() => setConfirmDelete(true)} className="min-h-11 self-start rounded-lg px-1 text-sm font-semibold text-bad underline-offset-4 hover:underline disabled:opacity-60">
               Xóa phiếu nháp
             </button>
           )}
@@ -363,7 +362,7 @@ export function DraftReceipt({ receipt }: { receipt: GoodsReceiptResponse }) {
                 type="button"
                 id="receipt-finish"
                 onClick={() => receipt.reconciliation ? setReview(receipt) : finish()}
-                disabled={complete.isPending || receipt.lines.length === 0 || editing !== null || updateHeader.isPending || deleteLine.isPending || (!!receipt.purchaseOrderId && (!receipt.reconciliation || receipt.missingPriceLines > 0))}
+                disabled={creating || complete.isPending || receipt.lines.length === 0 || editing !== null || updateHeader.isPending || deleteLine.isPending || receipt.missingPriceLines > 0 || (!!receipt.purchaseOrderId && !receipt.reconciliation)}
                 className="min-h-12 rounded-lg bg-brand-600 px-3 font-semibold text-white active:bg-brand-700 disabled:opacity-60"
               >
                 {complete.isPending ? 'Đang nhập kho…' : receipt.purchaseOrderId ? 'Xem lại trước khi nhập' : 'Hoàn tất nhập kho'}

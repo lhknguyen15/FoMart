@@ -68,7 +68,7 @@ public sealed class ProductController(ProductService productService) : Controlle
         [FromBody] CreateProductRequest request, CancellationToken cancellationToken)
     {
         if (GetCurrentUserId() is not { } userId) return UnauthorizedResponse();
-        var response = await productService.CreateQuickAsync(request, userId, cancellationToken);
+        var response = await productService.CreateQuickAsync(request, userId, User.IsInRole(UserRole.Owner), cancellationToken);
         return StatusCode(response.StatusCode, response);
     }
 

@@ -66,3 +66,10 @@ Chủ tiệm vào [Danh mục](module-workflows.md#131-danh-mục-sản-phẩm-u
 - [ ] Kiểm tra từ giao diện tới API và SQL Server riêng, gồm đổi nhà cung cấp, khóa hệ số sau giao dịch, chuyển kệ bán mặc định và vị trí có tồn nhiều lô bù trừ.
 - [ ] Thử camera và máy quét thật, nhập trùng mã từ hai thiết bị, mất kết nối lúc lưu, điều hướng bằng bàn phím và trình đọc màn hình.
 - [ ] Đối chiếu PDF và Excel với danh mục nhiều trang, kiểm tra in tiếng Việt, ngắt dòng tên dài và mức dùng bộ nhớ trên điện thoại.
+
+## UC-04 · Tạo nhanh khi nhập hàng trực tiếp
+
+Trước khi sửa, Vitest tái hiện hai lỗi. Nhân viên không mở được biểu mẫu tạo nhanh và nút hoàn tất vẫn bật khi phiếu trực tiếp thiếu giá nhập. Sau khi sửa, cả 13 ca trong receiving-quick, order-receiving và till-product đều đạt. Hai ca TillProductTests chạy với SQL Server riêng đều đạt, gồm phân quyền nhà cung cấp, trạng thái chờ duyệt và phản hồi 409 khi hoàn tất thiếu giá. Build và lint frontend đạt.
+
+- [ ] Dùng Playwright với API và SQL Server riêng để kiểm tra từ lúc quét đến khi lưu dòng, bổ sung giá nhập, hoàn tất và đối chiếu tồn.
+- [ ] Kiểm tra camera điện thoại và máy quét thật, quét liên tục, hai thiết bị cùng tạo một mã và mất kết nối lúc lưu.
